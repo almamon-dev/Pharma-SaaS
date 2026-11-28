@@ -1,4 +1,15 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+    BarcodeCameraModal,
+    BarcodeScanFeedback,
+} from '@/Components/BarcodeCameraModal';
+import { BarcodeSvg } from '@/Components/BarcodeSvg';
+import { AnimatedSearchInput } from '@/Components/ui/AnimatedSearchInput';
+import { Button } from '@/Components/ui/Button';
+import { Input } from '@/Components/ui/Input';
+import { Select } from '@/Components/ui/Select';
+import { StatusDot } from '@/Components/ui/StatusDot';
+import { AppLayout } from '@/Layouts/AppLayout';
+import { formatCurrency, getCurrencySymbol } from '@/lib/format';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     AlertTriangle,
@@ -18,21 +29,10 @@ import {
     Upload,
     UserPlus,
 } from 'lucide-react';
-import { AppLayout } from '@/Layouts/AppLayout';
-import { Button } from '@/Components/ui/Button';
-import { Input } from '@/Components/ui/Input';
-import { AnimatedSearchInput } from '@/Components/ui/AnimatedSearchInput';
-import { Select } from '@/Components/ui/Select';
-import { StatusDot } from '@/Components/ui/StatusDot';
-import { BarcodeSvg } from '@/Components/BarcodeSvg';
-import {
-    BarcodeCameraModal,
-    BarcodeScanFeedback,
-} from '@/Components/BarcodeCameraModal';
-import { formatCurrency, getCurrencySymbol } from '@/lib/format';
-import SalesCustomerModal from './components/SalesCustomerModal';
-import OrderPreviewModal from './components/OrderPreviewModal';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import HeldBillsModal, { HeldBill } from '../Pos/components/HeldBillsModal';
+import OrderPreviewModal from './components/OrderPreviewModal';
+import SalesCustomerModal from './components/SalesCustomerModal';
 
 export interface BatchOption {
     id: number;
