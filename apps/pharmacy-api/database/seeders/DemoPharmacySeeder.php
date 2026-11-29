@@ -168,6 +168,8 @@ class DemoPharmacySeeder extends Seeder
                     'default_tax_rate' => 0,
                     'require_prescription_verification' => true,
                     'fefo_enabled' => true,
+                    'operation_mode' => 'standard',
+                    'onboarding_completed' => false,
                 ],
             ]
         );
@@ -298,6 +300,8 @@ class DemoPharmacySeeder extends Seeder
                     'default_tax_rate' => 0,
                     'require_prescription_verification' => true,
                     'fefo_enabled' => true,
+                    'operation_mode' => 'standard',
+                    'onboarding_completed' => false,
                 ],
             ]
         );
@@ -425,6 +429,8 @@ class DemoPharmacySeeder extends Seeder
                     'default_tax_rate' => 0,
                     'require_prescription_verification' => true,
                     'fefo_enabled' => true,
+                    'operation_mode' => 'standard',
+                    'onboarding_completed' => false,
                 ],
             ]
         );
@@ -475,11 +481,11 @@ class DemoPharmacySeeder extends Seeder
         $subscriberTwo->update(['role_id' => $metroOwnerRole?->id]);
 
         // Seed inventory, customers, suppliers & sample invoices inside TenantScope
-        $currentTenant->run($greenlife, fn () => $this->seedPrimaryTenantInventory($greenlife, $bananiBranch, $admin));
+        $currentTenant->run($greenlife, fn () => $this->seedPrimaryTenantInventory($greenlife, $bananiBranch, $dhanmondiBranch, $admin));
         $currentTenant->run($careplus, fn () => $this->seedCarePlusInventory($careplus, $ctgBranch, $admin));
     }
 
-    private function seedPrimaryTenantInventory(Tenant $tenant, Branch $branch, User $user): void
+    private function seedPrimaryTenantInventory(Tenant $tenant, Branch $branch, Branch $secondaryBranch, User $user): void
     {
         $categories = [];
         foreach (['Antibiotics', 'Pain & Fever', 'Gastrointestinal', 'Cardiovascular', 'Vitamins & Supplements'] as $name) {
@@ -910,6 +916,28 @@ class DemoPharmacySeeder extends Seeder
                 'name' => 'Emergency 24/7 Counter',
                 'type' => 'emergency',
                 'zone' => 'Emergency Wing',
+                'status' => 'closed',
+                'is_active' => true,
+            ]
+        );
+
+        Counter::query()->updateOrCreate(
+            ['tenant_id' => $tenant->id, 'branch_id' => $secondaryBranch->id, 'code' => 'C-05'],
+            [
+                'name' => 'Dhanmondi Main Billing',
+                'type' => 'billing',
+                'zone' => 'Ground Floor Front',
+                'status' => 'closed',
+                'is_active' => true,
+            ]
+        );
+
+        Counter::query()->updateOrCreate(
+            ['tenant_id' => $tenant->id, 'branch_id' => $secondaryBranch->id, 'code' => 'C-06'],
+            [
+                'name' => 'Dhanmondi Express POS',
+                'type' => 'express',
+                'zone' => 'Express Desk',
                 'status' => 'closed',
                 'is_active' => true,
             ]

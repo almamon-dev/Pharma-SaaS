@@ -152,26 +152,41 @@ class RbacPermissionCatalogSeeder extends Seeder
         ];
     }
 
+    /**
+     * Sync only the permissions catalog table (safe for production migrations).
+     * Does NOT touch roles or role_permissions — those are tenant-specific.
+     * Idempotent: safe to call multiple times.
+     */
+    public static function syncCatalog(): void
+    {
+        $rows = array_map(function (array $perm) {
+            return [
+                'key'              => $perm['key'],
+                'name'             => $perm['key'],
+                'guard_name'       => 'web',
+                'module'           => $perm['module'],
+                'action'           => $perm['action'],
+                'description'      => $perm['description'],
+                'is_sensitive'     => $perm['is_sensitive'] ? 1 : 0,
+                'requires_feature' => $perm['requires_feature'],
+                'supports_scope'   => $perm['supports_scope'] ? 1 : 0,
+                'created_at'       => now(),
+                'updated_at'       => now(),
+            ];
+        }, self::permissionsCatalog());
+
+        // Upsert all permissions — adds new ones, updates changed descriptions
+        Permission::upsert(
+            $rows,
+            ['key'],  // unique by key
+            ['name', 'module', 'action', 'description', 'is_sensitive', 'requires_feature', 'supports_scope', 'updated_at']
+        );
+    }
+
     public function run(): void
     {
         // 1. Seed / update permissions catalog
-        foreach (self::permissionsCatalog() as $perm) {
-            Permission::query()->updateOrCreate(
-                [
-                    'name' => $perm['key'],
-                    'guard_name' => 'web',
-                ],
-                [
-                    'key' => $perm['key'],
-                    'module' => $perm['module'],
-                    'action' => $perm['action'],
-                    'description' => $perm['description'],
-                    'is_sensitive' => $perm['is_sensitive'],
-                    'requires_feature' => $perm['requires_feature'],
-                    'supports_scope' => $perm['supports_scope'],
-                ]
-            );
-        }
+        static::syncCatalog();
 
         // 2. Seed default roles for all existing tenants
         $tenants = Tenant::all();
@@ -188,9 +203,9 @@ class RbacPermissionCatalogSeeder extends Seeder
         $allPermissions = Permission::pluck('key')->all();
 
         $roleDefinitions = [
-            'Super Admin (Owner)' => [
+            'Subscription Owner' => [
                 'slug' => 'owner',
-                'description' => 'Full company-wide authority over branches, approvals, catalog pricing, financials, audit logs, and SaaS billing.',
+                'description' => 'Full authority for the subscription holder over branches, approvals, catalog pricing, financials, audit logs, and billing.',
                 'is_locked' => true,
                 'is_system' => true,
                 'sort' => 1,

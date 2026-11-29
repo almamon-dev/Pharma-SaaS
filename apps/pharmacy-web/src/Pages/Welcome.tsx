@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Check, Languages, UserCog } from 'lucide-react';
+import { ArrowRight, Building2, Check, Languages, UserCog, X } from 'lucide-react';
 import { SharedPageProps } from '@/types';
 
 interface PlanModule {
@@ -199,32 +199,32 @@ const roleDemoItems: RoleDemoItem[] = [
  ],
  },
  {
- id: 'clerk',
- roleKey: 'inventory_clerk',
- titleBn: 'ইনভেন্টরি ক্লার্ক',
- titleEn: 'Inventory Clerk',
- subtitleBn: 'স্টক ইনটেক ও সরবরাহকারী',
- subtitleEn: 'Stock intake & suppliers',
- email: 'clerk@pharmacore.test',
- tagsBn: ['স্টক ইনটেক', 'ব্যাচ ট্র্যাকার', 'সাপ্লায়ার', 'লট ট্র্যাকিং'],
- tagsEn: ['Stock Intake', 'Batch Tracker', 'Suppliers', 'Lot Tracking'],
+ id: 'co_admin',
+ roleKey: 'co_admin',
+ titleBn: 'অ্যাডমিন (অপারেশনস হেড)',
+ titleEn: 'Admin (Co-Admin)',
+ subtitleBn: 'অ্যাসাইন করা ব্রাঞ্চ ও কাউন্টার মনিটরিং',
+ subtitleEn: 'Assigned branches & counter ops',
+ email: 'coadmin@pharmacore.test',
+ tagsBn: ['ড্যাশবোর্ড', 'ব্রাঞ্চ', 'অ্যাপ্রুভাল', 'স্টাফ ও রোল', 'কাউন্টার মনিটরিং', 'অডিট লগ'],
+ tagsEn: ['Dashboard', 'Branches', 'Approvals', 'Staff & Roles', 'Counter Monitoring', 'Audit Log'],
  canDoBn: [
- 'নতুন ওষুধ ব্যাচ ও সরবরাহকারী চালান এন্ট্রি',
- 'মেয়াদোত্তীর্ণ ও ড্যামেজ ওষুধের স্টক ট্র্যাকিং',
- 'সাপ্লায়ার ডিরেক্টরি ও ডেলিভারি চালান সংরক্ষণ',
+ 'অ্যাসাইন করা ব্রাঞ্চগুলোর সেলস ও লাইভ কাউন্টার মনিটরিং',
+ 'ডিসকাউন্ট, রিটার্ন ও ভাউচার অ্যাপ্রুভাল নিষ্পত্তি',
+ 'নিচের লেভেলের স্টাফ ম্যানেজমেন্ট ও অপারেশনাল রিপোর্ট',
  ],
  canDoEn: [
- 'Record purchase delivery shipments and stock-in batches',
- 'Monitor FEFO expiry dates and defective lot disposal',
- 'Maintain vendor directory and delivery notes',
+ 'Monitor assigned branch sales performance & live counters',
+ 'Decide pending discount, return, and voucher approvals',
+ 'Manage staff accounts and view sales & stock reports',
  ],
  cannotDoBn: [
- 'বিক্রি রাজস্ব বা লাভের মার্জিন দেখা যায় না',
- 'সাবস্ক্রিপশন ও কেন্দ্রীয় সেটিংস বন্ধ',
+ 'গ্রস প্রফিট (COGS) বা P&L রিপোর্ট দেখা যায় না',
+ 'সাবস্ক্রিপশন ও বিলিং পরিবর্তন বন্ধ',
  ],
  cannotDoEn: [
- 'Cannot view retail revenue or net gross margins',
- 'SaaS master subscription and company settings locked',
+ 'Gross profit margins, COGS, and P&L are concealed',
+ 'Subscription plans and billing settings are locked',
  ],
  },
 ];
@@ -328,6 +328,57 @@ export default function Welcome({ plans = [], demoRoles = [] }: WelcomeProps) {
  const [lang, setLang] = useState<'bn' | 'en'>('bn');
  const [heroTab, setHeroTab] = useState<'demo' | 'trial'>('demo');
  const [isEnteringDemo, setIsEnteringDemo] = useState(false);
+ const [signInModalOpen, setSignInModalOpen] = useState(false);
+ const [workspaceInput, setWorkspaceInput] = useState('demo');
+ const [workspaceError, setWorkspaceError] = useState<string | null>(null);
+ const [isLookingUpWorkspace, setIsLookingUpWorkspace] = useState(false);
+
+ const openWorkspaceSignIn = (defaultSubdomain = 'demo') => {
+ setWorkspaceInput(defaultSubdomain);
+ setWorkspaceError(null);
+ setSignInModalOpen(true);
+ };
+
+ const handleWorkspaceSignIn = async (e: FormEvent) => {
+ e.preventDefault();
+ const trimmed = workspaceInput.trim();
+ if (!trimmed) {
+ setWorkspaceError(
+ lang === 'bn'
+ ? 'আপনার ওয়ার্কস্পেস সাবডোমেইন লিখুন (যেমন: demo বা greenlife-pharmacy)।'
+ : 'Enter your workspace subdomain (e.g. demo or greenlife-pharmacy).'
+ );
+ return;
+ }
+
+ setIsLookingUpWorkspace(true);
+ setWorkspaceError(null);
+ try {
+ const lookupUrl = `${route('workspace.lookup')}?subdomain=${encodeURIComponent(trimmed)}`;
+ const response = await fetch(lookupUrl, {
+ headers: { Accept: 'application/json' },
+ });
+ const payload = await response.json().catch(() => ({}));
+ if (!response.ok || !payload?.url) {
+ setWorkspaceError(
+ payload?.message ||
+ (lang === 'bn'
+ ? 'এই সাবডোমেইনের কোনো সক্রিয় ফার্মেসি ওয়ার্কস্পেস পাওয়া যায়নি।'
+ : 'No active pharmacy workspace found for this subdomain.')
+ );
+ return;
+ }
+ window.location.href = payload.url;
+ } catch {
+ setWorkspaceError(
+ lang === 'bn'
+ ? 'ওয়ার্কস্পেস যাচাই করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।'
+ : 'Could not reach workspace lookup. Please try again.'
+ );
+ } finally {
+ setIsLookingUpWorkspace(false);
+ }
+ };
 
  const displayRoles: RoleDemoItem[] = (demoRoles && demoRoles.length > 0)
  ? demoRoles.map((r: any) => ({
@@ -372,7 +423,8 @@ export default function Welcome({ plans = [], demoRoles = [] }: WelcomeProps) {
  const selectedRole = roleKey || activeRoleId;
 
  if (selectedRole === 'superadmin' || selectedRole === 'super_admin') {
- window.location.href = '/login';
+ setIsEnteringDemo(false);
+ openWorkspaceSignIn('admin');
  return;
  }
 
@@ -447,12 +499,13 @@ export default function Welcome({ plans = [], demoRoles = [] }: WelcomeProps) {
  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"/>
  <span>{isBn ? 'ডেমো দেখুন' : 'Live Demo'}</span>
  </button>
- <Link
- href={route('login')}
- className="h-8 px-2.5 rounded-[2px] text-slate-300 hover:text-white text-xs font-semibold inline-flex items-center transition-colors"
+ <button
+ type="button"
+ onClick={() => openWorkspaceSignIn('demo')}
+ className="h-8 px-2.5 rounded-[2px] text-slate-300 hover:text-white text-xs font-semibold inline-flex items-center transition-colors cursor-pointer"
  >
  {isBn ? 'সাইন ইন' : 'Sign In'}
- </Link>
+ </button>
  <Link
  href={route('register')}
  className="h-8 px-3.5 rounded-[2px] bg-[#5CB85C] hover:bg-[#449D44] border border-[#4CAE4C] text-white text-xs font-bold inline-flex items-center transition-colors shadow-sm"
@@ -1298,11 +1351,122 @@ export default function Welcome({ plans = [], demoRoles = [] }: WelcomeProps) {
  <a href="#plans"className="hover:text-slate-200 transition-colors">
  {isBn ? 'প্ল্যান ও দাম' : 'Plans & Pricing'}
  </a>
- <Link href={route('login')} className="hover:text-slate-200 transition-colors">
+ <button
+ type="button"
+ onClick={() => openWorkspaceSignIn('demo')}
+ className="hover:text-slate-200 transition-colors cursor-pointer"
+ >
  {isBn ? 'সাইন ইন' : 'Sign In'}
- </Link>
+ </button>
  </div>
  </footer>
+
+ {signInModalOpen && (
+ <div
+ className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-4 backdrop-blur-xs"
+ role="dialog"
+ aria-modal="true"
+ aria-labelledby="workspace-signin-title"
+ >
+ <div className="w-full max-w-md rounded-[4px] border border-slate-700/80 bg-[#161b23] p-6 shadow-2xl">
+ <div className="flex items-start justify-between gap-3 mb-4">
+ <div className="flex items-center gap-2.5">
+ <div className="flex h-9 w-9 items-center justify-center rounded-[2px] bg-[#0E5F3F] text-white">
+ <Building2 className="h-4 w-4" />
+ </div>
+ <div>
+ <h3 id="workspace-signin-title" className="text-base font-bold text-white">
+ {isBn ? 'আপনার ওয়ার্কস্পেসে সাইন ইন করুন' : 'Sign In to Your Workspace'}
+ </h3>
+ <p className="text-[11px] text-slate-400">
+ {isBn
+ ? 'প্রতিটি ফার্মেসির আলাদা সাবডোমেইন পোর্টাল আছে'
+ : 'Each pharmacy uses its dedicated workspace subdomain'}
+ </p>
+ </div>
+ </div>
+ <button
+ type="button"
+ onClick={() => setSignInModalOpen(false)}
+ className="rounded-[2px] p-1 text-slate-400 hover:bg-slate-800 hover:text-white transition-colors cursor-pointer"
+ aria-label="Close modal"
+ >
+ <X className="h-4 w-4" />
+ </button>
+ </div>
+
+ <form onSubmit={handleWorkspaceSignIn} className="space-y-4">
+ <div>
+ <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+ {isBn ? 'ওয়ার্কস্পেস সাবডোমেইন' : 'Workspace Subdomain'}
+ </label>
+ <div className="flex items-center rounded-[2px] border border-slate-700 bg-[#0f1319] focus-within:border-emerald-500">
+ <input
+ type="text"
+ value={workspaceInput}
+ onChange={(e) => setWorkspaceInput(e.target.value)}
+ placeholder="demo"
+ autoFocus
+ className="w-full bg-transparent px-3 py-2 text-sm text-white placeholder:text-slate-500 focus:outline-none"
+ />
+ <span className="border-l border-slate-700/80 bg-[#141920] px-3 py-2 text-xs font-medium text-slate-400 select-none">
+ .localhost
+ </span>
+ </div>
+ <div className="mt-2 flex flex-wrap items-center gap-1.5">
+ <span className="text-[11px] text-slate-400">
+ {isBn ? 'দ্রুত বাছাই:' : 'Quick select:'}
+ </span>
+ {[
+ { key: 'demo', label: 'demo.localhost' },
+ { key: 'greenlife-pharmacy', label: 'greenlife-pharmacy.localhost' },
+ ].map((item) => (
+ <button
+ key={item.key}
+ type="button"
+ onClick={() => {
+ setWorkspaceInput(item.key);
+ setWorkspaceError(null);
+ }}
+ className={`rounded-[2px] border px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer ${
+ workspaceInput.trim().toLowerCase() === item.key
+ ? 'border-emerald-500/70 bg-emerald-950/60 text-emerald-300'
+ : 'border-slate-700 bg-[#11161d] text-slate-300 hover:border-slate-600 hover:text-white'
+ }`}
+ >
+ {item.label}
+ </button>
+ ))}
+ </div>
+ </div>
+
+ {workspaceError && (
+ <div className="rounded-[2px] border border-red-500/40 bg-red-950/50 px-3 py-2 text-xs text-red-200">
+ {workspaceError}
+ </div>
+ )}
+
+ <div className="flex items-center justify-end gap-2 pt-1">
+ <button
+ type="button"
+ onClick={() => setSignInModalOpen(false)}
+ className="h-9 rounded-[2px] border border-slate-700 px-3.5 text-xs font-semibold text-slate-300 hover:bg-slate-800 transition-colors cursor-pointer"
+ >
+ {isBn ? 'বাতিল' : 'Cancel'}
+ </button>
+ <button
+ type="submit"
+ disabled={isLookingUpWorkspace}
+ className="h-9 rounded-[2px] bg-[#5CB85C] hover:bg-[#449D44] border border-[#4CAE4C] px-4 text-xs font-bold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-70"
+ >
+ <span>{isLookingUpWorkspace ? (isBn ? 'খোঁজা হচ্ছে...' : 'Finding...') : (isBn ? 'লগইন পেজে যান' : 'Continue to Sign In')}</span>
+ <ArrowRight className="h-3.5 w-3.5" />
+ </button>
+ </div>
+ </form>
+ </div>
+ </div>
+ )}
  </div>
  );
 }

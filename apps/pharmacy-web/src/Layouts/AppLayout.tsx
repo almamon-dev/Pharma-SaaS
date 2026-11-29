@@ -1,11 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { AlertCircle, CheckCircle2, LucideIcon, Maximize2, Minimize2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, LucideIcon, Maximize2, Minimize2, X } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import { Header } from './components/Header';
 import { PageHeader, PageHeaderBreadcrumb } from '@/Components/ui/PageHeader';
 import { BrtaFormModal } from '@/Components/ui/BrtaForm';
 import { PageLoadingSkeleton } from '@/Components/ui/PageLoadingSkeleton';
+import { BrtaOnboardingPortal } from '@/Components/BrtaOnboardingPortal';
 import { SharedPageProps } from '@/types';
 import { cn } from '@/lib/cn';
 
@@ -44,6 +45,20 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
     const isSubscriberAdmin = Boolean(auth?.user?.is_subscriber_admin);
     const isTrialing = subscription?.status === 'trialing';
     const daysLeft = subscription?.days_left ?? 0;
+
+    const [flashVisible, setFlashVisible] = useState(Boolean(flash?.success || flash?.error));
+
+    useEffect(() => {
+        if (!flash?.success && !flash?.error) {
+            setFlashVisible(false);
+            return;
+        }
+        setFlashVisible(true);
+        if (flash?.success && !flash?.error) {
+            const timer = window.setTimeout(() => setFlashVisible(false), 4000);
+            return () => window.clearTimeout(timer);
+        }
+    }, [flash?.success, flash?.error]);
     const canViewFeatures =
         !isSuperAdmin &&
         Boolean(tenant?.currentTenant) &&
@@ -147,6 +162,21 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
             document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
+    if (Boolean(tenant?.needsOnboarding && !isSuperAdmin)) {
+        return (
+            <>
+                <Head title="Workspace Setup" />
+                <BrtaOnboardingPortal
+                    tenantName={tenant?.currentTenant?.name}
+                    ownerName={auth?.user?.name}
+                    initialMode={tenant?.currentTenant?.operation_mode ?? 'standard'}
+                    initialLicenseNumber={tenant?.currentTenant?.license_number}
+                    initialCity={tenant?.currentTenant?.city}
+                />
+            </>
+        );
+    }
+
     return (
         <div data-focus-mode={focusMode ? 'true' : undefined} className="flex h-screen bg-[#EAECE9] dark:bg-[#12161c] overflow-hidden font-sans text-[#333333] dark:text-slate-100">
             {title && <Head title={title} />}
@@ -218,21 +248,31 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                     )}
                 >
                     <div className={cn('flex-1 min-w-0 w-full', focusMode && 'flex flex-col lg:min-h-0')}>
-                        {(flash?.success || flash?.error) && (
+                        {flashVisible && (flash?.success || flash?.error) && (
                             <div
                                 className={cn(
-                                    'mb-4 flex items-center gap-2 rounded-[2px] border px-3.5 py-2.5 text-xs font-medium',
+                                    'mb-4 flex items-center justify-between gap-2 rounded-[2px] border px-3.5 py-2.5 text-xs font-medium',
                                     flash.error
                                         ? 'border-rose-200 bg-rose-50 text-rose-700'
                                         : 'border-emerald-200 bg-emerald-50 text-emerald-700'
                                 )}
                             >
-                                {flash.error ? (
-                                    <AlertCircle className="h-4 w-4 shrink-0" />
-                                ) : (
-                                    <CheckCircle2 className="h-4 w-4 shrink-0" />
-                                )}
-                                <span>{flash.error || flash.success}</span>
+                                <div className="flex items-center gap-2 min-w-0">
+                                    {flash.error ? (
+                                        <AlertCircle className="h-4 w-4 shrink-0" />
+                                    ) : (
+                                        <CheckCircle2 className="h-4 w-4 shrink-0" />
+                                    )}
+                                    <span>{flash.error || flash.success}</span>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setFlashVisible(false)}
+                                    className="p-0.5 opacity-60 hover:opacity-100 cursor-pointer shrink-0"
+                                    aria-label="Dismiss"
+                                >
+                                    <X className="h-3.5 w-3.5" />
+                                </button>
                             </div>
                         )}
 

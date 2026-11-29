@@ -39,16 +39,16 @@ class CashierDashboardController extends Controller
 
         $branch = $tenantContext->branch();
         $tenant = $tenantContext->tenant();
-        $canManageCounters = $tenantContext->hasRole(['admin', 'manager']) || ($user && $user->isSubscriberAdmin());
+        $canManageCounters = $tenantContext->isOwner() || $tenantContext->hasRole(['admin', 'co_admin', 'manager']) || ($user && $user->isSubscriberAdmin());
         $isCashier = ! $canManageCounters;
 
-        // 1. Find active open shift session strictly for this cashier in the active tenant/branch
+        // 1. Find active open shift session for this cashier across the active tenant
         $activeSession = CounterSession::query()
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $user->id)
             ->where('status', 'open')
-            ->when($branch, fn ($q) => $q->whereHas('counter', fn ($cq) => $cq->where('branch_id', $branch->id)))
-            ->with(['counter'])
+            ->with(['counter.branch:id,name,code'])
+            ->latest('opened_at')
             ->first();
 
         $activeCounter = ($activeSession && $activeSession->counter && $activeSession->counter->is_active)
@@ -90,7 +90,7 @@ class CashierDashboardController extends Controller
 
             $salesQuery = Sale::query()
                 ->where('tenant_id', $tenant->id)
-                ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
+                ->when($activeCounter->branch_id, fn ($q) => $q->where('branch_id', $activeCounter->branch_id))
                 ->where('counter_id', $counterId);
 
             $totalTransactions = (clone $salesQuery)->whereDate('sold_at', $today)->where('order_status', 'completed')->count();
@@ -265,7 +265,7 @@ class CashierDashboardController extends Controller
             'canManageCounters' => $canManageCounters,
             'isCashier' => $isCashier,
             'currency' => $tenant->currency_code ?? 'BDT',
-            'branchName' => $branch?->name,
+            'branchName' => $activeCounter?->branch?->name ?? $branch?->name,
         ]);
     }
 

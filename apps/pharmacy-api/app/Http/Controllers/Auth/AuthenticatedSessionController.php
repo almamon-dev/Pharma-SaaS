@@ -11,6 +11,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,8 +22,64 @@ class AuthenticatedSessionController extends Controller
     {
         $this->ensureSubdomainPortal($request);
 
+        $isLocal = app()->isLocal();
+        $superAdminHint = null;
+        $quickTestUsers = [];
+
+        if ($isLocal) {
+            $superAdmin = User::query()
+                ->where('is_super_admin', true)
+                ->where('status', 'active')
+                ->orderBy('id')
+                ->first(['id', 'name', 'email']);
+
+            if ($superAdmin) {
+                $superAdminHint = [
+                    'name' => $superAdmin->name,
+                    'email' => $superAdmin->email,
+                ];
+            }
+
+            /** @var Tenant|null $domainTenant */
+            $domainTenant = $request->attributes->get(IdentifyTenantFromDomain::REQUEST_ATTRIBUTE);
+            $isAdminDomain = (bool) $request->attributes->get(IdentifyTenantFromDomain::ADMIN_ATTRIBUTE);
+
+            if (! $isAdminDomain && $domainTenant) {
+                $quickTestUsers = DB::table('tenant_user')
+                    ->join('users', 'users.id', '=', 'tenant_user.user_id')
+                    ->leftJoin('roles', 'roles.id', '=', 'users.role_id')
+                    ->where('tenant_user.tenant_id', $domainTenant->id)
+                    ->where('tenant_user.is_active', true)
+                    ->where('users.status', 'active')
+                    ->where('users.is_super_admin', false)
+                    ->orderByDesc('tenant_user.is_owner')
+                    ->orderByRaw('COALESCE(roles.sort, 999) asc')
+                    ->orderBy('users.id')
+                    ->limit(6)
+                    ->get([
+                        'users.name',
+                        'users.email',
+                        'tenant_user.is_owner',
+                        'tenant_user.role as legacy_role',
+                        'roles.name as role_name',
+                    ])
+                    ->map(fn ($row) => [
+                        'name' => $row->name,
+                        'email' => $row->email,
+                        'role' => $row->is_owner
+                            ? 'Owner'
+                            : ($row->role_name ?: ucfirst((string) $row->legacy_role)),
+                        'is_owner' => (bool) $row->is_owner,
+                    ])
+                    ->values()
+                    ->all();
+            }
+        }
+
         return Inertia::render('Auth/Login', [
-            'isLocal' => app()->isLocal(),
+            'isLocal' => $isLocal,
+            'superAdminHint' => $superAdminHint,
+            'quickTestUsers' => $quickTestUsers,
         ]);
     }
 
@@ -85,12 +142,22 @@ class AuthenticatedSessionController extends Controller
         }
 
         if ($domainTenant) {
-            $branch = Branch::withoutGlobalScope(TenantScope::class)
-                ->where('tenant_id', $domainTenant->id)
-                ->where('is_active', true)
-                ->orderByDesc('is_head_office')
-                ->orderBy('id')
-                ->first();
+            $pivotBranchId = $user->tenants()
+                ->where('tenants.id', $domainTenant->id)
+                ->first()?->pivot?->branch_id;
+
+            $branch = ($pivotBranchId
+                ? Branch::withoutGlobalScope(TenantScope::class)
+                    ->where('tenant_id', $domainTenant->id)
+                    ->where('is_active', true)
+                    ->find($pivotBranchId)
+                : null)
+                ?? Branch::withoutGlobalScope(TenantScope::class)
+                    ->where('tenant_id', $domainTenant->id)
+                    ->where('is_active', true)
+                    ->orderByDesc('is_head_office')
+                    ->orderBy('id')
+                    ->first();
 
             session([
                 'active_tenant_id' => $domainTenant->id,
@@ -201,10 +268,13 @@ class AuthenticatedSessionController extends Controller
 
         $targetRoute = $request->input('target');
         if (! $targetRoute) {
-            if ($role === 'cashier' || $user->email === 'cashier@pharmacore.test') {
-                return redirect()->route('cashier.dashboard');
+            if ($role === 'cashier' && ! $request->has('email')) {
+                $targetRoute = 'pos';
+            } elseif ($role === 'cashier' || $user->email === 'cashier@pharmacore.test') {
+                $targetRoute = 'cashier';
+            } else {
+                $targetRoute = 'dashboard';
             }
-            $targetRoute = 'dashboard';
         }
 
         if ($targetRoute === 'sales_orders') {

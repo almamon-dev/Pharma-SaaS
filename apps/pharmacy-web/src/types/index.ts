@@ -133,11 +133,30 @@ export interface CurrentTenant {
     country: string;
     currency_code: string;
     timezone: string;
+    operation_mode?: 'standard' | 'simple';
     status: string;
     trial_ends_at?: string | null;
     trial_days_left: number;
     settings?: Record<string, unknown>;
     plan?: PlanSummary | null;
+}
+
+export interface ShiftDefinition {
+    key: string;
+    label_en: string;
+    label_bn: string;
+    start_time: string;
+    end_time: string;
+    default_float: number;
+    is_active: boolean;
+}
+
+export interface ShiftManagementConfig {
+    shifts: ShiftDefinition[];
+    default_opening_float: number;
+    auto_detect_shift: boolean;
+    discrepancy_alert_threshold: number;
+    require_note_on_discrepancy: boolean;
 }
 
 export interface TenantSharedData {
@@ -154,6 +173,7 @@ export interface TenantSharedData {
     canAdjustInventory?: boolean;
     canManageCrm: boolean;
     canManageBilling: boolean;
+    needsOnboarding?: boolean;
     enabledFeatures?: string[];
     featureStates?: Record<string, { name: string; type: string; enabled: boolean; level?: string | null; limit?: number | null }>;
     features?: TenantFeatureItem[];
@@ -162,6 +182,7 @@ export interface TenantSharedData {
     accountingMode?: 'simple' | 'advanced';
     batchAlertCount?: number;
     pendingApprovalsCount?: number;
+    shiftConfig?: ShiftManagementConfig;
 }
 
 export interface DomainTenantBanner {

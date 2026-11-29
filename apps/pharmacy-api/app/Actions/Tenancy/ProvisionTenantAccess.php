@@ -2,10 +2,8 @@
 
 namespace App\Actions\Tenancy;
 
-use App\Enums\TenantRole;
 use App\Models\MedicineCategory;
 use App\Models\Module;
-use App\Models\Permission;
 use App\Models\Tenant;
 use App\Tenancy\CurrentTenant;
 use Illuminate\Support\Str;
@@ -81,12 +79,8 @@ class ProvisionTenantAccess
             }
         }
 
-        foreach (array_keys(TenantRole::PERMISSION_CATALOG) as $permissionName) {
-            Permission::query()->firstOrCreate([
-                'name' => $permissionName,
-                'guard_name' => 'web',
-            ]);
-        }
+        // Sync full permission catalog (adds any new permissions from catalog)
+        \Database\Seeders\RbacPermissionCatalogSeeder::syncCatalog();
 
         \Database\Seeders\RbacPermissionCatalogSeeder::seedRolesForTenant($tenant);
 

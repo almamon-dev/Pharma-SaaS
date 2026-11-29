@@ -24,6 +24,7 @@ class Role extends Model
         'permissions',
         'is_system',
         'is_locked',
+        'is_active',
         'sort',
     ];
 
@@ -33,6 +34,7 @@ class Role extends Model
             'permissions' => 'array',
             'is_system' => 'boolean',
             'is_locked' => 'boolean',
+            'is_active' => 'boolean',
             'sort' => 'integer',
         ];
     }

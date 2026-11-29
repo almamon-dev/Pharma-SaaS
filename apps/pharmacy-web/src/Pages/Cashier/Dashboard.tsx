@@ -783,14 +783,14 @@ export default function CashierDashboard({
  >
  <Head title={hasOpenShift ? 'Cashier Station & Queue' : cashierBn.shiftGate.title}/>
 
+ <div className="space-y-4">
  {!hasOpenShift ? (
  <ShiftGateCard
  counters={availableCounters}
  canManageCounters={canManageCounters}
  />
  ) : (
- <div className="space-y-4">
- {/* 1. Emerald Counter Status Pill Bar */}
+ /* 1. Emerald Counter Status Pill Bar */
  <div className="rounded-[2px] border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/60 dark:bg-emerald-950/20 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-950 dark:text-emerald-100">
  <div className="flex flex-wrap items-center gap-3 sm:gap-4">
  {/* Counter Status Pill */}
@@ -852,14 +852,8 @@ export default function CashierDashboard({
  </span>
  </div>
  </div>
-
- {!hasOpenShift && (
- <div className="flex items-center gap-1.5 text-amber-700 dark:text-amber-400 font-medium text-xs">
- <AlertCircle className="h-3.5 w-3.5 shrink-0"/>
- <span>Shift closed. Open a shift to receive automatic orders.</span>
  </div>
  )}
- </div>
 
  {/* 2. 5 Metric Cards Row */}
  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -959,20 +953,6 @@ export default function CashierDashboard({
  </div>
  </div>
  </div>
-
- {/* Flash Messages */}
- {flash?.success && (
- <div className="flex items-center gap-2 p-3 text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 rounded-[2px] shadow-2xs">
- <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400"/>
- <span className="font-semibold">{flash.success}</span>
- </div>
- )}
- {flash?.error && (
- <div className="flex items-center gap-2 p-3 text-xs bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200 border border-red-200 dark:border-red-800 rounded-[2px] shadow-2xs">
- <AlertCircle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400"/>
- <span className="font-semibold">{flash.error}</span>
- </div>
- )}
 
  {/* 3. Queue Tabs */}
  <div className="flex items-center gap-2">
@@ -1221,7 +1201,6 @@ export default function CashierDashboard({
  </div>
  </div>
  </div>
- )}
 
  {/* Payment Tender Modal */}
  {tenderOrder && (

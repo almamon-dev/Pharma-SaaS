@@ -729,4 +729,70 @@ class CounterManagementTest extends TestCase
         $this->expectException(\LogicException::class);
         $session->update(['closing_cash_counted' => 5000.00]);
     }
+
+    public function test_super_admin_can_configure_dynamic_shifts_and_open_custom_shift(): void
+    {
+        $provisioning = app(TenantProvisioningService::class);
+        $owner = User::factory()->create(['account_type' => 'admin']);
+        $tenant = $provisioning->createTenantForUser($owner, [
+            'name' => 'Dynamic Shift Pharmacy',
+            'plan_key' => 'growth',
+        ]);
+        $branch = $tenant->branches()->firstOrFail();
+
+        $counter = app(CurrentTenant::class)->run($tenant, function () use ($tenant, $branch) {
+            return Counter::create([
+                'tenant_id' => $tenant->id,
+                'branch_id' => $branch->id,
+                'code' => 'C-DYN',
+                'name' => 'Dynamic Counter',
+                'type' => 'billing',
+                'status' => 'closed',
+                'is_active' => true,
+            ]);
+        });
+
+        app(CurrentTenant::class)->set($tenant);
+        $sessionCtx = ['active_tenant_id' => $tenant->id, 'active_branch_id' => $branch->id];
+
+        // 1. Super Admin configures custom dynamic shifts & float rules
+        $this->actingAs($owner)
+            ->withSession($sessionCtx)
+            ->put('/counters/shift-settings', [
+                'default_opening_float' => 3000,
+                'auto_detect_shift' => true,
+                'discrepancy_alert_threshold' => 100,
+                'require_note_on_discrepancy' => true,
+                'shifts' => [
+                    [
+                        'key' => 'general_day',
+                        'label_en' => 'General Day',
+                        'label_bn' => 'সাধারণ দিন শিফট',
+                        'start_time' => '09:00',
+                        'end_time' => '21:00',
+                        'default_float' => 3000,
+                        'is_active' => true,
+                    ],
+                ],
+            ])
+            ->assertSessionHas('success');
+
+        $tenant->refresh();
+        $this->assertSame('general_day', \App\Support\ShiftConfig::activeKeys($tenant)[0]);
+
+        // 2. Cashier / Staff can open a shift using the new custom shift key
+        $this->actingAs($owner)
+            ->withSession($sessionCtx)
+            ->post("/counters/{$counter->id}/open-session", [
+                'opening_float' => 3000,
+                'shift' => 'general_day',
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('counter_sessions', [
+            'counter_id' => $counter->id,
+            'shift' => 'general_day',
+            'status' => 'open',
+        ]);
+    }
 }

@@ -77,49 +77,42 @@ class PosController extends Controller
         $user = auth()->user();
         $userId = $user?->id;
         $tenantId = $tenantContext->tenant()?->id;
-        $canManageCounters = $tenantContext->hasRole(['admin', 'manager']) || ($user && $user->isSubscriberAdmin());
+        $canManageCounters = $tenantContext->isOwner() || $tenantContext->hasRole(['admin', 'co_admin', 'manager']) || ($user && $user->isSubscriberAdmin());
         $isCashier = ! $canManageCounters;
 
         $counters = Counter::query()
             ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->where('is_active', true)
-            ->with(['currentUser:id,name', 'currentSession' => fn ($q) => $q->with('user:id,name')])
+            ->with(['branch:id,name,code', 'currentUser:id,name', 'currentSession' => fn ($q) => $q->with('user:id,name')])
             ->orderBy('code')
             ->get()
-            ->map(fn (Counter $c) => [
-                'id' => $c->id,
-                'code' => $c->code,
-                'name' => $c->name,
-                'type' => $c->type,
-                'zone' => $c->zone,
-                'status' => $c->status,
-                'current_break_reason' => $c->current_break_reason,
-                'break_started_at' => $c->break_started_at?->toISOString(),
-                'current_user_id' => $c->current_user_id,
-                'current_user_name' => $c->currentUser?->name,
-                'current_session' => $c->currentSession ? [
-                    'id' => $c->currentSession->id,
-                    'user_id' => $c->currentSession->user_id,
-                    'user_name' => $c->currentSession->user?->name,
-                    'opened_at' => $c->currentSession->opened_at?->toISOString(),
-                    'opening_float' => (float) $c->currentSession->opening_float,
-                    'total_sales_amount' => (float) $c->currentSession->total_sales_amount,
-                    'total_transactions' => (int) $c->currentSession->total_transactions,
-                    'system_expected_cash' => (float) $c->currentSession->system_expected_cash,
-                ] : null,
-            ]);
+            ->map(fn (Counter $c): array => $this->formatCounterForPos($c));
 
         $openSession = $userId ? CounterSession::query()
             ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
             ->where('user_id', $userId)
             ->where('status', 'open')
-            ->when($branchId, fn ($q) => $q->whereHas('counter', fn ($cq) => $cq->where('branch_id', $branchId)))
+            ->latest('opened_at')
             ->first() : null;
 
         $activeCounter = $openSession
             ? $counters->first(fn ($c) => $c['id'] === $openSession->counter_id)
             : null;
+
+        if ($openSession && ! $activeCounter) {
+            $crossBranchCounter = Counter::query()
+                ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+                ->where('id', $openSession->counter_id)
+                ->where('is_active', true)
+                ->with(['branch:id,name,code', 'currentUser:id,name', 'currentSession' => fn ($q) => $q->with('user:id,name')])
+                ->first();
+
+            if ($crossBranchCounter) {
+                $activeCounter = $this->formatCounterForPos($crossBranchCounter);
+                $counters = $counters->prepend($activeCounter)->values();
+            }
+        }
 
         if ($openSession && ! $activeCounter) {
             $openSession = null;
@@ -128,7 +121,7 @@ class PosController extends Controller
         return Inertia::render('Pos/Index', [
             'medicines' => $medicines,
             'customers' => $customers,
-            'branchName' => $tenantContext->branch()?->name,
+            'branchName' => $activeCounter['branch_name'] ?? $tenantContext->branch()?->name,
             'counters' => $counters,
             'activeCounter' => $activeCounter,
             'activeSession' => $openSession ? [
@@ -141,6 +134,38 @@ class PosController extends Controller
             'isCashier' => $isCashier,
             'currency' => $tenantContext->tenant()?->currency_code ?? 'BDT',
         ]);
+    }
+
+    /**
+     * Format a Counter record for the POS terminal counter selector.
+     *
+     * @return array<string, mixed>
+     */
+    private function formatCounterForPos(Counter $c): array
+    {
+        return [
+            'id' => $c->id,
+            'code' => $c->code,
+            'name' => $c->name,
+            'branch_name' => $c->branch?->name,
+            'type' => $c->type,
+            'zone' => $c->zone,
+            'status' => $c->status,
+            'current_break_reason' => $c->current_break_reason,
+            'break_started_at' => $c->break_started_at?->toISOString(),
+            'current_user_id' => $c->current_user_id,
+            'current_user_name' => $c->currentUser?->name,
+            'current_session' => $c->currentSession ? [
+                'id' => $c->currentSession->id,
+                'user_id' => $c->currentSession->user_id,
+                'user_name' => $c->currentSession->user?->name,
+                'opened_at' => $c->currentSession->opened_at?->toISOString(),
+                'opening_float' => (float) $c->currentSession->opening_float,
+                'total_sales_amount' => (float) $c->currentSession->total_sales_amount,
+                'total_transactions' => (int) $c->currentSession->total_transactions,
+                'system_expected_cash' => (float) $c->currentSession->system_expected_cash,
+            ] : null,
+        ];
     }
 
     public function __invoke(TenantContext $tenantContext): Response
@@ -211,8 +236,12 @@ class PosController extends Controller
         }
 
         // Enforce open shift for cashiers when the branch has active cash counters configured
-        $isAdminOrManager = $tenantContext->hasRole(['admin', 'manager']) || ($request->user()?->isSubscriberAdmin());
-        if (! $isAdminOrManager) {
+        // (Bypassed for Owner/Co-Admin/Admin/Manager and in Simple Solo-Shop operation mode)
+        $isSimpleMode = ($tenant->settings['operation_mode'] ?? 'standard') === 'simple';
+        $isAdminOrManager = $tenantContext->hasRole(['owner', 'admin', 'co_admin', 'manager'])
+            || ($request->user()?->isOwnerOf($tenant))
+            || ($request->user()?->isSubscriberAdmin());
+        if (! $isSimpleMode && ! $isAdminOrManager) {
             $branchHasCounters = Counter::query()
                 ->where('tenant_id', $tenant->id)
                 ->where('branch_id', $branch->id)

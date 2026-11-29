@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\Branch;
 use App\Models\DemoRole;
 use App\Models\Module;
@@ -11,6 +12,9 @@ use App\Models\Scopes\TenantScope;
 use App\Models\Tenant;
 use App\Models\TenantSubscription;
 use App\Models\User;
+use App\Modules\Billing\Events\OverrideChanged;
+use App\Modules\Billing\Models\Feature;
+use App\Modules\Billing\Models\TenantOverride;
 use App\Services\Commercial\SubscriptionService;
 use App\Services\TenantProvisioningService;
 use Illuminate\Http\RedirectResponse;
@@ -569,5 +573,150 @@ class SuperAdminController extends Controller
         DemoRole::seedDefaults();
 
         return back()->with('success', 'Demo roles restored to default settings.');
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // Tenant Feature Access Management
+    // ─────────────────────────────────────────────────────────
+
+    /**
+     * List all tenants for feature access management.
+     */
+    public function tenants(): Response
+    {
+        $tenants = Tenant::query()
+            ->withoutGlobalScope(TenantScope::class)
+            ->with('owner:id,name,email')
+            ->withCount([
+                'branches' => fn ($q) => $q->withoutGlobalScope(TenantScope::class),
+                'users',
+            ])
+            ->latest('id')
+            ->get()
+            ->map(fn (Tenant $t) => [
+                'id'             => $t->id,
+                'name'           => $t->name,
+                'slug'           => $t->slug,
+                'owner_name'     => $t->owner?->name ?? '—',
+                'owner_email'    => $t->owner?->email ?? '—',
+                'city'           => $t->city ?? '—',
+                'branches_count' => $t->branches_count,
+                'users_count'    => $t->users_count,
+                'status'         => $t->status,
+                'overrides_count' => TenantOverride::withoutGlobalScopes()
+                    ->where('tenant_id', $t->id)->count(),
+            ]);
+
+        return Inertia::render('Admin/Tenants', [
+            'tenants' => $tenants,
+        ]);
+    }
+
+    /**
+     * Show feature access overrides for a specific tenant.
+     */
+    public function tenantAccess(Tenant $tenant): Response
+    {
+        $allFeatures = Feature::orderBy('group_name')->orderBy('key')->get();
+
+        $overrides = TenantOverride::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->with('creator:id,name')
+            ->get()
+            ->keyBy('feature_key');
+
+        $grouped = $allFeatures->groupBy('group_name')->map(function ($features) use ($overrides) {
+            return $features->map(function (Feature $f) use ($overrides) {
+                $ov = $overrides->get($f->key);
+                return [
+                    'key'         => $f->key,
+                    'type'        => $f->type,
+                    'group_name'  => $f->group_name,
+                    'description' => $f->description,
+                    'override'    => $ov ? [
+                        'bool_value'  => $ov->bool_value,
+                        'limit_value' => $ov->limit_value,
+                        'level_value' => $ov->level_value,
+                        'expires_at'  => $ov->expires_at?->toDateString(),
+                        'note'        => $ov->note,
+                        'created_by'  => $ov->creator?->name,
+                        'is_expired'  => $ov->isExpired(),
+                    ] : null,
+                ];
+            })->values();
+        });
+
+        return Inertia::render('Admin/TenantAccess', [
+            'tenant'   => [
+                'id'    => $tenant->id,
+                'name'  => $tenant->name,
+                'slug'  => $tenant->slug,
+                'owner' => $tenant->owner?->name,
+            ],
+            'features' => $grouped,
+        ]);
+    }
+
+    /**
+     * Set or update a feature override for a tenant.
+     */
+    public function setTenantOverride(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $validated = $request->validate([
+            'feature_key' => ['required', 'string', 'exists:features,key'],
+            'bool_value'  => ['nullable', 'boolean'],
+            'limit_value' => ['nullable', 'integer', 'min:0'],
+            'level_value' => ['nullable', 'string', 'max:60'],
+            'expires_at'  => ['nullable', 'date', 'after:today'],
+            'note'        => ['nullable', 'string', 'max:255'],
+        ]);
+
+        TenantOverride::withoutGlobalScopes()->updateOrCreate(
+            ['tenant_id' => $tenant->id, 'feature_key' => $validated['feature_key']],
+            [
+                'bool_value'  => $validated['bool_value'] ?? null,
+                'limit_value' => $validated['limit_value'] ?? null,
+                'level_value' => $validated['level_value'] ?? null,
+                'expires_at'  => $validated['expires_at'] ?? null,
+                'note'        => $validated['note'] ?? null,
+                'created_by'  => $request->user()->id,
+            ]
+        );
+
+        AuditLog::record(
+            action: 'admin.feature_override_set',
+            description: "Super Admin set feature override '{$validated['feature_key']}' for tenant {$tenant->name}.",
+            metadata: $validated,
+            tenantId: $tenant->id,
+        );
+
+        OverrideChanged::dispatch($tenant->id, $validated['feature_key']);
+
+        return back()->with('success', "Feature access updated for {$tenant->name}.");
+    }
+
+    /**
+     * Remove a feature override for a tenant (reverts to plan default).
+     */
+    public function removeTenantOverride(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $validated = $request->validate([
+            'feature_key' => ['required', 'string'],
+        ]);
+
+        TenantOverride::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->where('feature_key', $validated['feature_key'])
+            ->delete();
+
+        AuditLog::record(
+            action: 'admin.feature_override_removed',
+            description: "Super Admin removed override '{$validated['feature_key']}' for tenant {$tenant->name}.",
+            tenantId: $tenant->id,
+        );
+
+        OverrideChanged::dispatch($tenant->id, $validated['feature_key']);
+
+        return back()->with('success', "Override for '{$validated['feature_key']}' removed. Tenant reverts to plan default.");
     }
 }

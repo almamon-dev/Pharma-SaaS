@@ -40,13 +40,19 @@ final class ShiftOperationsController extends Controller
             return back()->with('error', 'Select an active branch before opening a shift.');
         }
 
+        $allowedShifts = \App\Support\ShiftConfig::activeKeys($tenant);
+
         $validated = $request->validate([
             'opening_float' => ['required', 'numeric', 'min:0'],
             'opening_denominations' => ['nullable', 'array'],
             'opening_denominations.*' => ['nullable', 'integer', 'min:0'],
-            'shift' => ['nullable', Rule::in(['morning', 'evening', 'night'])],
+            'shift' => ['nullable', 'string', 'max:32', Rule::in($allowedShifts)],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
+
+        $resolvedShift = ! empty($validated['shift'])
+            ? (string) $validated['shift']
+            : \App\Support\ShiftConfig::detectCurrentKey($tenant);
 
         try {
             $this->workflow->openShift(new OpenShiftCommand(
@@ -56,7 +62,7 @@ final class ShiftOperationsController extends Controller
                 cashierId: (int) $user->id,
                 cashierName: (string) $user->name,
                 openingFloat: $validated['opening_float'],
-                shift: $validated['shift'] ?? null,
+                shift: $resolvedShift,
                 notes: $validated['notes'] ?? null,
                 openingDenominations: $validated['opening_denominations'] ?? null,
                 currencyCode: (string) ($tenant->currency_code ?? 'BDT'),
@@ -71,7 +77,7 @@ final class ShiftOperationsController extends Controller
     public function closeSession(Request $request, Counter $counter, TenantContext $tenantContext): RedirectResponse
     {
         $user = $request->user();
-        $canOverride = $tenantContext->hasRole(['admin', 'manager']) || ($user && $user->isSubscriberAdmin());
+        $canOverride = $tenantContext->isOwner() || $tenantContext->hasRole(['admin', 'co_admin', 'manager']) || ($user && $user->isSubscriberAdmin());
 
         $validated = $request->validate([
             'closing_cash_counted' => ['required', 'numeric', 'min:0'],
@@ -112,7 +118,7 @@ final class ShiftOperationsController extends Controller
     public function forceCloseSession(Request $request, Counter $counter, TenantContext $tenantContext): RedirectResponse
     {
         $user = $request->user();
-        $canForceClose = $tenantContext->hasRole(['admin', 'manager']) || ($user && $user->isSubscriberAdmin());
+        $canForceClose = $tenantContext->isOwner() || $tenantContext->hasRole(['admin', 'co_admin', 'manager']) || ($user && $user->isSubscriberAdmin());
         if (! $canForceClose) {
             abort(403, 'Unauthorized. Only Admins and Branch Managers can force-close shifts.');
         }
@@ -154,7 +160,7 @@ final class ShiftOperationsController extends Controller
     public function recordCashMovement(Request $request, Counter $counter, TenantContext $tenantContext): RedirectResponse
     {
         $user = $request->user();
-        $canOverride = $tenantContext->hasRole(['admin', 'manager']) || ($user && $user->isSubscriberAdmin());
+        $canOverride = $tenantContext->isOwner() || $tenantContext->hasRole(['admin', 'co_admin', 'manager']) || ($user && $user->isSubscriberAdmin());
 
         $validated = $request->validate([
             'type' => ['required', Rule::in(CashMovementType::values())],
@@ -190,7 +196,7 @@ final class ShiftOperationsController extends Controller
     public function zReport(Request $request, CounterSession $session, TenantContext $tenantContext): JsonResponse
     {
         $user = $request->user();
-        $canViewAll = $tenantContext->hasRole(['admin', 'manager']) || ($user && $user->isSubscriberAdmin());
+        $canViewAll = $tenantContext->isOwner() || $tenantContext->hasRole(['admin', 'co_admin', 'manager']) || ($user && $user->isSubscriberAdmin());
 
         if (! $canViewAll && (int) $session->user_id !== (int) $user->id) {
             abort(403, 'Unauthorized. You can only view Z-Reports for your own shift sessions.');

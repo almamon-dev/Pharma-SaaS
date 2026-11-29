@@ -67,6 +67,10 @@ class TenantSwitchController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
+        if (! $request->user()?->canAccessBranch($branch)) {
+            abort(403, 'You do not have access to switch to that branch.');
+        }
+
         session(['active_branch_id' => $branch->id]);
 
         return back()->with('success', "Active branch set to {$branch->name}.");

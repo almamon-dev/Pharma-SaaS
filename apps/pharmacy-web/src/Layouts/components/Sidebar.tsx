@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@inertiajs/react';
 import {
     Activity,
     Boxes,
+    Building2,
     CheckSquare,
     ClipboardCheck,
     ClipboardList,
@@ -76,6 +77,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
     const primaryRole = tenant?.role ?? null;
     const permissions = new Set(tenant?.permissions ?? []);
     const hasWorkspace = Boolean(tenant?.currentTenant);
+    const isSimpleMode = tenant?.currentTenant?.operation_mode === 'simple';
     const hasSubscription = Boolean(subscription?.is_usable);
     const isWorkspaceReady = hasWorkspace && hasSubscription;
 
@@ -128,6 +130,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 href: toPath('admin.subscribers'),
                 active: route().current('admin.subscribers*'),
                 icon: Users,
+            },
+            {
+                category: 'SaaS Business Owner',
+                name: 'Tenant Feature Access',
+                href: toPath('admin.tenants'),
+                active: route().current('admin.tenants*'),
+                icon: Building2,
             },
             {
                 category: 'SaaS Business Owner',
@@ -188,8 +197,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             },
         ];
     } else if (isBusinessOwner) {
-        // ১. Super Admin (Business Owner) — Flat direct menu without submenus
-        roleSubtitle = 'Super Admin (Owner)';
+        // ১. Subscription Owner — Flat direct menu without submenus
+        roleSubtitle = 'Subscription Owner';
         navEntries = [
             {
                 category: 'Company Overview',
@@ -199,48 +208,84 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 icon: LayoutDashboard,
             },
             {
-                category: 'Company Overview',
-                name: 'Branches',
-                href: toPath('branches.index'),
-                active: route().current('branches.*'),
-                icon: GitBranch,
+                category: 'POS & Operations',
+                name: 'POS Terminal',
+                href: toPath('pos.index'),
+                active: route().current('pos.*'),
+                icon: ShoppingCart,
             },
             {
-                category: 'Company Overview',
-                name: 'Business Tenants',
-                href: toPath('tenants.index'),
-                active: route().current('tenants.*'),
-                icon: Store,
+                category: 'POS & Operations',
+                name: 'Returns',
+                href: toPath('sales.returns.index'),
+                active: route().current('sales.returns.*'),
+                icon: ShoppingBag,
             },
             {
-                category: 'Company Overview',
-                name: 'Counter Monitoring',
-                href: toPath('counters.monitoring'),
-                active: route().current('counters.monitoring'),
-                icon: Monitor,
+                category: 'POS & Operations',
+                name: 'Stock & Inventory',
+                href: toPath('inventory.index'),
+                active: route().current('inventory.index'),
+                icon: Boxes,
             },
+            ...(!isSimpleMode
+                ? [
+                      {
+                          category: 'Company Overview',
+                          name: 'Branches',
+                          href: toPath('branches.index'),
+                          active: route().current('branches.*'),
+                          icon: GitBranch,
+                      },
+                      {
+                          category: 'Company Overview',
+                          name: 'Business Tenants',
+                          href: toPath('tenants.index'),
+                          active: route().current('tenants.*'),
+                          icon: Store,
+                      },
+                      {
+                          category: 'Company Overview',
+                          name: 'Counter Monitoring',
+                          href: toPath('counters.monitoring'),
+                          active: route().current('counters.monitoring'),
+                          icon: Monitor,
+                      },
+                      {
+                          category: 'Company Overview',
+                          name: 'Shifts & Counters',
+                          href: toPath('counters.index'),
+                          active: route().current('counters.index'),
+                          icon: Store,
+                      },
+                      {
+                          category: 'Company Overview',
+                          name: 'Approvals',
+                          href: toPath('approvals.index'),
+                          active: route().current('approvals.*'),
+                          icon: CheckSquare,
+                          badge: pendingApprovalsCount,
+                      },
+                  ]
+                : []),
             {
-                category: 'Company Overview',
-                name: 'Admins, Managers & Staff',
+                category: 'Users & Roles',
+                name: 'Users',
                 href: toPath('team.index'),
                 active: isTeamUsersView,
                 icon: Users,
             },
-            {
-                category: 'Company Overview',
-                name: 'Role Permissions',
-                href: `${toPath('team.index')}?tab=matrix`,
-                active: route().current('team.index') && isTeamMatrixTab,
-                icon: ShieldCheck,
-            },
-            {
-                category: 'Company Overview',
-                name: 'Approvals',
-                href: toPath('approvals.index'),
-                active: route().current('approvals.*'),
-                icon: CheckSquare,
-                badge: pendingApprovalsCount,
-            },
+            ...(!isSimpleMode
+                ? [
+                      {
+                          category: 'Users & Roles',
+                          name: 'Role & Permissions',
+                          href: `${toPath('team.index')}?tab=matrix`,
+                          active: route().current('team.index') && isTeamMatrixTab,
+                          icon: ShieldCheck,
+                      },
+                  ]
+                : []),
             {
                 category: 'Catalog & Finance',
                 name: 'Product Catalog',
@@ -283,13 +328,17 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 active: route().current('accounting.dashboard'),
                 icon: Wallet,
             },
-            {
-                category: 'Governance & Billing',
-                name: 'Audit Log',
-                href: `${toPath('team.index')}?tab=activity`,
-                active: route().current('team.index') && isTeamActivityTab,
-                icon: Activity,
-            },
+            ...(!isSimpleMode
+                ? [
+                      {
+                          category: 'Governance & Billing',
+                          name: 'Audit Log',
+                          href: `${toPath('team.index')}?tab=activity`,
+                          active: route().current('team.index') && isTeamActivityTab,
+                          icon: Activity,
+                      },
+                  ]
+                : []),
             {
                 category: 'Governance & Billing',
                 name: 'Business Settings',
@@ -373,11 +422,36 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 : []),
             {
                 category: 'Live Operations',
-                name: 'Counter Monitoring',
-                href: toPath('counters.monitoring'),
-                active: route().current('counters.monitoring'),
-                icon: Monitor,
+                name: 'POS Terminal',
+                href: toPath('pos.index'),
+                active: route().current('pos.*'),
+                icon: ShoppingCart,
             },
+            {
+                category: 'Live Operations',
+                name: 'Returns',
+                href: toPath('sales.returns.index'),
+                active: route().current('sales.returns.*'),
+                icon: ShoppingBag,
+            },
+            ...(!isSimpleMode
+                ? [
+                      {
+                          category: 'Live Operations',
+                          name: 'Counter Monitoring',
+                          href: toPath('counters.monitoring'),
+                          active: route().current('counters.monitoring'),
+                          icon: Monitor,
+                      },
+                      {
+                          category: 'Live Operations',
+                          name: 'Counters & Shifts',
+                          href: toPath('counters.index'),
+                          active: route().current('counters.index'),
+                          icon: Store,
+                      },
+                  ]
+                : []),
             {
                 category: 'Live Operations',
                 group: 'Reports',

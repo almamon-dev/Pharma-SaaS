@@ -104,20 +104,8 @@ class EnsureTenantContext
 
         $isOwner = $user->isOwnerOf($activeTenant);
         $roles = $user->rolesForTenant($activeTenant);
-        $primaryRole = $roles[0] ?? null;
 
-        $assignedPivotBranchId = $activeTenant->pivot?->branch_id ? (int) $activeTenant->pivot->branch_id : null;
-        $isMultiBranchCapable = $isOwner
-            || $user->isSubscriberAdmin()
-            || (bool) $user->access_all_branches
-            || in_array($primaryRole, ['admin', 'co_admin'], true);
-
-        if (! $isMultiBranchCapable && $assignedPivotBranchId !== null) {
-            $requestedBranchId = $assignedPivotBranchId;
-        } else {
-            $requestedBranchId = session('active_branch_id') ?? $assignedPivotBranchId;
-        }
-
+        $requestedBranchId = session('active_branch_id') ?? $activeTenant->pivot?->branch_id;
         $selectedBranch = $branches->firstWhere('id', $requestedBranchId)
             ?? $branches->first();
 

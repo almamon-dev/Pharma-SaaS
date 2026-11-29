@@ -4,9 +4,6 @@ namespace Tests\Feature;
 
 use App\Enums\TenantRole;
 use App\Models\Branch;
-use App\Models\Medicine;
-use App\Models\MedicineBatch;
-use App\Models\Role;
 use App\Models\SaasPlan;
 use App\Models\Sale;
 use App\Models\Tenant;
@@ -22,12 +19,20 @@ class RoleBasedDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;
+    private User $owner;
+
+    private User $coAdmin;
+
     private User $manager;
+
     private User $pharmacist;
+
+    private User $salesman;
+
     private User $cashier;
-    private User $clerk;
+
     private Tenant $tenant;
+
     private Branch $branch;
 
     protected function setUp(): void
@@ -37,9 +42,8 @@ class RoleBasedDashboardTest extends TestCase
 
         $plan = SaasPlan::where('key', 'growth')->first();
 
-        // 1. Admin
-        $this->admin = User::create([
-            'name' => 'Dr. Admin',
+        $this->owner = User::create([
+            'name' => 'Dr. Owner',
             'email' => 'admin@testpharma.test',
             'password' => Hash::make('password'),
             'account_type' => 'admin',
@@ -47,7 +51,7 @@ class RoleBasedDashboardTest extends TestCase
         ]);
 
         $this->tenant = Tenant::create([
-            'owner_id' => $this->admin->id,
+            'owner_id' => $this->owner->id,
             'name' => 'Test Pharma Care',
             'slug' => 'test-pharma',
             'currency_code' => 'BDT',
@@ -68,8 +72,7 @@ class RoleBasedDashboardTest extends TestCase
             ]);
         });
 
-        // Subscription
-        $this->admin->subscriptions()->create([
+        $this->owner->subscriptions()->create([
             'tenant_id' => $this->tenant->id,
             'plan_id' => $plan->id,
             'status' => 'active',
@@ -79,52 +82,34 @@ class RoleBasedDashboardTest extends TestCase
             'current_period_ends_at' => now()->addMonth(),
         ]);
 
-        // 2. Manager
-        $this->manager = User::create([
-            'name' => 'Manager Tariq',
-            'email' => 'manager@testpharma.test',
+        $makeStaff = fn (string $name, string $email): User => User::create([
+            'name' => $name,
+            'email' => $email,
             'password' => Hash::make('password'),
             'account_type' => 'staff',
-            'subscriber_id' => $this->admin->id,
+            'subscriber_id' => $this->owner->id,
             'status' => 'active',
         ]);
 
-        // 3. Pharmacist
-        $this->pharmacist = User::create([
-            'name' => 'Pharm Nusrat',
-            'email' => 'pharmacist@testpharma.test',
-            'password' => Hash::make('password'),
-            'account_type' => 'staff',
-            'subscriber_id' => $this->admin->id,
-            'status' => 'active',
-        ]);
-
-        // 4. Cashier
-        $this->cashier = User::create([
-            'name' => 'Cashier Rafiq',
-            'email' => 'cashier@testpharma.test',
-            'password' => Hash::make('password'),
-            'account_type' => 'staff',
-            'subscriber_id' => $this->admin->id,
-            'status' => 'active',
-        ]);
-
-        // 5. Clerk
-        $this->clerk = User::create([
-            'name' => 'Clerk Kabir',
-            'email' => 'clerk@testpharma.test',
-            'password' => Hash::make('password'),
-            'account_type' => 'staff',
-            'subscriber_id' => $this->admin->id,
-            'status' => 'active',
-        ]);
+        $this->coAdmin = $makeStaff('Co-Admin Farhan', 'coadmin@testpharma.test');
+        $this->manager = $makeStaff('Manager Tariq', 'manager@testpharma.test');
+        $this->pharmacist = $makeStaff('Pharm Nusrat', 'pharmacist@testpharma.test');
+        $this->salesman = $makeStaff('Salesman Mahbub', 'salesman@testpharma.test');
+        $this->cashier = $makeStaff('Cashier Rafiq', 'cashier@testpharma.test');
 
         $this->tenant->users()->sync([
-            $this->admin->id => [
+            $this->owner->id => [
                 'branch_id' => $this->branch->id,
                 'is_owner' => true,
                 'role' => TenantRole::ADMIN->value,
                 'roles' => json_encode([TenantRole::ADMIN->value]),
+                'is_active' => true,
+            ],
+            $this->coAdmin->id => [
+                'branch_id' => null,
+                'is_owner' => false,
+                'role' => TenantRole::CO_ADMIN->value,
+                'roles' => json_encode([TenantRole::CO_ADMIN->value]),
                 'is_active' => true,
             ],
             $this->manager->id => [
@@ -141,6 +126,13 @@ class RoleBasedDashboardTest extends TestCase
                 'roles' => json_encode([TenantRole::PHARMACIST->value]),
                 'is_active' => true,
             ],
+            $this->salesman->id => [
+                'branch_id' => $this->branch->id,
+                'is_owner' => false,
+                'role' => TenantRole::SALESMAN->value,
+                'roles' => json_encode([TenantRole::SALESMAN->value]),
+                'is_active' => true,
+            ],
             $this->cashier->id => [
                 'branch_id' => $this->branch->id,
                 'is_owner' => false,
@@ -148,19 +140,12 @@ class RoleBasedDashboardTest extends TestCase
                 'roles' => json_encode([TenantRole::CASHIER->value]),
                 'is_active' => true,
             ],
-            $this->clerk->id => [
-                'branch_id' => $this->branch->id,
-                'is_owner' => false,
-                'role' => TenantRole::INVENTORY_CLERK->value,
-                'roles' => json_encode([TenantRole::INVENTORY_CLERK->value]),
-                'is_active' => true,
-            ],
         ]);
     }
 
-    public function test_admin_sees_executive_dashboard_with_valuation_and_usage_quotas(): void
+    public function test_super_admin_owner_sees_company_overview_with_profit_and_usage(): void
     {
-        $response = $this->actingAs($this->admin)
+        $response = $this->actingAs($this->owner)
             ->withSession([
                 'active_tenant_id' => $this->tenant->id,
                 'active_branch_id' => $this->branch->id,
@@ -170,31 +155,17 @@ class RoleBasedDashboardTest extends TestCase
         $response->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard')
-                ->where('roleContext.role', 'admin')
-                ->where('roleContext.isOwnerOrAdmin', true)
-                ->has('stats.inventoryValuation')
+                ->where('roleContext.role', 'owner')
+                ->where('roleContext.isOwner', true)
+                ->has('grossProfitSummary')
+                ->has('stats.cashDiscrepancyCount')
                 ->has('usage')
             );
     }
 
-    public function test_cashier_sees_tailored_pos_cashier_dashboard_without_confidential_valuation_or_quotas(): void
+    public function test_co_admin_sees_operations_overview_without_profit_or_billing(): void
     {
-        app(\App\Tenancy\CurrentTenant::class)->run($this->tenant, function () {
-            Sale::create([
-                'tenant_id' => $this->tenant->id,
-                'branch_id' => $this->branch->id,
-                'user_id' => $this->cashier->id,
-                'invoice_number' => 'INV-TEST-001',
-                'subtotal' => 250,
-                'total_amount' => 250,
-                'paid_amount' => 250,
-                'payment_method' => 'cash',
-                'payment_status' => 'paid',
-                'sold_at' => now(),
-            ]);
-        });
-
-        $response = $this->actingAs($this->cashier)
+        $response = $this->actingAs($this->coAdmin)
             ->withSession([
                 'active_tenant_id' => $this->tenant->id,
                 'active_branch_id' => $this->branch->id,
@@ -204,17 +175,34 @@ class RoleBasedDashboardTest extends TestCase
         $response->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard')
-                ->where('roleContext.role', 'cashier')
-                ->where('roleContext.isCashier', true)
+                ->where('roleContext.role', 'co_admin')
+                ->where('roleContext.isCoAdmin', true)
+                ->where('grossProfitSummary', null)
                 ->where('stats.inventoryValuation', null)
                 ->where('usage', null)
-                ->where('expiringBatches', [])
-                ->where('stats.myTodaySalesTotal', 250)
-                ->where('stats.myTodaySalesCount', 1)
             );
     }
 
-    public function test_pharmacist_sees_fefo_expiry_and_low_stock_without_wholesale_valuation(): void
+    public function test_branch_manager_sees_single_branch_overview(): void
+    {
+        $response = $this->actingAs($this->manager)
+            ->withSession([
+                'active_tenant_id' => $this->tenant->id,
+                'active_branch_id' => $this->branch->id,
+            ])
+            ->get('/dashboard');
+
+        $response->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Dashboard')
+                ->where('roleContext.role', 'manager')
+                ->where('roleContext.isManager', true)
+                ->where('grossProfitSummary', null)
+                ->where('usage', null)
+            );
+    }
+
+    public function test_pharmacist_sees_clinical_pharmacy_dashboard(): void
     {
         $response = $this->actingAs($this->pharmacist)
             ->withSession([
@@ -225,19 +213,32 @@ class RoleBasedDashboardTest extends TestCase
 
         $response->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('Dashboard')
-                ->where('roleContext.role', 'pharmacist')
-                ->where('roleContext.isPharmacist', true)
-                ->where('stats.inventoryValuation', null)
-                ->where('usage', null)
-                ->has('stats.expiringSoonCount')
-                ->has('stats.lowStockCount')
+                ->component('Pharmacist/Dashboard')
             );
     }
 
-    public function test_inventory_clerk_sees_warehouse_skus_and_batches_without_sales_financials(): void
+    public function test_salesman_sees_sales_home_with_target_and_awaiting_payment(): void
     {
-        $response = $this->actingAs($this->clerk)
+        app(\App\Tenancy\CurrentTenant::class)->run($this->tenant, function () {
+            Sale::create([
+                'tenant_id' => $this->tenant->id,
+                'branch_id' => $this->branch->id,
+                'user_id' => $this->salesman->id,
+                'salesman_id' => $this->salesman->id,
+                'order_number' => 'ORD-TEST-001',
+                'invoice_number' => 'ORD-TEST-001',
+                'order_status' => 'waiting',
+                'subtotal' => 1500,
+                'total_amount' => 1500,
+                'paid_amount' => 0,
+                'due_amount' => 1500,
+                'payment_method' => 'pending',
+                'payment_status' => 'unpaid',
+                'sold_at' => now(),
+            ]);
+        });
+
+        $response = $this->actingAs($this->salesman)
             ->withSession([
                 'active_tenant_id' => $this->tenant->id,
                 'active_branch_id' => $this->branch->id,
@@ -247,29 +248,41 @@ class RoleBasedDashboardTest extends TestCase
         $response->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('Dashboard')
-                ->where('roleContext.role', 'inventory_clerk')
-                ->where('roleContext.isClerk', true)
-                ->where('stats.inventoryValuation', null)
-                ->where('stats.todaySalesTotal', null)
+                ->where('roleContext.role', 'salesman')
+                ->where('roleContext.isSalesman', true)
+                ->where('stats.myTodaySalesTotal', 1500)
+                ->where('stats.awaitingPaymentCount', 1)
+                ->where('grossProfitSummary', null)
                 ->where('usage', null)
-                ->has('stats.totalMedicines')
-                ->has('stats.totalStockUnits')
             );
     }
 
-    public function test_demo_enter_supports_all_roles_and_routes_to_dashboard(): void
+    public function test_cashier_redirects_to_cashier_station(): void
     {
-        $roles = [
-            'admin' => 'admin@testpharma.test',
-            'manager' => 'manager@testpharma.test',
-            'pharmacist' => 'pharmacist@testpharma.test',
-            'cashier' => 'cashier@testpharma.test',
-            'inventory_clerk' => 'clerk@testpharma.test',
+        $response = $this->actingAs($this->cashier)
+            ->withSession([
+                'active_tenant_id' => $this->tenant->id,
+                'active_branch_id' => $this->branch->id,
+            ])
+            ->get('/dashboard');
+
+        $response->assertRedirect('/cashier/dashboard');
+    }
+
+    public function test_demo_enter_supports_all_6_roles(): void
+    {
+        $expectedRedirects = [
+            'admin' => ['/demo/enter?role=admin&email=admin@testpharma.test', '/dashboard'],
+            'co_admin' => ['/demo/enter?role=co_admin&email=coadmin@testpharma.test', '/dashboard'],
+            'manager' => ['/demo/enter?role=manager&email=manager@testpharma.test', '/dashboard'],
+            'pharmacist' => ['/demo/enter?role=pharmacist&email=pharmacist@testpharma.test', '/dashboard'],
+            'salesman' => ['/demo/enter?role=salesman&email=salesman@testpharma.test', '/dashboard'],
+            'cashier' => ['/demo/enter?role=cashier&email=cashier@testpharma.test', '/cashier/dashboard'],
         ];
 
-        foreach ($roles as $roleKey => $email) {
-            $response = $this->get("/demo/enter?role={$roleKey}&email={$email}");
-            $response->assertRedirect('/dashboard');
+        foreach ($expectedRedirects as [$url, $target]) {
+            $response = $this->get($url);
+            $response->assertRedirect($target);
             $this->assertAuthenticated();
         }
     }

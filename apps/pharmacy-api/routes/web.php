@@ -17,6 +17,7 @@ use App\Http\Controllers\PosController;
 use App\Http\Controllers\PrescriptionScanController;
 use App\Http\Controllers\SalesOrderController;
 use App\Http\Controllers\SalesPortalController;
+use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\TeamController;
@@ -78,6 +79,12 @@ Route::middleware(['auth', 'super_admin'])->prefix('admin')->name('admin.')->gro
     Route::put('/demo-roles/{demoRole}', [SuperAdminController::class, 'updateDemoRole'])->name('demo_roles.update');
     Route::patch('/demo-roles/{demoRole}/toggle', [SuperAdminController::class, 'toggleDemoRole'])->name('demo_roles.toggle');
     Route::post('/demo-roles/reset', [SuperAdminController::class, 'resetDemoRoles'])->name('demo_roles.reset');
+
+    // Tenant Feature Access Management
+    Route::get('/tenants', [SuperAdminController::class, 'tenants'])->name('tenants');
+    Route::get('/tenants/{tenant}/access', [SuperAdminController::class, 'tenantAccess'])->name('tenants.access');
+    Route::post('/tenants/{tenant}/access', [SuperAdminController::class, 'setTenantOverride'])->name('tenants.access.set');
+    Route::delete('/tenants/{tenant}/access', [SuperAdminController::class, 'removeTenantOverride'])->name('tenants.access.remove');
 });
 
 // Subscriber Admin Businesses / Tenants Management (available once subscribed)
@@ -113,10 +120,10 @@ Route::middleware(['auth', 'subscription.active', 'tenant', 'subscription.writab
     Route::get('/features', [SubscriptionController::class, 'features'])->name('features.index');
 
     Route::get('/pos', [PosController::class, 'index'])
-        ->middleware(['feature:pos', 'tenant.role:pos.sell,admin,manager,pharmacist,cashier'])
+        ->middleware(['feature:pos', 'tenant.role:pos.sell,sale.create,admin,co_admin,manager,pharmacist,cashier'])
         ->name('pos.index');
     Route::post('/pos/checkout', [PosController::class, 'checkout'])
-        ->middleware(['feature:pos', 'tenant.role:pos.sell,admin,manager,pharmacist,cashier'])
+        ->middleware(['feature:pos', 'tenant.role:pos.sell,sale.create,admin,co_admin,manager,pharmacist,cashier'])
         ->name('pos.checkout');
 
     Route::post('/sales/scan-document', [PrescriptionScanController::class, 'scan'])
@@ -124,21 +131,24 @@ Route::middleware(['auth', 'subscription.active', 'tenant', 'subscription.writab
         ->name('sales.scan-document');
 
     Route::get('/counters', [CounterController::class, 'index'])
-        ->middleware(['feature:pos', 'tenant.role:pos.sell,admin,manager,cashier'])
+        ->middleware(['feature:pos', 'tenant.role:pos.sell,cash_counters.view,admin,co_admin,manager,cashier'])
         ->name('counters.index');
+    Route::put('/counters/shift-settings', [CounterController::class, 'updateShiftSettings'])
+        ->middleware(['feature:pos', 'tenant.role:settings.manage,admin'])
+        ->name('counters.shift-settings.update');
     Route::post('/counters', [CounterController::class, 'store'])
-        ->middleware(['feature:pos', 'tenant.role:admin,manager'])
+        ->middleware(['feature:pos', 'tenant.role:admin,co_admin,manager'])
         ->name('counters.store');
     Route::put('/counters/{counter}', [CounterController::class, 'update'])
-        ->middleware(['feature:pos', 'tenant.role:admin,manager'])
+        ->middleware(['feature:pos', 'tenant.role:admin,co_admin,manager'])
         ->name('counters.update');
     Route::delete('/counters/sessions/{session}', [CounterController::class, 'destroySession'])
         ->whereNumber('session')
-        ->middleware(['feature:pos', 'tenant.role:admin,manager'])
+        ->middleware(['feature:pos', 'tenant.role:admin,co_admin,manager'])
         ->name('counters.sessions.destroy');
     Route::delete('/counters/{counter}', [CounterController::class, 'destroy'])
         ->whereNumber('counter')
-        ->middleware(['feature:pos', 'tenant.role:admin,manager'])
+        ->middleware(['feature:pos', 'tenant.role:admin,co_admin,manager'])
         ->name('counters.destroy');
     Route::post('/counters/{counter}/open-session', [\App\Modules\CashCounter\Interfaces\Http\ShiftOperationsController::class, 'openSession'])
         ->middleware(['feature:pos', 'tenant.role:pos.sell,admin,manager,pharmacist,cashier'])
@@ -153,7 +163,7 @@ Route::middleware(['auth', 'subscription.active', 'tenant', 'subscription.writab
         ->middleware(['feature:pos', 'tenant.role:pos.sell,admin,manager,pharmacist,cashier'])
         ->name('counters.close-session');
     Route::post('/counters/{counter}/force-close-session', [\App\Modules\CashCounter\Interfaces\Http\ShiftOperationsController::class, 'forceCloseSession'])
-        ->middleware(['feature:pos', 'tenant.role:admin,manager'])
+        ->middleware(['feature:pos', 'tenant.role:cash_register.reconcile,admin,co_admin,manager'])
         ->name('counters.force-close-session');
     Route::post('/counters/{counter}/cash-movement', [\App\Modules\CashCounter\Interfaces\Http\ShiftOperationsController::class, 'recordCashMovement'])
         ->middleware(['feature:pos', 'tenant.role:pos.sell,cash_register.cash_in,cash_register.cash_out,admin,manager,pharmacist,cashier'])
@@ -170,10 +180,10 @@ Route::middleware(['auth', 'subscription.active', 'tenant', 'subscription.writab
         ->middleware(['feature:pos', 'tenant.role:pos.sell,cash_register.reconcile,admin,manager,pharmacist,cashier'])
         ->name('counters.sessions.z-report');
     Route::post('/counters/{counter}/assign-cashier', [CounterController::class, 'assignCashier'])
-        ->middleware(['feature:pos', 'tenant.role:admin,manager'])
+        ->middleware(['feature:pos', 'tenant.role:cash_counters.assign_cashier,admin,co_admin,manager'])
         ->name('counters.assign-cashier');
     Route::delete('/counters/{counter}/cashiers/{cashier}', [CounterController::class, 'unassignCashier'])
-        ->middleware(['feature:pos', 'tenant.role:admin,manager'])
+        ->middleware(['feature:pos', 'tenant.role:cash_counters.assign_cashier,admin,co_admin,manager'])
         ->name('counters.unassign-cashier');
     Route::get('/counters/monitoring', [CounterController::class, 'monitoring'])
         ->middleware(['feature:pos', 'tenant.role:cash_counters.view,cash_counters.view_all_branches,admin,co_admin,manager'])
@@ -493,6 +503,9 @@ Route::middleware(['auth', 'subscription.active', 'tenant', 'subscription.writab
     Route::put('/team/roles/{role}/limits', [TeamController::class, 'updateRoleLimits'])
         ->middleware(['feature:team_rbac', 'tenant.role:role.manage,admin'])
         ->name('team.roles.limits.update');
+    Route::patch('/team/roles/{role}/toggle', [TeamController::class, 'toggleRoleStatus'])
+        ->middleware(['feature:team_rbac', 'tenant.role:role.manage,admin'])
+        ->name('team.roles.toggle');
     Route::delete('/team/roles/{role}', [TeamController::class, 'deleteRole'])
         ->middleware(['feature:team_rbac', 'tenant.role:role.manage,admin'])
         ->name('team.roles.delete');
@@ -547,6 +560,11 @@ Route::middleware(['auth', 'subscription.active', 'tenant', 'subscription.writab
     Route::patch('/crm/suppliers/{supplier}/toggle', [\App\Modules\CRM\Interfaces\Http\CrmHttpController::class, 'toggleSupplier'])
         ->middleware(['feature:crm', 'tenant.role:crm.manage,admin,manager,inventory_clerk'])
         ->name('crm.suppliers.toggle');
+
+    Route::get('/onboarding', [OnboardingController::class, 'show'])
+        ->name('onboarding.show');
+    Route::post('/onboarding/setup', [OnboardingController::class, 'store'])
+        ->name('onboarding.setup');
 
     Route::get('/settings/business', [SettingsController::class, 'business'])
         ->middleware('tenant.role:settings.manage,admin,manager')

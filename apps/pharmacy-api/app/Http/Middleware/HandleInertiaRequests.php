@@ -224,6 +224,7 @@ class HandleInertiaRequests extends Middleware
                 'accountingMode' => 'simple',
                 'batchAlertCount' => 0,
                 'pendingApprovalsCount' => 0,
+                'shiftConfig' => \App\Support\ShiftConfig::forTenant(null),
             ];
         }
 
@@ -334,6 +335,7 @@ class HandleInertiaRequests extends Middleware
                 'country' => $tenant->country,
                 'currency_code' => $tenant->currency_code,
                 'timezone' => $tenant->timezone,
+                'operation_mode' => ($tenant->settings['operation_mode'] ?? 'standard') === 'simple' ? 'simple' : 'standard',
                 'status' => $tenant->status,
                 'trial_ends_at' => $subscription?->trial_ends_at?->toIso8601String(),
                 'trial_days_left' => $subscription?->daysLeft() ?? 0,
@@ -367,6 +369,7 @@ class HandleInertiaRequests extends Middleware
             'canAdjustInventory' => $context->hasPermission('inventory.adjust'),
             'canManageCrm' => $context->hasPermission('crm.manage', 'crm.view'),
             'canManageBilling' => $user->isSubscriberAdmin() && $context->isOwner(),
+            'needsOnboarding' => $isBusinessOwner && (($tenant->settings['onboarding_completed'] ?? true) === false),
             'enabledFeatures' => $enabledFeatures,
             'featureStates' => $featureStates,
             'features' => $features,
@@ -409,6 +412,7 @@ class HandleInertiaRequests extends Middleware
 
                 return \App\Http\Controllers\ApprovalsController::pendingCountFor($tenant->id, $scopedBranch);
             })(),
+            'shiftConfig' => \App\Support\ShiftConfig::forTenant($tenant),
         ];
     }
 

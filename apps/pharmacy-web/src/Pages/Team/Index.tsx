@@ -7,10 +7,13 @@ import {
  GitBranch,
  History,
  Key,
+ PauseCircle,
+ PlayCircle,
  Plus,
  Shield,
  ShieldAlert,
  ShieldCheck,
+ SlidersHorizontal,
  Trash2,
  UserPlus,
  Users,
@@ -22,7 +25,9 @@ import { Button } from '@/Components/ui/Button';
 import { Input } from '@/Components/ui/Input';
 import { Select } from '@/Components/ui/Select';
 import { BrtaField, BrtaFormGrid, BrtaFormModal, BrtaOptionItem, BrtaOptionStrip, brtaInputClass } from '@/Components/ui/BrtaForm';
-import { DataTable, Column, EmptyState } from '@/Components/tables';
+import { DataTable, Column, EmptyState, TableActionMenu } from '@/Components/tables';
+import { PermissionCatalogItem, RolePermissionPicker } from './components/RolePermissionPicker';
+import { UserPermissionsInspectModal } from './components/UserPermissionsInspectModal';
 
 interface UserOverride {
  id: number;
@@ -63,20 +68,10 @@ interface RoleItem {
  description: string;
  is_system: boolean;
  is_locked: boolean;
+ is_active: boolean;
  sort: number;
  permissions: Record<string, string>; // permission_key => scope ('all', 'branch', 'own')
  limits: Record<string, number | null>;
-}
-
-interface PermissionCatalogItem {
- key: string;
- name: string;
- module: string;
- action: string;
- description: string;
- is_sensitive: boolean;
- requires_feature: string | null;
- supports_scope: boolean;
 }
 
 interface BranchItem {
@@ -128,16 +123,19 @@ export default function TeamIndex({
  const [pinModalUser, setPinModalUser] = useState<TeamMember | null>(null);
  const [overrideModalUser, setOverrideModalUser] = useState<TeamMember | null>(null);
  const [editingRoleLimits, setEditingRoleLimits] = useState<RoleItem | null>(null);
+ const [editingRolePermissions, setEditingRolePermissions] = useState<RoleItem | null>(null);
  const [showNewRoleModal, setShowNewRoleModal] = useState(false);
 
  const defaultBranchId = activeBranchId ?? branches[0]?.id ?? '';
+
+ const defaultRoleId = roles.find((r) => !r.is_locked)?.id ?? roles[0]?.id ?? '';
 
  // Add User Form
  const addForm = useForm({
  name: '',
  email: '',
  phone: '',
- role_id: roles[3]?.id ?? roles[0]?.id ?? '',
+ role_id: defaultRoleId,
  branch_id: defaultBranchId as number | string,
  branch_ids: defaultBranchId ? [Number(defaultBranchId)] : ([] as number[]),
  access_all_branches: false,
@@ -184,6 +182,12 @@ export default function TeamIndex({
  const newRoleForm = useForm({
  name: '',
  description: '',
+ permissions: [] as string[],
+ scopes: {} as Record<string, string>,
+ });
+
+ // Role Permissions Form
+ const rolePermissionsForm = useForm({
  permissions: [] as string[],
  scopes: {} as Record<string, string>,
  });
@@ -254,9 +258,12 @@ export default function TeamIndex({
  e.preventDefault();
  addForm.post(route('team.store'), {
  preserveScroll: true,
- onSuccess: () => {
+ onSuccess: (page) => {
+ const flashError = (page.props as { flash?: { error?: string } })?.flash?.error;
+ if (!flashError) {
  addForm.reset();
  setShowAddModal(false);
+ }
  },
  });
  };
@@ -317,6 +324,32 @@ export default function TeamIndex({
  setShowNewRoleModal(false);
  },
  });
+ };
+
+ const openPermissionsEditor = (role: RoleItem) => {
+ setEditingRolePermissions(role);
+ rolePermissionsForm.setData({
+ permissions: Object.keys(role.permissions),
+ scopes: { ...role.permissions },
+ });
+ };
+
+ const handleSaveRolePermissions = (e: React.FormEvent) => {
+ e.preventDefault();
+ if (!editingRolePermissions) return;
+ rolePermissionsForm.put(route('team.roles.permissions.update', editingRolePermissions.id), {
+ preserveScroll: true,
+ onSuccess: () => setEditingRolePermissions(null),
+ });
+ };
+
+ const handleDeleteCustomRole = (role: RoleItem) => {
+ if (!confirm(`Are you sure you want to delete role "${role.name}"?`)) return;
+ router.delete(route('team.roles.delete', role.id), { preserveScroll: true });
+ };
+
+ const handleToggleRole = (role: RoleItem) => {
+ router.patch(route('team.roles.toggle', role.id), {}, { preserveScroll: true });
  };
 
  const userColumns: Column<TeamMember>[] = useMemo(
@@ -426,53 +459,6 @@ export default function TeamIndex({
  </StatusDot>
  ),
  },
- {
- id: 'actions',
- label: 'Actions',
- align: 'right',
- render: (row) => (
- <div className="flex items-center justify-end gap-1">
- <button
- type="button"
- onClick={() => setInspectingUser(row)}
- title="Inspect effective permissions"
- className="p-1.5 hover:bg-slate-800 rounded-[2px] text-slate-400 hover:text-white"
- >
- <Eye className="w-4 h-4"/>
- </button>
- <button
- type="button"
- onClick={() => {
- setPinModalUser(row);
- pinForm.reset();
- }}
- title="Set Manager PIN"
- className="p-1.5 hover:bg-slate-800 rounded-[2px] text-slate-400 hover:text-amber-400"
- >
- <Key className="w-4 h-4"/>
- </button>
- <button
- type="button"
- onClick={() => {
- setOverrideModalUser(row);
- overrideForm.reset();
- }}
- title="Add permission override"
- className="p-1.5 hover:bg-slate-800 rounded-[2px] text-slate-400 hover:text-purple-400"
- >
- <ShieldAlert className="w-4 h-4"/>
- </button>
- <button
- type="button"
- onClick={() => openEdit(row)}
- title="Edit Role & Branches"
- className="p-1.5 hover:bg-slate-800 rounded-[2px] text-slate-400 hover:text-white"
- >
- <Edit className="w-4 h-4"/>
- </button>
- </div>
- ),
- },
  ],
  [roles]
  );
@@ -529,31 +515,65 @@ export default function TeamIndex({
  <div className="space-y-4 max-w-7xl mx-auto pb-12">
  {/* Tab 1: Users */}
  {activeTab === 'users' && (
- <div className="space-y-3">
- {branches.length > 0 && (
- <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-slate-100/90 dark:bg-[#1a1f26] rounded-[2px] border border-slate-200/90 dark:border-slate-800 text-xs">
- <span className="text-[11px] font-semibold text-slate-500 px-2 py-1 flex items-center gap-1.5">
+ <div className="bg-white dark:bg-[#1e2329] border border-slate-200/90 dark:border-slate-800 rounded-[2px] overflow-hidden shadow-2xs">
+ <DataTable
+ columns={userColumns}
+ data={filteredMembers}
+ actions={(row) => (
+ <TableActionMenu
+ items={[
+ {
+ key: 'inspect',
+ label: 'Inspect Permissions',
+ icon: <Eye className="h-3.5 w-3.5" />,
+ onClick: () => setInspectingUser(row),
+ },
+ {
+ key: 'pin',
+ label: 'Set Manager PIN',
+ icon: <Key className="h-3.5 w-3.5" />,
+ onClick: () => {
+ setPinModalUser(row);
+ pinForm.reset();
+ },
+ },
+ {
+ key: 'override',
+ label: 'Permission Override',
+ icon: <ShieldAlert className="h-3.5 w-3.5" />,
+ onClick: () => {
+ setOverrideModalUser(row);
+ overrideForm.reset();
+ },
+ },
+ {
+ key: 'edit',
+ label: 'Edit Role & Branches',
+ icon: <Edit className="h-3.5 w-3.5" />,
+ onClick: () => openEdit(row),
+ },
+ ]}
+ />
+ )}
+ filterContent={
+ branches.length > 0 ? (
+ <div className="flex flex-wrap items-center gap-1.5 text-xs">
+ <span className="text-[11px] font-semibold text-slate-500 mr-1 flex items-center gap-1.5">
  <GitBranch className="w-3.5 h-3.5 text-[#0E5F3F]"/>
- Filter Branch:
+ Branch:
  </span>
  <button
  type="button"
  onClick={() => setSelectedBranchId('all')}
  className={`px-2.5 py-1 rounded-[2px] font-medium transition cursor-pointer flex items-center gap-1.5 ${
  selectedBranchId === 'all'
- ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs font-semibold'
- : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+ ? 'bg-[#0E5F3F] text-white font-semibold'
+ : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
  }`}
  >
  <span>All Branches</span>
- <span
- className={`text-[10px] px-1.5 py-0.2 rounded-full ${
- selectedBranchId === 'all'
- ? 'bg-[#0E5F3F]/10 text-[#0E5F3F] font-bold'
- : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
- }`}
- >
- {branchCounts['all'] ?? members.length}
+ <span className="text-[10px] opacity-80 tabular-nums">
+ ({branchCounts['all'] ?? members.length})
  </span>
  </button>
  {branches.map((b) => (
@@ -563,30 +583,19 @@ export default function TeamIndex({
  onClick={() => setSelectedBranchId(b.id)}
  className={`px-2.5 py-1 rounded-[2px] font-medium transition cursor-pointer flex items-center gap-1.5 ${
  selectedBranchId === b.id
- ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-2xs font-semibold'
- : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+ ? 'bg-[#0E5F3F] text-white font-semibold'
+ : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
  }`}
  >
  <span>{b.name}</span>
- <span className="text-[10px] text-slate-400 tabular-nums">({b.code})</span>
- <span
- className={`text-[10px] px-1.5 py-0.2 rounded-full ${
- selectedBranchId === b.id
- ? 'bg-[#0E5F3F]/10 text-[#0E5F3F] font-bold'
- : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
- }`}
- >
- {branchCounts[b.id] ?? 0}
+ <span className="text-[10px] opacity-80 tabular-nums">
+ ({branchCounts[b.id] ?? 0})
  </span>
  </button>
  ))}
  </div>
- )}
-
- <div className="bg-white dark:bg-[#1e2329] border border-slate-200/90 dark:border-slate-800 rounded-[2px] overflow-hidden shadow-2xs">
- <DataTable
- columns={userColumns}
- data={filteredMembers}
+ ) : undefined
+ }
  emptyState={
  <EmptyState
  icon={Users}
@@ -600,7 +609,6 @@ export default function TeamIndex({
  }
  />
  </div>
- </div>
  )}
 
  {/* Tab 2: Roles Matrix */}
@@ -610,7 +618,7 @@ export default function TeamIndex({
  {roles.map((r) => (
  <div
  key={r.id}
- className="bg-white dark:bg-[#1e2329] border border-slate-200/90 dark:border-slate-800 rounded-[2px] p-3.5 flex flex-col justify-between shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors"
+ className={`bg-white dark:bg-[#1e2329] border border-slate-200/90 dark:border-slate-800 rounded-[2px] p-3.5 flex flex-col justify-between shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors ${!r.is_active ? 'opacity-70 bg-slate-50/70 dark:bg-slate-900/40' : ''}`}
  >
  <div>
  <div className="flex items-center justify-between mb-2">
@@ -622,9 +630,13 @@ export default function TeamIndex({
  <span className="text-[10px] bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20 px-1.5 py-0.5 rounded-[2px] font-bold">
  Locked
  </span>
+ ) : !r.is_active ? (
+ <span className="text-[10px] bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/20 px-1.5 py-0.5 rounded-[2px] font-bold">
+ Paused
+ </span>
  ) : (
  <span className="text-[10px] bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 px-1.5 py-0.5 rounded-[2px] font-bold">
- System
+ {r.is_system ? 'System' : 'Custom'}
  </span>
  )}
  </div>
@@ -661,17 +673,50 @@ export default function TeamIndex({
  </div>
  </div>
 
- <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between border-t border-slate-100 dark:border-slate-800/80 pt-2.5">
- <span>{Object.keys(r.permissions).length} permissions</span>
+ <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800/80 pt-2.5">
+ <span className="tabular-nums">{Object.keys(r.permissions).length} permissions</span>
  {!r.is_locked && canManageRoles && (
- <Button
- variant="outline"
- size="sm"
- onClick={() => openLimitsEditor(r)}
- className="h-6 px-2 text-[11px] font-medium rounded-[2px] cursor-pointer"
+ <div className="flex items-center gap-1.5">
+ <button
+ type="button"
+ onClick={() => openPermissionsEditor(r)}
+ className="h-6 px-2 text-[11px] font-medium rounded-[2px] border border-[#0E5F3F]/30 bg-[#0E5F3F]/10 text-[#0E5F3F] dark:text-emerald-300 hover:bg-[#0E5F3F]/20 inline-flex items-center gap-1 transition-colors cursor-pointer"
  >
- Configure Limits
- </Button>
+ <ShieldCheck className="w-3 h-3"/>
+ Permissions
+ </button>
+ <button
+ type="button"
+ onClick={() => openLimitsEditor(r)}
+ className="h-6 px-2 text-[11px] font-medium rounded-[2px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 inline-flex items-center gap-1 transition-colors cursor-pointer"
+ >
+ <SlidersHorizontal className="w-3 h-3"/>
+ Limits
+ </button>
+ <button
+ type="button"
+ onClick={() => handleToggleRole(r)}
+ title={r.is_active ? 'Pause role (save as draft)' : 'Activate role'}
+ className={`h-6 px-2 text-[11px] font-medium rounded-[2px] border inline-flex items-center gap-1 transition-colors cursor-pointer ${
+ r.is_active
+ ? 'border-amber-200 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 bg-amber-50/70 dark:bg-amber-500/10 hover:bg-amber-100'
+ : 'border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 bg-emerald-50/70 dark:bg-emerald-500/10 hover:bg-emerald-100'
+ }`}
+ >
+ {r.is_active ? <PauseCircle className="w-3 h-3"/> : <PlayCircle className="w-3 h-3"/>}
+ {r.is_active ? 'Pause' : 'Activate'}
+ </button>
+ {!r.is_system && (
+ <button
+ type="button"
+ onClick={() => handleDeleteCustomRole(r)}
+ title="Delete custom role"
+ className="h-6 w-6 rounded-[2px] border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 inline-flex items-center justify-center transition-colors cursor-pointer"
+ >
+ <Trash2 className="w-3 h-3"/>
+ </button>
+ )}
+ </div>
  )}
  </div>
  </div>
@@ -811,8 +856,15 @@ export default function TeamIndex({
  submitting: addForm.processing,
  }}
  >
+ {Object.keys(addForm.errors).length > 0 && (
+ <div className="p-2.5 rounded-[2px] border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 text-[12px] text-rose-700 dark:text-rose-300 space-y-0.5">
+ {Object.values(addForm.errors).map((err, idx) => (
+ <div key={idx}>{err}</div>
+ ))}
+ </div>
+ )}
  <BrtaFormGrid>
- <BrtaField label="Full Name" required>
+ <BrtaField label="Full Name" required error={addForm.errors.name}>
  <input
  value={addForm.data.name}
  onChange={(e) => addForm.setData('name', e.target.value)}
@@ -821,7 +873,7 @@ export default function TeamIndex({
  className={brtaInputClass}
  />
  </BrtaField>
- <BrtaField label="Email" required>
+ <BrtaField label="Email" required error={addForm.errors.email}>
  <input
  type="email"
  value={addForm.data.email}
@@ -831,7 +883,7 @@ export default function TeamIndex({
  className={brtaInputClass}
  />
  </BrtaField>
- <BrtaField label="Phone">
+ <BrtaField label="Phone" error={addForm.errors.phone}>
  <input
  value={addForm.data.phone}
  onChange={(e) => addForm.setData('phone', e.target.value)}
@@ -839,19 +891,19 @@ export default function TeamIndex({
  className={brtaInputClass}
  />
  </BrtaField>
- <BrtaField label="Assign Role" required>
+ <BrtaField label="Assign Role" required error={addForm.errors.role_id}>
  <Select
  value={String(addForm.data.role_id)}
  onChange={(e) => addForm.setData('role_id', Number(e.target.value))}
  >
- {roles.map((r) => (
+ {roles.filter((r) => !r.is_locked && r.is_active).map((r) => (
  <option key={r.id} value={String(r.id)}>
- {r.name} {r.is_locked ? '(Owner)' : ''}
+ {r.name}
  </option>
  ))}
  </Select>
  </BrtaField>
- <BrtaField label="Primary Branch" required hint="Default operational branch for shifts & transactions.">
+ <BrtaField label="Primary Branch" required error={addForm.errors.branch_id} hint="Default operational branch for shifts & transactions.">
  <Select
  value={String(addForm.data.branch_id)}
  onChange={(e) => {
@@ -874,7 +926,7 @@ export default function TeamIndex({
  ))}
  </Select>
  </BrtaField>
- <BrtaField label="Manager PIN">
+ <BrtaField label="Manager PIN" error={addForm.errors.manager_pin}>
  <input
  type="password"
  maxLength={4}
@@ -884,7 +936,7 @@ export default function TeamIndex({
  className={brtaInputClass}
  />
  </BrtaField>
- <BrtaField label="Initial Password">
+ <BrtaField label="Initial Password" error={addForm.errors.password} hint="Minimum 8 characters if set; leave blank for default.">
  <input
  type="password"
  value={addForm.data.password}
@@ -1147,6 +1199,30 @@ export default function TeamIndex({
  </BrtaFormGrid>
  </BrtaFormModal>
 
+ {/* Modal: Role Permissions Editor */}
+ <BrtaFormModal
+ open={Boolean(editingRolePermissions)}
+ onClose={() => setEditingRolePermissions(null)}
+ onSubmit={handleSaveRolePermissions}
+ title={editingRolePermissions ? `Edit Permissions: ${editingRolePermissions.name}` : 'Edit Role Permissions'}
+ icon={<ShieldCheck className="w-4 h-4"/>}
+ maxWidth="3xl"
+ footerProps={{
+ cancelLabel: 'Cancel',
+ submitLabel: `Save Permissions (${rolePermissionsForm.data.permissions.length})`,
+ submitting: rolePermissionsForm.processing,
+ }}
+ >
+ <RolePermissionPicker
+ permissionsCatalog={permissionsCatalog}
+ selectedPermissions={rolePermissionsForm.data.permissions}
+ scopes={rolePermissionsForm.data.scopes}
+ onChange={(permissions, scopes) =>
+ rolePermissionsForm.setData({ permissions, scopes })
+ }
+ />
+ </BrtaFormModal>
+
  {/* Modal: Custom Role */}
  <BrtaFormModal
  open={showNewRoleModal}
@@ -1157,10 +1233,11 @@ export default function TeamIndex({
  maxWidth="3xl"
  footerProps={{
  cancelLabel: 'Cancel',
- submitLabel: 'Create Role',
+ submitLabel: `Create Role (${newRoleForm.data.permissions.length})`,
  submitting: newRoleForm.processing,
  }}
  >
+ <div className="space-y-3">
  <BrtaFormGrid>
  <BrtaField label="Role Name" required>
  <input
@@ -1180,27 +1257,21 @@ export default function TeamIndex({
  />
  </BrtaField>
  </BrtaFormGrid>
- <BrtaField label="Base Permissions" alignTop>
- <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-48 overflow-y-auto border border-[#CCCCCC] dark:border-slate-700 rounded-[2px] p-3 bg-[#F8FAF8] dark:bg-slate-900/30">
- {Object.values(permissionsCatalog).flat().map((p) => (
- <label key={p.key} className="flex items-center gap-2 text-[12px] cursor-pointer text-[#333333] dark:text-slate-300">
- <input
- type="checkbox"
- checked={newRoleForm.data.permissions.includes(p.key)}
- onChange={(e) => {
- const cur = newRoleForm.data.permissions;
- newRoleForm.setData(
- 'permissions',
- e.target.checked ? [...cur, p.key] : cur.filter((k) => k !== p.key)
- );
- }}
- className="accent-[#337AB7]"
- />
- <span className="font-mono text-[11.5px]">{p.key}</span>
+
+ <div className="space-y-1">
+ <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
+ Base Permissions <span className="text-rose-500">*</span>
  </label>
- ))}
+ <RolePermissionPicker
+ permissionsCatalog={permissionsCatalog}
+ selectedPermissions={newRoleForm.data.permissions}
+ scopes={newRoleForm.data.scopes}
+ onChange={(permissions, scopes) =>
+ newRoleForm.setData({ ...newRoleForm.data, permissions, scopes })
+ }
+ />
  </div>
- </BrtaField>
+ </div>
  </BrtaFormModal>
 
  {/* Modal: User Permission Overrides */}
@@ -1312,83 +1383,12 @@ export default function TeamIndex({
 
  {/* Inspect User:"What can this user do?"Read-Only Preview */}
  {inspectingUser && (
- <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
- <div className="bg-white dark:bg-[#1e2329] border border-slate-200/90 dark:border-slate-800 rounded-[4px] max-w-xl w-full p-5 sm:p-6 text-slate-900 dark:text-slate-100 space-y-4 max-h-[85vh] overflow-y-auto shadow-xl">
- <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-3">
- <div>
- <h3 className="font-bold text-base flex items-center gap-2 text-slate-900 dark:text-slate-100">
- <Eye className="w-5 h-5 text-emerald-600 dark:text-emerald-400"/>
- What can {inspectingUser.name} do?
- </h3>
- <p className="text-xs text-slate-500 dark:text-slate-400">
- Role: <strong className="text-slate-900 dark:text-white">{inspectingUser.role_name}</strong> | Primary Branch: <strong className="text-slate-900 dark:text-white">{inspectingUser.branch_name || 'Head Office'}</strong> | Data Scope: {inspectingUser.access_all_branches ? 'All Branches' : `${inspectingUser.branch_ids.length} Branch(es)`}
- </p>
- </div>
- <button
- type="button"
- onClick={() => setInspectingUser(null)}
- className="text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
- >
- <X className="w-5 h-5"/>
- </button>
- </div>
-
- <div className="space-y-4 text-xs">
- {Object.entries(permissionsCatalog).map(([mod, items]) => {
- const roleModel = roles.find((r) => r.id === inspectingUser.role_id);
- return (
- <div key={mod} className="border border-slate-200/80 dark:border-slate-800/80 rounded-[2px] p-3 space-y-1.5 bg-slate-50/40 dark:bg-slate-900/20">
- <div className="font-bold text-[#ea580c] dark:text-orange-400 text-[11px]">{mod}</div>
- <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
- {items.map((p) => {
- const override = inspectingUser.overrides.find((ov) => ov.permission_key === p.key && !ov.is_expired);
- let isAllowed = false;
- let source = '';
- let scope = 'all';
-
- if (override) {
- isAllowed = override.effect === 'allow';
- source = `Override (${override.effect})`;
- scope = override.scope || 'all';
- } else if (inspectingUser.is_owner) {
- isAllowed = true;
- source = 'Owner';
- } else if (roleModel && roleModel.permissions[p.key]) {
- isAllowed = true;
- source = roleModel.name;
- scope = roleModel.permissions[p.key];
- }
-
- return (
- <div
- key={p.key}
- className={`p-2 rounded-[2px] flex items-center justify-between text-[11px] ${
- isAllowed
- ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/30 text-emerald-900 dark:text-emerald-200'
- : 'bg-slate-100/50 dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 opacity-60 text-slate-500'
- }`}
- >
- <div>
- <div className="tabular-nums font-medium">{p.key}</div>
- <div className="text-[10px] text-slate-500 dark:text-slate-400">{source}</div>
- </div>
- {isAllowed ? (
- <span className="font-bold text-emerald-600 dark:text-emerald-400 text-[10px]">
- ✓ {scope}
- </span>
- ) : (
- <span className="text-slate-400 dark:text-slate-500">—</span>
- )}
- </div>
- );
- })}
- </div>
- </div>
- );
- })}
- </div>
- </div>
- </div>
+ <UserPermissionsInspectModal
+ user={inspectingUser}
+ roles={roles}
+ permissionsCatalog={permissionsCatalog}
+ onClose={() => setInspectingUser(null)}
+ />
  )}
  </AppLayout>
  );

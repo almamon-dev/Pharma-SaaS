@@ -12,8 +12,11 @@ import {
 import { AppLayout } from '@/Layouts/AppLayout';
 import { MetricCard } from '@/Components/cards/MetricCard';
 import { DataTable, Column, EmptyState } from '@/Components/tables';
-import { BrtaFormModal } from '@/Components/ui/BrtaForm';
-import { Button } from '@/Components/ui/Button';
+import {
+    BrtaField,
+    BrtaFormModal,
+    brtaTextareaClass,
+} from '@/Components/ui/BrtaForm';
 import { formatCurrency } from '@/lib/format';
 
 interface ApprovalRow {
@@ -336,7 +339,6 @@ export default function ApprovalsIndex({
             }
         >
             <div className="space-y-4">
-                {/* KPI Cards */}
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                     <MetricCard
                         title="Pending Approvals"
@@ -375,7 +377,6 @@ export default function ApprovalsIndex({
                     />
                 </div>
 
-                {/* Filter Tabs + DataTable */}
                 <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
                     <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#161a22]">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -412,7 +413,7 @@ export default function ApprovalsIndex({
                         <DataTable
                             data={filteredItems}
                             columns={columns}
-                            rowKey="uid"
+                            keyExtractor={(item) => item.uid}
                             searchPlaceholder="Search by reference, requester, customer, or branch..."
                             selectable={false}
                             hideCheckbox={true}
@@ -431,8 +432,9 @@ export default function ApprovalsIndex({
             </div>
 
             <BrtaFormModal
-                isOpen={rejectTarget !== null}
+                open={rejectTarget !== null}
                 onClose={() => setRejectTarget(null)}
+                onSubmit={submitReject}
                 title={`Reject ${rejectTarget?.category_label ?? 'Request'}`}
                 subtitle={
                     rejectTarget
@@ -440,41 +442,23 @@ export default function ApprovalsIndex({
                         : ''
                 }
                 maxWidth="md"
+                footerProps={{
+                    submitLabel: 'Confirm Reject',
+                    cancelLabel: 'Cancel',
+                    submitting: processingUid !== null,
+                }}
             >
-                <form onSubmit={submitReject} className="space-y-4">
-                    <div>
-                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                            Rejection Reason
-                        </label>
-                        <textarea
-                            rows={3}
-                            required
-                            value={rejectReason}
-                            onChange={(e) => setRejectReason(e.target.value)}
-                            placeholder="Provide a brief operational reason for rejecting this request..."
-                            className="w-full rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-[#0E5F3F]"
-                        />
-                    </div>
-                    <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                        <button
-                            type="button"
-                            onClick={() => setRejectTarget(null)}
-                            className="px-3 py-1.5 rounded-[2px] border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
-                        >
-                            Cancel
-                        </button>
-                        <Button
-                            type="submit"
-                            variant="danger"
-                            size="sm"
-                            disabled={processingUid !== null}
-                        >
-                            Confirm Reject
-                        </Button>
-                    </div>
-                </form>
+                <BrtaField label="Rejection Reason" required alignTop>
+                    <textarea
+                        rows={3}
+                        required
+                        value={rejectReason}
+                        onChange={(e) => setRejectReason(e.target.value)}
+                        placeholder="Provide a brief operational reason for rejecting this request..."
+                        className={brtaTextareaClass}
+                    />
+                </BrtaField>
             </BrtaFormModal>
         </AppLayout>
     );
 }
-

@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     Banknote,
     Clock,
@@ -24,6 +24,7 @@ import {
     ShiftPeriodKey,
     toBnDigits,
 } from '@/i18n/cashierBn';
+import type { SharedPageProps } from '@/types';
 import type { ExtendedCounterData } from '../Index';
 
 export interface ShiftRecentOrder {
@@ -70,6 +71,7 @@ export const CashierShiftDashboard: React.FC<CashierShiftDashboardProps> = ({
     onResumeShift,
     onCloseShift,
 }) => {
+    const { tenant } = usePage<SharedPageProps>().props;
     const d = cashierBn.myShift.dashboard;
     const shiftLabels = cashierBn.myShift.shiftLabels;
 
@@ -86,8 +88,11 @@ export const CashierShiftDashboard: React.FC<CashierShiftDashboardProps> = ({
     const queuePercent = maxCapacity > 0 ? Math.min(100, (queueCount / maxCapacity) * 100) : 0;
     const isQueueFull = queueCount >= maxCapacity;
 
-    const rawShiftKey = (session?.shift || 'morning').toLowerCase() as ShiftPeriodKey;
-    const shiftName = shiftLabels[rawShiftKey] ?? shiftLabels.morning;
+    const rawShiftKey = (session?.shift || 'morning').toLowerCase();
+    const configuredShift = tenant?.shiftConfig?.shifts?.find((s) => s.key === rawShiftKey);
+    const shiftName = configuredShift
+        ? `${configuredShift.label_bn} (${configuredShift.start_time}–${configuredShift.end_time})`
+        : (shiftLabels[rawShiftKey as ShiftPeriodKey] ?? rawShiftKey);
     const startedDisplay = session?.opened_at_display
         ? toBnDigits(session.opened_at_display)
         : session?.opened_at_time

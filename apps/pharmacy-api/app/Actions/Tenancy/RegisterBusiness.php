@@ -72,6 +72,8 @@ class RegisterBusiness
                     'default_tax_rate' => 0,
                     'require_prescription_verification' => true,
                     'fefo_enabled' => true,
+                    'operation_mode' => 'standard',
+                    'onboarding_completed' => false,
                 ],
             ]);
 

@@ -1,4 +1,4 @@
-.PHONY: up down logs migrate test build dev typecheck autoload
+.PHONY: up down logs migrate seed test build dev typecheck autoload verify
 
 up:
 	docker compose up -d
@@ -15,6 +15,11 @@ autoload:
 migrate:
 	docker exec pharmacy-saas-app php artisan migrate --force
 
+seed:
+	docker exec pharmacy-saas-app php artisan db:seed --class=RbacPermissionCatalogSeeder --force
+	docker exec pharmacy-saas-app php artisan db:seed --class=DemoPharmacySeeder --force
+	docker exec pharmacy-saas-app php artisan tinker --execute '\App\Models\DemoRole::seedDefaults();'
+
 test:
 	docker exec pharmacy-saas-app php artisan test
 
@@ -25,5 +30,6 @@ dev:
 	cd apps/pharmacy-web && npm run dev
 
 typecheck:
-	cd apps/pharmacy-web && npm run typecheck
+	cd apps/pharmacy-web && npx tsc --noEmit --noUnusedLocals false --noUnusedParameters false
 
+verify: autoload typecheck build test

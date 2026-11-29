@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -55,6 +56,7 @@ class TeamController extends Controller
                     'description' => $role->description,
                     'is_system' => (bool) $role->is_system,
                     'is_locked' => (bool) $role->is_locked,
+                    'is_active' => (bool) ($role->is_active ?? true),
                     'sort' => $role->sort,
                     'permissions' => $role->rolePermissions->mapWithKeys(function ($rp) {
                         return [$rp->permission_key => $rp->scope];
@@ -256,12 +258,15 @@ class TeamController extends Controller
         }
 
         // Privilege escalation check: cannot assign Owner unless caller is Owner
-        if ($targetRole && $targetRole->name === 'Owner' && ! $isOwner) {
+        $isTargetOwnerRole = $targetRole && ($targetRole->slug === 'owner' || $targetRole->name === 'Owner');
+        if ($isTargetOwnerRole && ! $isOwner) {
             return back()->with('error', 'Only the pharmacy Owner can assign the Owner role.');
         }
 
         if ($tenant->users()->where('users.email', $validated['email'])->exists()) {
-            return back()->with('error', "Employee with email {$validated['email']} already exists in this pharmacy.");
+            throw ValidationException::withMessages([
+                'email' => "Employee with email {$validated['email']} already exists in this pharmacy.",
+            ]);
         }
 
         // Plan Limit Enforcement: check max_users
@@ -273,7 +278,7 @@ class TeamController extends Controller
             ? array_values(array_unique($validated['roles']))
             : [($targetRole?->slug ?: ($validated['role'] ?? 'pharmacist'))];
 
-        DB::transaction(function () use ($validated, $tenant, $targetRole, $assignedRoles, $user, $tenantContext) {
+        DB::transaction(function () use ($validated, $tenant, $targetRole, $assignedRoles, $user, $tenantContext, $isTargetOwnerRole) {
             $member = User::where('email', $validated['email'])->first();
 
             if (! $member) {
@@ -281,7 +286,7 @@ class TeamController extends Controller
                     'name' => trim($validated['name']),
                     'email' => $validated['email'],
                     'phone' => $validated['phone'] ?? null,
-                    'password' => Hash::make($validated['password'] ?? 'PharmaStaff@2026'),
+                    'password' => Hash::make(! empty($validated['password']) ? $validated['password'] : 'PharmaStaff@2026'),
                     'account_type' => 'staff',
                     'role_id' => $targetRole?->id,
                     'status' => 'active',
@@ -324,7 +329,7 @@ class TeamController extends Controller
 
             $tenant->users()->attach($member->id, [
                 'branch_id' => $primaryBranchId,
-                'is_owner' => $targetRole && $targetRole->name === 'Owner',
+                'is_owner' => $isTargetOwnerRole,
                 'role' => $assignedRoles[0],
                 'roles' => json_encode($assignedRoles),
                 'is_active' => true,
@@ -417,7 +422,8 @@ class TeamController extends Controller
         }
 
         // Privilege escalation: non-owner cannot assign Owner
-        if ($newRole && $newRole->name === 'Owner' && ! $isOwner) {
+        $isNewOwnerRole = $newRole && ($newRole->slug === 'owner' || $newRole->name === 'Owner');
+        if ($isNewOwnerRole && ! $isOwner) {
             return back()->with('error', 'Only the Owner can assign the Owner role.');
         }
 
@@ -436,7 +442,7 @@ class TeamController extends Controller
             $primaryBranchId = $branchIds[0];
         }
 
-        DB::transaction(function () use ($membership, $targetUser, $newRole, $assignedRoles, $primaryBranchId, $branchIds, $validated, $tenant) {
+        DB::transaction(function () use ($membership, $targetUser, $newRole, $assignedRoles, $primaryBranchId, $branchIds, $validated, $tenant, $isNewOwnerRole) {
             if (array_key_exists('branch_id', $validated) || array_key_exists('branch_ids', $validated)) {
                 $targetUser->branches()->sync($branchIds);
             }
@@ -452,7 +458,7 @@ class TeamController extends Controller
             $targetUser->save();
 
             $updateData = [
-                'is_owner' => $newRole && $newRole->name === 'Owner',
+                'is_owner' => $isNewOwnerRole,
                 'role' => $assignedRoles[0],
                 'roles' => json_encode($assignedRoles),
                 'is_active' => (bool) $validated['is_active'],
@@ -693,6 +699,42 @@ class TeamController extends Controller
         );
 
         return back()->with('success', "Custom role \"{$name}\" deleted.");
+    }
+
+    public function toggleRoleStatus(Request $request, Role $role, TenantContext $tenantContext): RedirectResponse
+    {
+        $user = $request->user();
+        $tenant = $tenantContext->tenant();
+        $isOwner = (int) $tenant->owner_id === (int) $user->id;
+
+        if (! $isOwner && ! $user->hasPermission('role.manage')) {
+            abort(403);
+        }
+
+        if ((int) $role->tenant_id !== (int) $tenant->id) {
+            abort(404);
+        }
+
+        if ($role->is_locked) {
+            return back()->with('error', "Locked role \"{$role->name}\" cannot be paused.");
+        }
+
+        $role->is_active = ! ($role->is_active ?? true);
+        $role->save();
+
+        // Invalidate cached permissions for any users assigned this role
+        User::where('role_id', $role->id)->increment('permission_version');
+
+        $statusLabel = $role->is_active ? 'activated' : 'paused (draft)';
+
+        AuditLog::record(
+            action: 'team.role_toggled',
+            description: "Role \"{$role->name}\" {$statusLabel}.",
+            subject: $role,
+            tenantId: $tenant->id,
+        );
+
+        return back()->with('success', "Role \"{$role->name}\" {$statusLabel}.");
     }
 
     public function storeOverride(Request $request, User $targetUser, TenantContext $tenantContext): RedirectResponse

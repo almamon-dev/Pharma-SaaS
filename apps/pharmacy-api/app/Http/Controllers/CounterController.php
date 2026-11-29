@@ -12,6 +12,7 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Services\CashCounterShiftService;
 use App\Services\CounterAssignmentService;
+use App\Support\ShiftConfig;
 use App\Support\TenantContext;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -35,24 +36,57 @@ class CounterController extends Controller
         $tenant = $tenantContext->tenant();
         $user = $request->user();
 
-        $canManageCounters = $tenantContext->hasRole(['admin', 'manager']) || ($user && $user->isSubscriberAdmin());
-        if ($tenantContext->hasRole('salesman') && ! $user?->isSubscriberAdmin() && ! $canManageCounters) {
+        $isOwner = $tenantContext->isOwner() || (bool) $user?->isSubscriberAdmin();
+        $canManageCounters = $isOwner || $tenantContext->hasRole(['admin', 'co_admin', 'manager']);
+        $canConfigureShifts = $isOwner || $tenantContext->hasPermission('settings.manage');
+        if ($tenantContext->hasRole('salesman') && ! $isOwner && ! $canManageCounters) {
             abort(403, 'Unauthorized. Salesmen cannot manage cash counters or registers.');
         }
         $isCashier = ! $canManageCounters;
+        $isMultiBranchManager = $isOwner || $tenantContext->hasRole(['admin', 'co_admin']);
+
+        $branches = \App\Models\Branch::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('is_active', true)
+            ->orderByDesc('is_head_office')
+            ->orderBy('name')
+            ->get(['id', 'name', 'code']);
+
+        $requestedBranch = $request->query('branch_id');
+        $filterBranchId = $branch?->id;
+        $selectedBranchId = $branch ? (string) $branch->id : 'all';
+
+        if ($isMultiBranchManager && $requestedBranch === 'all') {
+            $filterBranchId = null;
+            $selectedBranchId = 'all';
+        } elseif ($isMultiBranchManager && is_numeric($requestedBranch)) {
+            $filterBranchId = (int) $requestedBranch;
+            $selectedBranchId = (string) $filterBranchId;
+        } elseif ($isMultiBranchManager && ! $request->has('branch_id') && $isOwner) {
+            // Super Admin sees all branches by default unless a specific branch is picked
+            $filterBranchId = null;
+            $selectedBranchId = 'all';
+        }
 
         if ($isCashier && $user) {
-            // Cashier context: only personal shift and available stations in current tenant/branch
+            // Cashier context: resolve personal open shift across the tenant so a stale
+            // cached active_branch_id never hides the cashier's active open shift.
             $myActiveSession = CounterSession::query()
                 ->where('tenant_id', $tenant->id)
-                ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
                 ->where('user_id', $user->id)
                 ->where('status', 'open')
+                ->latest('opened_at')
                 ->first();
 
+            if ($myActiveSession && $myActiveSession->branch_id) {
+                $filterBranchId = $myActiveSession->branch_id;
+                $selectedBranchId = (string) $myActiveSession->branch_id;
+            }
+
             $countersQuery = Counter::query()
-                ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
+                ->where('tenant_id', $tenant->id)
                 ->with([
+                    'branch:id,name,code',
                     'currentUser:id,name,email',
                     'currentSession' => fn ($q) => $q->with('user:id,name'),
                     'cashierAssignments.user:id,name,email',
@@ -66,24 +100,27 @@ class CounterController extends Controller
                 // If cashier currently has an open shift, show only their assigned counter
                 $countersQuery->where('id', $myActiveSession->counter_id);
             } else {
-                // If cashier has no shift, show counters ready for shift intake or assigned to this cashier
-                $countersQuery->where(function ($q) use ($user): void {
-                    $q->where('status', 'closed')
-                        ->orWhereHas('cashierAssignments', fn ($sub) => $sub->where('user_id', $user->id));
-                });
+                // If cashier has no open shift, show active branch counters ready for shift intake
+                $countersQuery
+                    ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
+                    ->where(function ($q) use ($user): void {
+                        $q->where('status', 'closed')
+                            ->orWhereHas('cashierAssignments', fn ($sub) => $sub->where('user_id', $user->id));
+                    });
             }
 
             $recentSessionsQuery = CounterSession::query()
-                ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
+                ->where('tenant_id', $tenant->id)
                 ->where('user_id', $user->id)
-                ->with(['counter:id,code,name', 'user:id,name'])
+                ->with(['counter:id,code,name', 'branch:id,name,code', 'user:id,name'])
                 ->latest('opened_at')
-                ->limit(20);
+                ->limit(30);
         } else {
-            // Admin / Manager context: full counter terminal management & branch-wide audit logs
+            // Super Admin / Co-Admin / Branch Manager context
             $countersQuery = Counter::query()
-                ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
+                ->when($filterBranchId !== null, fn ($q) => $q->where('branch_id', $filterBranchId))
                 ->with([
+                    'branch:id,name,code',
                     'currentUser:id,name,email',
                     'currentSession' => fn ($q) => $q->with('user:id,name'),
                     'cashierAssignments.user:id,name,email',
@@ -93,10 +130,10 @@ class CounterController extends Controller
                 ]);
 
             $recentSessionsQuery = CounterSession::query()
-                ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
-                ->with(['counter:id,code,name', 'user:id,name'])
+                ->when($filterBranchId !== null, fn ($q) => $q->where('branch_id', $filterBranchId))
+                ->with(['counter:id,code,name', 'branch:id,name,code', 'user:id,name'])
                 ->latest('opened_at')
-                ->limit(20);
+                ->limit(50);
         }
 
         $counters = $countersQuery
@@ -106,6 +143,9 @@ class CounterController extends Controller
                 'id' => $c->id,
                 'code' => $c->code,
                 'name' => $c->name,
+                'branch_id' => $c->branch_id,
+                'branch_name' => $c->branch?->name,
+                'branch_code' => $c->branch?->code,
                 'type' => $c->type,
                 'zone' => $c->zone,
                 'location' => $c->location,
@@ -210,6 +250,8 @@ class CounterController extends Controller
                 'force_close_reason' => $s->force_close_reason,
                 'counter_code' => $s->counter?->code,
                 'counter_name' => $s->counter?->name,
+                'branch_code' => $s->branch?->code,
+                'branch_name' => $s->branch?->name,
                 'user_name' => $s->user?->name,
                 'status' => $s->status,
                 'shift' => $s->shift ?? 'morning',
@@ -272,9 +314,21 @@ class CounterController extends Controller
 
         // Branch-wide unassigned orders count
         $unassignedOrdersCount = Sale::query()
-            ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
+            ->when($filterBranchId !== null, fn ($q) => $q->where('branch_id', $filterBranchId))
             ->where('order_status', 'unassigned')
             ->count();
+
+        $shiftConfig = ShiftConfig::forTenant($tenant);
+        $discrepancyThreshold = (float) ($shiftConfig['discrepancy_alert_threshold'] ?? 50.0);
+
+        $shiftSummary = [
+            'openShiftsCount' => $counters->where('current_session', '!=', null)->count(),
+            'activeCountersCount' => $counters->where('status', 'active')->count(),
+            'totalCountersCount' => $counters->count(),
+            'liveDrawerCashTotal' => round((float) $counters->sum(fn ($c) => (float) ($c['current_session']['system_expected_cash'] ?? 0)), 2),
+            'activeShiftSalesTotal' => round((float) $counters->sum(fn ($c) => (float) ($c['current_session']['total_sales_amount'] ?? 0)), 2),
+            'discrepancyAlertsCount' => $recentSessions->filter(fn ($s) => $s['discrepancy'] !== null && abs((float) $s['discrepancy']) > $discrepancyThreshold)->count(),
+        ];
 
         return Inertia::render('Counters/Index', [
             'counters' => $counters,
@@ -282,11 +336,71 @@ class CounterController extends Controller
             'recentOrders' => $recentOrders,
             'eligibleCashiers' => $eligibleCashiers,
             'unassignedOrdersCount' => $unassignedOrdersCount,
-            'branchName' => $branch?->name,
+            'shiftSummary' => $shiftSummary,
+            'shiftConfig' => $shiftConfig,
+            'detectedShiftKey' => ShiftConfig::detectCurrentKey($tenant),
+            'branches' => $branches,
+            'selectedBranchId' => $selectedBranchId,
+            'canFilterBranches' => $isMultiBranchManager && $branches->count() > 1,
+            'branchName' => $selectedBranchId === 'all' ? 'All Branches' : ($branches->firstWhere('id', (int) $selectedBranchId)?->name ?? $branch?->name),
             'currency' => $tenant->currency_code ?? 'BDT',
             'canManageCounters' => $canManageCounters,
+            'canConfigureShifts' => $canConfigureShifts,
             'isCashier' => $isCashier,
         ]);
+    }
+
+    public function updateShiftSettings(Request $request, TenantContext $tenantContext): RedirectResponse
+    {
+        $tenant = $tenantContext->tenant();
+        $user = $request->user();
+        $canConfigureShifts = $tenantContext->isOwner()
+            || (bool) $user?->isSubscriberAdmin()
+            || $tenantContext->hasPermission('settings.manage');
+
+        if (! $tenant || ! $canConfigureShifts) {
+            abort(403, 'Only the Business Owner (Super Admin) can configure dynamic shift schedules & rules.');
+        }
+
+        $validated = $request->validate([
+            'default_opening_float' => ['required', 'numeric', 'min:0', 'max:1000000'],
+            'auto_detect_shift' => ['required', 'boolean'],
+            'discrepancy_alert_threshold' => ['required', 'numeric', 'min:0', 'max:100000'],
+            'require_note_on_discrepancy' => ['required', 'boolean'],
+            'shifts' => ['required', 'array', 'min:1', 'max:10'],
+            'shifts.*.key' => ['required', 'string', 'max:32', 'regex:/^[a-z0-9_]+$/'],
+            'shifts.*.label_en' => ['required', 'string', 'max:60'],
+            'shifts.*.label_bn' => ['required', 'string', 'max:80'],
+            'shifts.*.start_time' => ['required', 'date_format:H:i'],
+            'shifts.*.end_time' => ['required', 'date_format:H:i'],
+            'shifts.*.default_float' => ['required', 'numeric', 'min:0', 'max:1000000'],
+            'shifts.*.is_active' => ['required', 'boolean'],
+        ]);
+
+        $activeCount = collect($validated['shifts'])->where('is_active', true)->count();
+        if ($activeCount < 1) {
+            return back()->with('error', 'At least one shift schedule must remain active.');
+        }
+
+        $settings = is_array($tenant->settings) ? $tenant->settings : [];
+        $settings['shift_management'] = [
+            'shifts' => array_values($validated['shifts']),
+            'default_opening_float' => round((float) $validated['default_opening_float'], 2),
+            'auto_detect_shift' => (bool) $validated['auto_detect_shift'],
+            'discrepancy_alert_threshold' => round((float) $validated['discrepancy_alert_threshold'], 2),
+            'require_note_on_discrepancy' => (bool) $validated['require_note_on_discrepancy'],
+        ];
+
+        $tenant->update(['settings' => $settings]);
+
+        AuditLog::record(
+            action: 'shift.settings_updated',
+            description: 'Super Admin updated dynamic shift schedules & cash drawer policy.',
+            subject: $tenant,
+            metadata: ['shift_count' => count($validated['shifts']), 'active_count' => $activeCount]
+        );
+
+        return back()->with('success', 'Dynamic shift schedules & cash drawer rules updated successfully.');
     }
 
     public function store(Request $request, TenantContext $tenantContext): RedirectResponse
@@ -402,9 +516,11 @@ class CounterController extends Controller
         $tenant = $tenantContext->tenant();
         $branch = $tenantContext->branch();
 
+        $allowedShifts = array_merge(ShiftConfig::activeKeys($tenant), ['any']);
+
         $validated = $request->validate([
             'user_id' => ['required', Rule::exists('users', 'id')],
-            'shift' => ['required', Rule::in(['morning', 'evening', 'night', 'any'])],
+            'shift' => ['required', 'string', 'max:32', Rule::in($allowedShifts)],
             'is_primary' => ['nullable', 'boolean'],
         ]);
 
@@ -461,13 +577,19 @@ class CounterController extends Controller
             return back()->with('error', 'Select an active branch before opening a shift.');
         }
 
+        $allowedShifts = ShiftConfig::activeKeys($tenant);
+
         $validated = $request->validate([
             'opening_float' => ['required', 'numeric', 'min:0'],
             'opening_denominations' => ['nullable', 'array'],
             'opening_denominations.*' => ['nullable', 'integer', 'min:0'],
-            'shift' => ['nullable', Rule::in(['morning', 'evening', 'night'])],
+            'shift' => ['nullable', 'string', 'max:32', Rule::in($allowedShifts)],
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
+
+        $resolvedShift = ! empty($validated['shift'])
+            ? (string) $validated['shift']
+            : ShiftConfig::detectCurrentKey($tenant);
 
         try {
             $this->shiftService->openShift(
@@ -476,7 +598,7 @@ class CounterController extends Controller
                 counter: $counter,
                 cashier: $user,
                 openingFloat: $validated['opening_float'],
-                shift: $validated['shift'] ?? null,
+                shift: $resolvedShift,
                 notes: $validated['notes'] ?? null,
                 openingDenominations: $validated['opening_denominations'] ?? null,
             );
@@ -583,7 +705,7 @@ class CounterController extends Controller
     public function closeSession(Request $request, Counter $counter, TenantContext $tenantContext): RedirectResponse
     {
         $user = $request->user();
-        $canOverride = $tenantContext->hasRole(['admin', 'manager']) || ($user && $user->isSubscriberAdmin());
+        $canOverride = $tenantContext->isOwner() || $tenantContext->hasRole(['admin', 'co_admin', 'manager']) || ($user && $user->isSubscriberAdmin());
 
         $validated = $request->validate([
             'closing_cash_counted' => ['required', 'numeric', 'min:0'],
@@ -627,7 +749,7 @@ class CounterController extends Controller
     public function forceCloseSession(Request $request, Counter $counter, TenantContext $tenantContext): RedirectResponse
     {
         $user = $request->user();
-        $canForceClose = $tenantContext->hasRole(['admin', 'manager']) || ($user && $user->isSubscriberAdmin());
+        $canForceClose = $tenantContext->isOwner() || $tenantContext->hasRole(['admin', 'co_admin', 'manager']) || ($user && $user->isSubscriberAdmin());
         if (! $canForceClose) {
             abort(403, 'Unauthorized. Only Admins and Branch Managers can force-close shifts.');
         }
@@ -672,7 +794,7 @@ class CounterController extends Controller
     public function recordCashMovement(Request $request, Counter $counter, TenantContext $tenantContext): RedirectResponse
     {
         $user = $request->user();
-        $canOverride = $tenantContext->hasRole(['admin', 'manager']) || ($user && $user->isSubscriberAdmin());
+        $canOverride = $tenantContext->isOwner() || $tenantContext->hasRole(['admin', 'co_admin', 'manager']) || ($user && $user->isSubscriberAdmin());
 
         $validated = $request->validate([
             'type' => ['required', Rule::in(CounterCashMovement::TYPES)],
@@ -716,7 +838,7 @@ class CounterController extends Controller
     public function zReport(Request $request, CounterSession $session, TenantContext $tenantContext): JsonResponse
     {
         $user = $request->user();
-        $canViewAll = $tenantContext->hasRole(['admin', 'manager']) || ($user && $user->isSubscriberAdmin());
+        $canViewAll = $tenantContext->isOwner() || $tenantContext->hasRole(['admin', 'co_admin', 'manager']) || ($user && $user->isSubscriberAdmin());
 
         if (! $canViewAll && (int) $session->user_id !== (int) $user->id) {
             abort(403, 'Unauthorized. You can only view Z-Reports for your own shift sessions.');

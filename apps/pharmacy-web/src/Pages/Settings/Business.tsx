@@ -1,5 +1,5 @@
 import React from 'react';
-import { useForm, usePage } from '@inertiajs/react';
+import { Link, useForm, usePage } from '@inertiajs/react';
 import {
     Building2,
     CheckCircle2,
@@ -8,6 +8,7 @@ import {
     Save,
     Settings,
     ShieldCheck,
+    Sparkles,
 } from 'lucide-react';
 import { AppLayout } from '@/Layouts/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/Card';
@@ -75,6 +76,9 @@ export default function BusinessSettings({
             (business.settings?.low_stock_alert_days as number | undefined) ??
                 30
         ),
+        operation_mode:
+            (business.settings?.operation_mode as 'standard' | 'simple' | undefined) ??
+            'standard',
     });
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -187,6 +191,45 @@ export default function BusinessSettings({
                                             onChange={(e) => setData('low_stock_alert_days', e.target.value)}
                                             className={`${brtaInputClass} font-mono`}
                                         />
+                                    </BrtaField>
+                                    <BrtaField
+                                        label="Business Scale & Mode"
+                                        error={errors.operation_mode}
+                                        hint="Switching to Large unlocks Counters, Shifts, Approvals, Branches & Role Matrix in the sidebar."
+                                    >
+                                        <div className="flex items-center gap-2">
+                                            <Select
+                                                value={data.operation_mode}
+                                                options={[
+                                                    {
+                                                        id: 'simple',
+                                                        value: 'simple',
+                                                        name: 'Small Business (Simple Direct Billing)',
+                                                    },
+                                                    {
+                                                        id: 'standard',
+                                                        value: 'standard',
+                                                        name: 'Large / Team Business (Full Operations)',
+                                                    },
+                                                ]}
+                                                onChange={(e) =>
+                                                    setData(
+                                                        'operation_mode',
+                                                        (e.target.value === 'simple'
+                                                            ? 'simple'
+                                                            : 'standard') as 'standard' | 'simple'
+                                                    )
+                                                }
+                                            />
+                                            <Link
+                                                href={route('onboarding.show')}
+                                                className="h-9 px-2.5 shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold rounded-[2px] border border-[#0E5F3F]/30 bg-[#EAF5F0] text-[#0E5F3F] hover:bg-[#0E5F3F] hover:text-white transition-colors cursor-pointer"
+                                                title="Open Guided Setup Wizard"
+                                            >
+                                                <Sparkles className="w-3.5 h-3.5" />
+                                                Wizard
+                                            </Link>
+                                        </div>
                                     </BrtaField>
                                 </BrtaFormGrid>
                                 <BrtaField label="Registered Address" alignTop error={errors.address}>

@@ -99,31 +99,29 @@ class Phase1RbacAndTenancyRlsTest extends TestCase
             'plan_key' => 'growth',
         ]);
 
-        $roles = Role::withoutGlobalScopes()->where('tenant_id', $tenant->id)->get()->keyBy('name');
+        $roles = Role::withoutGlobalScopes()->where('tenant_id', $tenant->id)->get()->keyBy('slug');
 
-        $this->assertGreaterThanOrEqual(8, $roles->count());
-        $this->assertTrue($roles->has('Owner'));
-        $this->assertTrue($roles->has('Manager'));
-        $this->assertTrue($roles->has('Pharmacist'));
-        $this->assertTrue($roles->has('Cashier'));
-        $this->assertTrue($roles->has('Store keeper'));
-        $this->assertTrue($roles->has('Purchase officer'));
-        $this->assertTrue($roles->has('Accountant'));
-        $this->assertTrue($roles->has('Auditor'));
+        $this->assertEquals(6, $roles->count());
+        $this->assertTrue($roles->has('owner'));
+        $this->assertTrue($roles->has('co_admin'));
+        $this->assertTrue($roles->has('manager'));
+        $this->assertTrue($roles->has('pharmacist'));
+        $this->assertTrue($roles->has('salesman'));
+        $this->assertTrue($roles->has('cashier'));
 
         // Owner is locked and has unlimited limits (null)
-        $this->assertTrue((bool) $roles['Owner']->is_locked);
-        $this->assertNull($roles['Owner']->getLimit('discount_percent'));
+        $this->assertTrue((bool) $roles['owner']->is_locked);
+        $this->assertNull($roles['owner']->getLimit('discount_percent'));
 
         // Cashier has 5% discount cap and 2h void window
-        $this->assertEquals(5.00, $roles['Cashier']->getLimit('discount_percent'));
-        $this->assertEquals(2.00, $roles['Cashier']->getLimit('void_window_hours'));
+        $this->assertEquals(5.00, $roles['cashier']->getLimit('discount_percent'));
+        $this->assertEquals(2.00, $roles['cashier']->getLimit('void_window_hours'));
 
         // Pharmacist has 10% discount cap
-        $this->assertEquals(10.00, $roles['Pharmacist']->getLimit('discount_percent'));
+        $this->assertEquals(10.00, $roles['pharmacist']->getLimit('discount_percent'));
 
-        // Manager has 20% discount cap
-        $this->assertEquals(20.00, $roles['Manager']->getLimit('discount_percent'));
+        // Branch Manager has 15% discount cap
+        $this->assertEquals(15.00, $roles['manager']->getLimit('discount_percent'));
     }
 
     public function test_pos_discount_cap_is_enforced_server_side(): void
@@ -360,8 +358,8 @@ class Phase1RbacAndTenancyRlsTest extends TestCase
             'plan_key' => 'growth',
         ]);
 
-        $managerRole = Role::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('name', 'Manager')->first();
-        $ownerRole = Role::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('name', 'Owner')->first();
+        $managerRole = Role::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('slug', 'manager')->first();
+        $ownerRole = Role::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('slug', 'owner')->first();
 
         $manager = User::factory()->create([
             'role_id' => $managerRole->id,

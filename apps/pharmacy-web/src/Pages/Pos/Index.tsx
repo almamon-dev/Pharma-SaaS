@@ -710,20 +710,6 @@ export default function PosIndex({
  );
  };
 
- if (isCashier && !hasOpenShift) {
- return (
- <AppLayout
- title={cashierBn.nav.posTitle}
- subtitle={branchName ?? undefined}
- >
- <ShiftGateCard
- counters={counters}
- canManageCounters={canManageCounters}
- />
- </AppLayout>
- );
- }
-
  return (
  <AppLayout
  title="Point of Sale"
@@ -735,7 +721,13 @@ export default function PosIndex({
  <PosBreakLockOverlay counter={activeCounter} />
  )}
 
- {/* Counter Shift & Status Bar */}
+ {/* Counter Shift & Status Bar OR Compact Top Shift Gate Bar */}
+ {isCashier && !hasOpenShift ? (
+ <ShiftGateCard
+ counters={counters}
+ canManageCounters={canManageCounters}
+ />
+ ) : (
  <PosCounterBar
  activeCounter={activeCounter}
  currency={currency}
@@ -743,6 +735,7 @@ export default function PosIndex({
  onTakeBreak={() => setTakeBreakOpen(true)}
  onCloseShift={() => setCloseShiftOpen(true)}
  />
+ )}
 
  <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start lg:fs:items-stretch lg:fs:grid-rows-1 lg:fs:flex-1 lg:fs:min-h-0">
  {/* Left Catalog List */}

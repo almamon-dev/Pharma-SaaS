@@ -49,10 +49,14 @@ class SettingsController extends Controller
             'currency_code' => ['required', 'string', 'in:BDT,USD,EUR,GBP'],
             'timezone' => ['required', 'string', 'max:64'],
             'low_stock_alert_days' => ['required', 'integer', 'min:7', 'max:180'],
+            'operation_mode' => ['nullable', 'string', 'in:standard,simple'],
         ]);
 
         $settings = $tenant->settings ?? [];
         $settings['low_stock_alert_days'] = (int) $validated['low_stock_alert_days'];
+        if (! empty($validated['operation_mode'])) {
+            $settings['operation_mode'] = $validated['operation_mode'];
+        }
 
         $tenant->update([
             'name' => trim($validated['name']),

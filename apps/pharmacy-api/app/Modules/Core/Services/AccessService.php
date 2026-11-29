@@ -122,7 +122,7 @@ class AccessService
 
         $roleId = $user->role_id;
         $role = $roleId ? \App\Models\Role::withoutGlobalScopes()->find($roleId) : $user->role;
-        if (! $role) {
+        if (! $role || $role->is_active === false) {
             return 0.0;
         }
 
@@ -192,10 +192,10 @@ class AccessService
     {
         $permissions = [];
 
-        // 1. Base permissions from user's role
+        // 1. Base permissions from user's role (only if role is active)
         $roleId = $user->role_id;
         $role = $roleId ? \App\Models\Role::withoutGlobalScopes()->find($roleId) : $user->role;
-        if ($role) {
+        if ($role && $role->is_active !== false) {
             $rolePermissions = \App\Modules\Core\Models\RolePermission::where('role_id', $role->id)->get();
             foreach ($rolePermissions as $rp) {
                 $permissions[$rp->permission_key] = $rp->scope ?: 'all';
@@ -222,6 +222,7 @@ class AccessService
                 if (! empty($assignedSlugs)) {
                     $roles = \App\Models\Role::withoutGlobalScopes()
                         ->where('tenant_id', $tenant->id)
+                        ->where('is_active', true)
                         ->where(function ($q) use ($assignedSlugs) {
                             $q->whereIn('slug', $assignedSlugs)
                                 ->orWhereIn('name', array_map('ucfirst', $assignedSlugs));

@@ -2,8 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
  Activity,
+ AlertTriangle,
  Check,
+ Clock,
  Coffee,
+ DollarSign,
  Edit2,
  FileText,
  KeyRound,
@@ -12,6 +15,7 @@ import {
  Plus,
  Printer,
  Search,
+ Settings2,
  ShieldAlert,
  ShoppingCart,
  Store,
@@ -26,10 +30,11 @@ import {
 import { AppLayout } from '@/Layouts/AppLayout';
 import { Button } from '@/Components/ui/Button';
 import { BrtaField, BrtaFormGrid, BrtaFormModal, BrtaOptionItem, BrtaOptionStrip, brtaInputClass } from '@/Components/ui/BrtaForm';
+import { MetricCard } from '@/Components/cards/MetricCard';
 import { Input } from '@/Components/ui/Input';
 import { DataTable, Column, EmptyState, TableActionMenu, TableActionItem, TablePagination } from '@/Components/tables';
 import { formatCurrency } from '@/lib/format';
-import { SharedPageProps } from '@/types';
+import { SharedPageProps, ShiftManagementConfig } from '@/types';
 import {
  CloseShiftModal,
  ForceCloseShiftModal,
@@ -40,6 +45,7 @@ import {
 import CashMovementModal from './components/CashMovementModal';
 import ZReportModal from './components/ZReportModal';
 import CashierShiftDashboard, { ShiftRecentOrder } from './components/CashierShiftDashboard';
+import { ShiftSettingsModal } from './components/ShiftSettingsModal';
 import { ShiftGateCard } from '@/Components/cashier/ShiftGateCard';
 import {
  cashierBn,
@@ -52,12 +58,15 @@ export interface AssignedCashierData {
  id: number;
  user_id: number;
  user_name?: string;
- shift: 'morning' | 'evening' | 'night' | 'any';
+ shift: string;
  is_primary: boolean;
  is_active: boolean;
 }
 
 export interface ExtendedCounterData extends Omit<PosCounterData, 'current_session'> {
+ branch_id?: number;
+ branch_name?: string | null;
+ branch_code?: string | null;
  location?: string | null;
  max_queue_capacity?: number;
  auto_assignment_enabled?: boolean;
@@ -130,9 +139,22 @@ interface CountersIndexProps {
  recentSessions: RecentSession[];
  recentOrders?: ShiftRecentOrder[];
  eligibleCashiers?: EligibleCashier[];
+ shiftSummary?: {
+ openShiftsCount: number;
+ activeCountersCount: number;
+ totalCountersCount: number;
+ liveDrawerCashTotal: number;
+ activeShiftSalesTotal: number;
+ discrepancyAlertsCount: number;
+ };
+ shiftConfig?: ShiftManagementConfig;
+ branches?: Array<{ id: number; name: string; code: string }>;
+ selectedBranchId?: string;
+ canFilterBranches?: boolean;
  branchName?: string | null;
  currency: string;
  canManageCounters?: boolean;
+ canConfigureShifts?: boolean;
  isCashier?: boolean;
 }
 
@@ -141,17 +163,46 @@ export default function CountersIndex({
  recentSessions = [],
  recentOrders = [],
  eligibleCashiers = [],
+ shiftSummary,
+ shiftConfig,
+ branches = [],
+ selectedBranchId = 'all',
+ canFilterBranches = false,
  branchName,
  currency = 'BDT',
  canManageCounters = true,
+ canConfigureShifts = false,
  isCashier = false,
 }: CountersIndexProps) {
  const [createModalOpen, setCreateModalOpen] = useState(false);
+ const [shiftSettingsOpen, setShiftSettingsOpen] = useState(false);
+ const [adminTab, setAdminTab] = useState<'counters' | 'sessions' | 'roster'>('counters');
  const [editingCounter, setEditingCounter] = useState<ExtendedCounterData | null>(null);
  const [assignCashierCounter, setAssignCashierCounter] = useState<ExtendedCounterData | null>(null);
 
  // Active session modal targets
- const { auth, flash } = usePage<SharedPageProps>().props;
+ const { auth, flash, tenant } = usePage<SharedPageProps>().props;
+ const resolvedShiftConfig: ShiftManagementConfig = shiftConfig ?? tenant?.shiftConfig ?? {
+ shifts: [
+ { key: 'morning', label_en: 'Morning Shift', label_bn: 'সকাল শিফট', start_time: '08:00', end_time: '16:00', default_float: 2000, is_active: true },
+ { key: 'evening', label_en: 'Evening Shift', label_bn: 'বিকাল শিফট', start_time: '16:00', end_time: '23:59', default_float: 2000, is_active: true },
+ { key: 'night', label_en: 'Night Shift', label_bn: 'রাত শিফট', start_time: '00:00', end_time: '08:00', default_float: 1500, is_active: true },
+ ],
+ default_opening_float: 2000,
+ auto_detect_shift: true,
+ discrepancy_alert_threshold: 50,
+ require_note_on_discrepancy: true,
+ };
+ const formatShiftDisplay = (shiftKey?: string | null, bn = false) => {
+ const key = (shiftKey || 'morning').toLowerCase();
+ const found = resolvedShiftConfig.shifts.find((s) => s.key === key);
+ if (found) {
+ return bn
+ ? `${found.label_bn} (${found.start_time}–${found.end_time})`
+ : `${found.label_en} (${found.start_time}–${found.end_time})`;
+ }
+ return bn ? (cashierBn.myShift.shiftLabels[key as ShiftPeriodKey] ?? key) : key;
+ };
  const currentUserId = auth?.user?.id ?? null;
  const [openShiftCounter, setOpenShiftCounter] = useState<PosCounterData | null>(null);
  const [breakCounter, setBreakCounter] = useState<PosCounterData | null>(null);
@@ -262,7 +313,39 @@ export default function CountersIndex({
  : `${branchName ?? 'Branch'} · Counter terminals, cashier shift schedules, & dynamic queues`
  }
  actions={
- <div className="flex items-center gap-2">
+ <div className="flex flex-wrap items-center gap-2">
+ {canFilterBranches && canManageCounters && (
+ <select
+ value={selectedBranchId}
+ onChange={(e) =>
+ router.get(
+ route('counters.index'),
+ { branch_id: e.target.value },
+ { preserveState: true, preserveScroll: true }
+ )
+ }
+ className="h-8 rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] px-2.5 text-xs font-medium text-slate-800 dark:text-slate-200 focus:outline-none focus:border-[#0E5F3F]"
+ >
+ <option value="all">All Branches</option>
+ {branches.map((b) => (
+ <option key={b.id} value={String(b.id)}>
+ {b.name} ({b.code})
+ </option>
+ ))}
+ </select>
+ )}
+
+ {canConfigureShifts && canManageCounters && (
+ <button
+ type="button"
+ onClick={() => setShiftSettingsOpen(true)}
+ className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] hover:border-[#0E5F3F] text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
+ >
+ <Settings2 className="h-3.5 w-3.5 text-[#0E5F3F]"/>
+ <span>Shift Schedules & Rules</span>
+ </button>
+ )}
+
  {canManageCounters && (
  <Link href={route('counters.monitoring')}>
  <Button
@@ -307,8 +390,97 @@ export default function CountersIndex({
  <Head title={isCashier ? cashierBn.myShift.title : 'Counters & Shifts'} />
 
  <div className="space-y-3.5">
+ {/* Admin / Super Admin / Branch Manager KPI Summary Strip & Management Tabs */}
+ {canManageCounters && (
+ <>
+ <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+ <MetricCard
+ title="Open Counter Shifts"
+ value={`${shiftSummary?.openShiftsCount ?? activeCount} / ${shiftSummary?.totalCountersCount ?? counters.length}`}
+ description={`${activeCount} serving · ${breakCount} on break · ${closedCount} closed`}
+ icon={Clock}
+ colorClass="bg-[#EAF5F0] dark:bg-[#0E5F3F]/15 text-[#0E5F3F]"
+ onClick={() => setAdminTab('counters')}
+ />
+ <MetricCard
+ title="Live Drawer Cash"
+ value={formatCurrency(shiftSummary?.liveDrawerCashTotal ?? 0, currency)}
+ description="Expected cash across active open shifts"
+ icon={Wallet}
+ colorClass="bg-blue-50 dark:bg-blue-500/10 text-blue-600"
+ onClick={() => setAdminTab('counters')}
+ />
+ <MetricCard
+ title="Active Shift Sales"
+ value={formatCurrency(shiftSummary?.activeShiftSalesTotal ?? 0, currency)}
+ description="Collected during currently open shifts"
+ icon={DollarSign}
+ colorClass="bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600"
+ onClick={() => setAdminTab('sessions')}
+ />
+ <MetricCard
+ title="Discrepancy Alerts"
+ value={shiftSummary?.discrepancyAlertsCount ?? 0}
+ description={`Variance > ${formatCurrency(resolvedShiftConfig.discrepancy_alert_threshold ?? 50, currency)}`}
+ icon={AlertTriangle}
+ colorClass="bg-rose-50 dark:bg-rose-500/10 text-rose-600"
+ valueClassName={(shiftSummary?.discrepancyAlertsCount ?? 0) > 0 ? 'text-rose-600' : ''}
+ onClick={() => setAdminTab('sessions')}
+ />
+ </div>
+
+ {/* Organized Workspace Tabs */}
+ <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-2">
+ <div className="flex flex-wrap items-center gap-1.5">
+ {[
+ { id: 'counters' as const, label: 'Counters & Live Shifts', count: counters.length },
+ { id: 'sessions' as const, label: 'Shift History & Z-Reports', count: recentSessions.length },
+ { id: 'roster' as const, label: 'Shift Roster & Cashiers', count: counters.reduce((acc, c) => acc + (c.assigned_cashiers?.length ?? 0), 0) },
+ ].map((tab) => {
+ const isActive = adminTab === tab.id;
+ return (
+ <button
+ key={tab.id}
+ type="button"
+ onClick={() => setAdminTab(tab.id)}
+ className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold transition-colors cursor-pointer ${
+ isActive
+ ? 'bg-[#0E5F3F] text-white'
+ : 'bg-white dark:bg-[#12161c] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-[#0E5F3F] hover:text-[#0E5F3F]'
+ }`}
+ >
+ <span>{tab.label}</span>
+ <span
+ className={`px-1.5 py-0.2 rounded-full text-[10.5px] tabular-nums font-bold ${
+ isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+ }`}
+ >
+ {tab.count}
+ </span>
+ </button>
+ );
+ })}
+ </div>
+
+ {/* Active Shift Schedules Summary Pills */}
+ <div className="flex flex-wrap items-center gap-1.5">
+ {resolvedShiftConfig.shifts.filter((s) => s.is_active).map((s) => (
+ <span
+ key={s.key}
+ className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-[11px] font-medium text-slate-700 dark:text-slate-300"
+ >
+ <Clock className="h-3 w-3 text-[#0E5F3F]"/>
+ <span>{s.label_en}</span>
+ <span className="text-slate-400 tabular-nums">{s.start_time}–{s.end_time}</span>
+ </span>
+ ))}
+ </div>
+ </div>
+ </>
+ )}
+
  {/* Segmented Control & Search */}
- {canManageCounters ? (
+ {canManageCounters && adminTab === 'counters' ? (
  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
  <div className="inline-flex items-center gap-1 bg-slate-100/80 dark:bg-[#181d26] p-0.5 rounded-[2px] border border-slate-200/60 dark:border-slate-800/60 overflow-x-auto text-xs">
  <button
@@ -391,7 +563,65 @@ export default function CountersIndex({
  canManageCounters={canManageCounters}
  />
  )
- ) : filteredCounters.length === 0 ? (
+ ) : adminTab === 'roster' ? (
+ <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#12161c] overflow-hidden">
+ <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-[#151921] flex items-center justify-between">
+ <div>
+ <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+ Counter & Shift Cashier Roster
+ </h3>
+ <p className="text-[11px] text-slate-500">
+ Dynamic shift assignments configured across {counters.length} counter(s)
+ </p>
+ </div>
+ </div>
+ <div className="divide-y divide-slate-100 dark:divide-slate-800">
+ {counters.map((c) => (
+ <div key={c.id} className="p-3.5 flex flex-wrap items-center justify-between gap-3">
+ <div>
+ <div className="flex items-center gap-2">
+ <span className="px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-slate-800 font-mono text-xs font-bold text-slate-800 dark:text-slate-200">
+ {c.code}
+ </span>
+ <span className="text-xs font-bold text-slate-900 dark:text-white">
+ {c.name}
+ </span>
+ {c.branch_name && (
+ <span className="text-[11px] text-slate-400">
+ · {c.branch_name}
+ </span>
+ )}
+ </div>
+ <div className="flex flex-wrap gap-1.5 mt-2">
+ {(c.assigned_cashiers ?? []).length === 0 ? (
+ <span className="text-[11px] text-slate-400">No cashiers locked to shifts (open to branch cashiers)</span>
+ ) : (
+ (c.assigned_cashiers ?? []).map((ac) => (
+ <span
+ key={ac.id}
+ className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[2px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-[11px] text-slate-700 dark:text-slate-200"
+ >
+ <UserCheck className="h-3 w-3 text-[#0E5F3F]"/>
+ <span className="font-semibold">{ac.user_name}</span>
+ <span className="text-slate-400">· {formatShiftDisplay(ac.shift, false)}</span>
+ </span>
+ ))
+ )}
+ </div>
+ </div>
+ <button
+ type="button"
+ onClick={() => setAssignCashierCounter(c)}
+ className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[2px] border border-slate-200 dark:border-slate-700 hover:border-[#0E5F3F] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-[#0E5F3F] cursor-pointer"
+ >
+ <Users className="h-3.5 w-3.5"/>
+ Manage Roster
+ </button>
+ </div>
+ ))}
+ </div>
+ </div>
+ ) : adminTab === 'counters' ? (filteredCounters.length === 0 ? (
  <div className="text-center py-10 rounded-[2px] border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-[#12161c] p-6">
  <Store className="h-8 w-8 mx-auto text-slate-400 mb-2"/>
  <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">No counters found</h4>
@@ -766,9 +996,10 @@ export default function CountersIndex({
  );
  })}
  </div>
- )}
+ )) : null}
 
- {/* Shift History & Z-Report Audit Log */}
+ {/* Shift History & Z-Report Audit Log (always shown to Cashier, or in 'sessions' / 'counters' tab for Admin) */}
+ {(isCashier || adminTab === 'sessions') && (
  <div className="rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#12161c] overflow-hidden mt-4">
  <div className="px-4 py-3 border-b border-[#E2E6E1] dark:border-slate-800 flex items-center justify-between bg-[#F5F7F4] dark:bg-[#151921]">
  <div className="flex items-center gap-2">
@@ -829,14 +1060,11 @@ export default function CountersIndex({
  {
  id: 'shift',
  label: isCashier ? cashierBn.myShift.history.columns.shift : 'Shift',
- render: (s) => {
- const shiftKey = (s.shift || 'morning').toLowerCase() as ShiftPeriodKey;
- return (
+ render: (s) => (
  <span className="capitalize text-sm text-slate-700 dark:text-slate-300">
- {isCashier ? (cashierBn.myShift.shiftLabels[shiftKey] ?? cashierBn.myShift.shiftLabels.morning) : (s.shift || 'Morning')}
+ {formatShiftDisplay(s.shift, isCashier)}
  </span>
- );
- },
+ ),
  },
  {
  id: 'opened_at',
@@ -992,7 +1220,18 @@ export default function CountersIndex({
  />
  )}
  </div>
+ )}
  </div>
+
+ {/* Super Admin Dynamic Shift Schedules & Rules Modal */}
+ {canConfigureShifts && shiftSettingsOpen && (
+ <ShiftSettingsModal
+ open={shiftSettingsOpen}
+ config={resolvedShiftConfig}
+ currency={currency}
+ onClose={() => setShiftSettingsOpen(false)}
+ />
+ )}
 
  {/* Create / Edit Counter Modal */}
  {(createModalOpen || editingCounter) && (
@@ -1012,6 +1251,7 @@ export default function CountersIndex({
  open={!!assignCashierCounter}
  counter={assignCashierCounter}
  eligibleCashiers={eligibleCashiers}
+ shifts={resolvedShiftConfig.shifts.filter((s) => s.is_active)}
  onClose={() => setAssignCashierCounter(null)}
  />
  )}
@@ -1306,17 +1546,19 @@ function AssignCashierModal({
  open,
  counter,
  eligibleCashiers,
+ shifts,
  onClose,
 }: {
  open: boolean;
  counter: ExtendedCounterData;
  eligibleCashiers: EligibleCashier[];
+ shifts: Array<{ key: string; label_en: string; label_bn: string; start_time: string; end_time: string }>;
  onClose: () => void;
 }) {
  const [selectedUserId, setSelectedUserId] = useState<number | ''>(
  eligibleCashiers[0]?.id ?? ''
  );
- const [shift, setShift] = useState<'morning' | 'evening' | 'night' | 'any'>('morning');
+ const [shift, setShift] = useState<string>(() => shifts[0]?.key ?? 'morning');
  const [isPrimary, setIsPrimary] = useState(false);
  const [submitting, setSubmitting] = useState(false);
 
@@ -1399,12 +1641,14 @@ function AssignCashierModal({
  </label>
  <select
  value={shift}
- onChange={(e) => setShift(e.target.value as any)}
+ onChange={(e) => setShift(e.target.value)}
  className="w-full rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] px-3 py-1.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#0E5F3F]"
  >
- <option value="morning">Morning Shift (08:00 AM - 04:00 PM)</option>
- <option value="evening">Evening Shift (04:00 PM - 12:00 AM)</option>
- <option value="night">Night Shift (12:00 AM - 08:00 AM)</option>
+ {shifts.map((s) => (
+ <option key={s.key} value={s.key}>
+ {s.label_en} ({s.start_time} – {s.end_time})
+ </option>
+ ))}
  <option value="any">Flexible / All Shifts</option>
  </select>
  </div>
