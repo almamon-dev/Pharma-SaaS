@@ -97,6 +97,9 @@ interface TeamProps {
  activityLog: AuditLogItem[];
  currentTenantId: number;
  isOwner: boolean;
+ isSimpleMode?: boolean;
+ simpleDisabledPermissions?: string[];
+ simpleDisabledRoleSlugs?: string[];
  canManageRoles: boolean;
  activeBranchId?: number | null;
  currentTab?: 'users' | 'matrix' | 'activity';
@@ -111,6 +114,9 @@ export default function TeamIndex({
  canManageRoles,
  activeBranchId,
  currentTab,
+ isSimpleMode = false,
+ simpleDisabledPermissions = [],
+ simpleDisabledRoleSlugs = [],
 }: TeamProps) {
  const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
  const tabFromUrl = (currentTab || searchParams?.get('tab')) as 'users' | 'matrix' | 'activity';
@@ -128,7 +134,32 @@ export default function TeamIndex({
 
  const defaultBranchId = activeBranchId ?? branches[0]?.id ?? '';
 
- const defaultRoleId = roles.find((r) => !r.is_locked)?.id ?? roles[0]?.id ?? '';
+ const disabledPermSet = useMemo(() => new Set(isSimpleMode ? simpleDisabledPermissions : []), [isSimpleMode, simpleDisabledPermissions]);
+ const disabledRoleSlugSet = useMemo(() => new Set(isSimpleMode ? simpleDisabledRoleSlugs : []), [isSimpleMode, simpleDisabledRoleSlugs]);
+
+ const visibleRoles = useMemo(
+ () => (isSimpleMode ? roles.filter((r) => !disabledRoleSlugSet.has(r.slug)) : roles),
+ [roles, isSimpleMode, disabledRoleSlugSet]
+ );
+
+ const visiblePermissionsCatalog = useMemo(() => {
+ const filtered: Record<string, PermissionCatalogItem[]> = {};
+ for (const [mod, items] of Object.entries(permissionsCatalog)) {
+ if (!mod) continue;
+ const activeItems = items.filter(
+ (p) => Boolean(p.key) && (!isSimpleMode || !disabledPermSet.has(p.key))
+ );
+ if (activeItems.length > 0) {
+ filtered[mod] = activeItems;
+ }
+ }
+ return filtered;
+ }, [permissionsCatalog, isSimpleMode, disabledPermSet]);
+
+ const defaultRoleId = roles.find((r) => !r.is_locked && r.is_active && !disabledRoleSlugSet.has(r.slug))?.id
+ ?? roles.find((r) => !r.is_locked && r.is_active)?.id
+ ?? roles[0]?.id
+ ?? '';
 
  // Add User Form
  const addForm = useForm({
@@ -328,9 +359,16 @@ export default function TeamIndex({
 
  const openPermissionsEditor = (role: RoleItem) => {
  setEditingRolePermissions(role);
+ const filteredPerms = Object.keys(role.permissions).filter(
+ (key) => !isSimpleMode || !disabledPermSet.has(key)
+ );
+ const filteredScopes: Record<string, string> = {};
+ for (const key of filteredPerms) {
+ filteredScopes[key] = role.permissions[key];
+ }
  rolePermissionsForm.setData({
- permissions: Object.keys(role.permissions),
- scopes: { ...role.permissions },
+ permissions: filteredPerms,
+ scopes: filteredScopes,
  });
  };
 
@@ -512,7 +550,7 @@ export default function TeamIndex({
  icon={currentHeader.icon}
  actions={currentHeader.actions}
  >
- <div className="space-y-4 max-w-7xl mx-auto pb-12">
+ <div className="space-y-4 w-full pb-12">
  {/* Tab 1: Users */}
  {activeTab === 'users' && (
  <div className="bg-white dark:bg-[#1e2329] border border-slate-200/90 dark:border-slate-800 rounded-[2px] overflow-hidden shadow-2xs">
@@ -614,8 +652,26 @@ export default function TeamIndex({
  {/* Tab 2: Roles Matrix */}
  {activeTab === 'matrix' && (
  <div className="space-y-4">
+ {isSimpleMode && (
+ <div className="rounded-[2px] border border-amber-300 dark:border-amber-700/70 bg-amber-50/90 dark:bg-amber-950/30 px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-amber-900 dark:text-amber-200">
+ <div>
+ <strong className="font-bold">Small Pharmacy (Simple Mode) Active:</strong>{' '}
+ Enterprise roles (Branch Manager, Pharmacist, Salesman, Cashier) and multi-branch, counter shift, and advanced accounting permissions are hidden and disabled.
+ </div>
+ <a
+ href={route('settings.business')}
+ className="shrink-0 font-bold text-[#0E5F3F] dark:text-emerald-400 hover:underline"
+ >
+ Switch Mode in Business Settings →
+ </a>
+ </div>
+ )}
  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
- {roles.map((r) => (
+ {visibleRoles.map((r) => {
+ const visiblePermCount = Object.keys(r.permissions).filter(
+ (key) => !isSimpleMode || !disabledPermSet.has(key)
+ ).length;
+ return (
  <div
  key={r.id}
  className={`bg-white dark:bg-[#1e2329] border border-slate-200/90 dark:border-slate-800 rounded-[2px] p-3.5 flex flex-col justify-between shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors ${!r.is_active ? 'opacity-70 bg-slate-50/70 dark:bg-slate-900/40' : ''}`}
@@ -674,7 +730,7 @@ export default function TeamIndex({
  </div>
 
  <div className="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 dark:border-slate-800/80 pt-2.5">
- <span className="tabular-nums">{Object.keys(r.permissions).length} permissions</span>
+ <span className="tabular-nums">{visiblePermCount} permissions</span>
  {!r.is_locked && canManageRoles && (
  <div className="flex items-center gap-1.5">
  <button
@@ -720,7 +776,8 @@ export default function TeamIndex({
  )}
  </div>
  </div>
- ))}
+ );
+ })}
  </div>
 
  {/* Full Permissions Breakdown Table */}
@@ -735,7 +792,7 @@ export default function TeamIndex({
  <tr>
  <th className="py-2.5 px-3">Permission Group / Action</th>
  <th className="py-2.5 px-3">Feature Req.</th>
- {roles.map((r) => (
+ {visibleRoles.map((r) => (
  <th key={r.id} className="py-2.5 px-2 text-center text-slate-800 dark:text-slate-200">
  {r.name}
  </th>
@@ -743,11 +800,11 @@ export default function TeamIndex({
  </tr>
  </thead>
  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
- {Object.entries(permissionsCatalog).map(([moduleName, items]) => (
+ {Object.entries(visiblePermissionsCatalog).map(([moduleName, items]) => (
  <React.Fragment key={moduleName}>
  <tr className="bg-slate-100/70 dark:bg-slate-800/40">
  <td
- colSpan={2 + roles.length}
+ colSpan={2 + visibleRoles.length}
  className="py-1.5 px-3 font-bold text-[#ea580c] dark:text-[#0E5F3F] tracking-wider text-[11px]"
  >
  {moduleName}
@@ -779,7 +836,7 @@ export default function TeamIndex({
  '—'
  )}
  </td>
- {roles.map((r) => {
+ {visibleRoles.map((r) => {
  const scope = r.permissions[perm.key];
  return (
  <td key={r.id} className="py-2 px-2 text-center">
@@ -896,7 +953,7 @@ export default function TeamIndex({
  value={String(addForm.data.role_id)}
  onChange={(e) => addForm.setData('role_id', Number(e.target.value))}
  >
- {roles.filter((r) => !r.is_locked && r.is_active).map((r) => (
+ {visibleRoles.filter((r) => !r.is_locked && r.is_active).map((r) => (
  <option key={r.id} value={String(r.id)}>
  {r.name}
  </option>
@@ -1003,9 +1060,12 @@ export default function TeamIndex({
  value={String(editForm.data.role_id)}
  onChange={(e) => editForm.setData('role_id', Number(e.target.value))}
  >
- {roles.map((r) => (
+ {roles
+ .filter((r) => (!disabledRoleSlugSet.has(r.slug) && r.is_active) || r.id === editForm.data.role_id)
+ .map((r) => (
  <option key={r.id} value={String(r.id)}>
  {r.name}
+ {!r.is_active || (isSimpleMode && disabledRoleSlugSet.has(r.slug)) ? ' (Inactive)' : ''}
  </option>
  ))}
  </Select>
@@ -1214,9 +1274,10 @@ export default function TeamIndex({
  }}
  >
  <RolePermissionPicker
- permissionsCatalog={permissionsCatalog}
+ permissionsCatalog={visiblePermissionsCatalog}
  selectedPermissions={rolePermissionsForm.data.permissions}
  scopes={rolePermissionsForm.data.scopes}
+ disabledKeys={isSimpleMode ? simpleDisabledPermissions : []}
  onChange={(permissions, scopes) =>
  rolePermissionsForm.setData({ permissions, scopes })
  }
@@ -1263,9 +1324,10 @@ export default function TeamIndex({
  Base Permissions <span className="text-rose-500">*</span>
  </label>
  <RolePermissionPicker
- permissionsCatalog={permissionsCatalog}
+ permissionsCatalog={visiblePermissionsCatalog}
  selectedPermissions={newRoleForm.data.permissions}
  scopes={newRoleForm.data.scopes}
+ disabledKeys={isSimpleMode ? simpleDisabledPermissions : []}
  onChange={(permissions, scopes) =>
  newRoleForm.setData({ ...newRoleForm.data, permissions, scopes })
  }
@@ -1386,7 +1448,7 @@ export default function TeamIndex({
  <UserPermissionsInspectModal
  user={inspectingUser}
  roles={roles}
- permissionsCatalog={permissionsCatalog}
+ permissionsCatalog={visiblePermissionsCatalog}
  onClose={() => setInspectingUser(null)}
  />
  )}

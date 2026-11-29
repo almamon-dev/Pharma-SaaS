@@ -11,6 +11,87 @@ use Illuminate\Support\Facades\Cache;
 class AccessService
 {
     /**
+     * System roles paused/disabled when workspace runs in Small Pharmacy (simple) mode.
+     *
+     * @var list<string>
+     */
+    public const SIMPLE_MODE_PAUSED_ROLE_SLUGS = [
+        'manager',
+        'pharmacist',
+        'salesman',
+        'cashier',
+    ];
+
+    /**
+     * Enterprise/multi-branch/counter permissions disabled in Small Pharmacy (simple) mode.
+     *
+     * @var list<string>
+     */
+    public const SIMPLE_MODE_DISABLED_PERMISSIONS = [
+        'approvals.manage',
+        'stock.transfer_send',
+        'stock.transfer_receive',
+        'shift.open_close',
+        'accounting.voucher.create',
+        'accounting.voucher.post',
+        'accounting.voucher.approve',
+        'accounting.voucher.reverse',
+        'accounting.journal.create',
+        'accounting.coa.manage',
+        'accounting.period.close',
+        'accounting.period.reopen',
+        'account.view',
+        'coa.manage',
+        'voucher.create',
+        'voucher.approve',
+        'journal.manual',
+        'bank.reconcile',
+        'period.close',
+    ];
+
+    public static function isSimpleMode(?Tenant $tenant): bool
+    {
+        return ($tenant?->settings['operation_mode'] ?? 'standard') === 'simple';
+    }
+
+    public static function isPermissionDisabledInSimpleMode(string $permissionKey, ?Tenant $tenant): bool
+    {
+        return self::isSimpleMode($tenant)
+            && in_array($permissionKey, self::SIMPLE_MODE_DISABLED_PERMISSIONS, true);
+    }
+
+    public static function syncRolesForOperationMode(Tenant $tenant, string $mode, ?array $overrideActiveSlugs = null): void
+    {
+        $shouldSimple = $mode === 'simple';
+        $roles = \App\Models\Role::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->where('is_locked', false)
+            ->whereIn('slug', array_merge(['co_admin'], self::SIMPLE_MODE_PAUSED_ROLE_SLUGS))
+            ->get();
+
+        $changedRoleIds = [];
+        foreach ($roles as $role) {
+            if ($overrideActiveSlugs !== null) {
+                $targetActive = in_array($role->slug, $overrideActiveSlugs, true);
+            } else {
+                $targetActive = $shouldSimple
+                    ? ! in_array($role->slug, self::SIMPLE_MODE_PAUSED_ROLE_SLUGS, true)
+                    : true;
+            }
+
+            if ((bool) ($role->is_active ?? true) !== $targetActive) {
+                $role->is_active = $targetActive;
+                $role->save();
+                $changedRoleIds[] = $role->id;
+            }
+        }
+
+        if (! empty($changedRoleIds)) {
+            User::whereIn('role_id', $changedRoleIds)->increment('permission_version');
+        }
+    }
+
+    /**
      * Check if a permission key exists in the catalog.
      */
     public function isPermissionKey(string $key): bool
@@ -59,6 +140,10 @@ class AccessService
         // Owners have all permissions with 'all' scope
         if ($isOwner) {
             return true;
+        }
+
+        if (self::isPermissionDisabledInSimpleMode($permissionKey, $tenant)) {
+            return false;
         }
 
         // Check cache for computed user permissions

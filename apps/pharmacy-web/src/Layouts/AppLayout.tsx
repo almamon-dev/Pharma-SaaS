@@ -244,10 +244,15 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                 <main
                     className={cn(
                         'flex-1 overflow-y-auto overflow-x-hidden flex flex-col',
-                        focusMode ? 'p-2 md:p-3 lg:overflow-hidden' : 'p-4 md:p-6'
+                        focusMode && 'lg:overflow-hidden'
                     )}
                 >
-                    <div className={cn('flex-1 min-w-0 w-full', focusMode && 'flex flex-col lg:min-h-0')}>
+                    <div
+                        className={cn(
+                            'flex-1 min-w-0 w-full',
+                            focusMode ? 'p-2 md:p-3 flex flex-col lg:min-h-0' : 'p-4 md:p-6'
+                        )}
+                    >
                         {flashVisible && (flash?.success || flash?.error) && (
                             <div
                                 className={cn(
@@ -359,80 +364,80 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                             </>
                         )}
                     </div>
+                </main>
 
-                    {!focusMode && (
-                    <footer className="mt-8 pt-4 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-slate-500 dark:text-slate-300">
-                                © {new Date().getFullYear()} PharmaCore SaaS
-                            </span>
-                            <span>·</span>
-                            <span>
-                                {tenant?.currentTenant
-                                    ? `Workspace: ${tenant.currentTenant.name}${tenant.currentTenant.domain ? ` (${tenant.currentTenant.domain})` : ''}`
-                                    : isSuperAdmin
-                                      ? 'Platform Super Admin Console'
-                                      : 'Multi-Tenant Pharmacy Operations'}
-                            </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-4">
-                            {isSuperAdmin ? (
-                                <>
+                {!focusMode && (
+                <footer className="min-h-14 sm:h-14 shrink-0 bg-[#F5F7F4] dark:bg-[#12161c] border-t border-[#D5DBD3] dark:border-slate-800/80 px-4 sm:px-5 py-2 sm:py-0 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 transition-colors">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-semibold text-slate-700 dark:text-slate-200">
+                            © {new Date().getFullYear()} PharmaCore SaaS
+                        </span>
+                        <span>·</span>
+                        <span>
+                            {tenant?.currentTenant
+                                ? `Workspace: ${tenant.currentTenant.name}${tenant.currentTenant.domain ? ` (${tenant.currentTenant.domain})` : ''}`
+                                : isSuperAdmin
+                                  ? 'Platform Super Admin Console'
+                                  : 'Multi-Tenant Pharmacy Operations'}
+                        </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-4">
+                        {isSuperAdmin ? (
+                            <>
+                                <Link
+                                    href={route('admin.plans')}
+                                    className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                                >
+                                    Plans
+                                </Link>
+                                <Link
+                                    href={route('admin.features')}
+                                    className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                                >
+                                    Features
+                                </Link>
+                                <Link
+                                    href={route('admin.subscribers')}
+                                    className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                                >
+                                    Subscribers
+                                </Link>
+                            </>
+                        ) : (
+                            <>
+                                {isSubscriberAdmin && (
                                     <Link
-                                        href={route('admin.plans')}
-                                        className="hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                                        href={route('plans.index')}
+                                        className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
                                     >
                                         Plans
                                     </Link>
+                                )}
+                                {canViewFeatures && (
                                     <Link
-                                        href={route('admin.features')}
-                                        className="hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                                        href={route('features.index')}
+                                        className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
                                     >
-                                        Features
+                                        Feature Access
                                     </Link>
-                                    <Link
-                                        href={route('admin.subscribers')}
-                                        className="hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
-                                    >
-                                        Subscribers
-                                    </Link>
-                                </>
-                            ) : (
-                                <>
-                                    {isSubscriberAdmin && (
-                                        <Link
-                                            href={route('plans.index')}
-                                            className="hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
-                                        >
-                                            Plans
-                                        </Link>
-                                    )}
-                                    {canViewFeatures && (
-                                        <Link
-                                            href={route('features.index')}
-                                            className="hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
-                                        >
-                                            Feature Access
-                                        </Link>
-                                    )}
-                                    <Link
-                                        href={route('subscription.index')}
-                                        className="hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
-                                    >
-                                        Billing
-                                    </Link>
-                                </>
-                            )}
-                            <Link
-                                href={route('settings.profile')}
-                                className="hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
-                            >
-                                Account Settings
-                            </Link>
-                        </div>
-                    </footer>
-                    )}
-                </main>
+                                )}
+                                <Link
+                                    href={route('subscription.index')}
+                                    className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                                >
+                                    Billing
+                                </Link>
+                            </>
+                        )}
+                        <Link
+                            href={route('settings.profile')}
+                            className="hover:text-slate-700 dark:hover:text-slate-200 transition-colors"
+                        >
+                            Account Settings
+                        </Link>
+                    </div>
+                </footer>
+                )}
             </div>
         </div>
     );

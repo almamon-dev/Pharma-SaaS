@@ -8,7 +8,7 @@ use App\Models\Tenant;
 use App\Models\TenantDomain;
 use App\Models\User;
 use App\Services\TenantProvisioningService;
-use Database\Seeders\PlanSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -25,7 +25,7 @@ class BranchWiseEmployeeTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
 
         $this->owner = User::create([
             'name' => 'Owner Dr. Admin',

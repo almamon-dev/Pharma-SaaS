@@ -12,6 +12,15 @@ use App\Models\StockMovement;
 use App\Models\Supplier;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Modules\Catalog\Models\Category;
+use App\Modules\Catalog\Models\Company;
+use App\Modules\Catalog\Models\Generic;
+use App\Modules\Catalog\Models\Product;
+use App\Modules\Catalog\Models\ProductBarcode;
+use App\Modules\Catalog\Models\ProductBranchSetting;
+use App\Modules\Catalog\Models\ProductUnit;
+use App\Modules\Catalog\Services\ProductSearchIndexer;
+use App\Modules\Catalog\Support\CatalogNormalizer;
 use App\Tenancy\CurrentTenant;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
@@ -501,6 +510,25 @@ class ImportharmaCoreCatalog extends Command
 
         $createdMedicinesCount = 0;
         $createdBatchesCount = 0;
+        $createdProductsCount = 0;
+
+        $catalogCompanies = Company::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->get()
+            ->keyBy(fn (Company $c) => strtolower(trim($c->name)))
+            ->all();
+
+        $catalogGenerics = Generic::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->get()
+            ->keyBy(fn (Generic $g) => strtolower(trim($g->name)))
+            ->all();
+
+        $catalogCategories = Category::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->get()
+            ->keyBy(fn (Category $c) => strtolower(trim($c->name)))
+            ->all();
 
         foreach ($catalog['products'] as $idx => $p) {
             $catName = $p['category'] ?? 'Prescription Medicine';
@@ -661,10 +689,150 @@ class ImportharmaCoreCatalog extends Command
                     $createdBatchesCount++;
                 }
             }
+
+            // Sync to Catalog V2 Product table directly from the imported record
+            $companyName = trim((string) ($medicine->manufacturer ?: 'Lazz Pharma Ltd'));
+            $companyKey = strtolower($companyName);
+            if (! isset($catalogCompanies[$companyKey])) {
+                $catalogCompanies[$companyKey] = Company::create([
+                    'tenant_id' => $tenant->id,
+                    'name' => $companyName,
+                    'is_active' => true,
+                ]);
+            }
+            $catalogCompany = $catalogCompanies[$companyKey];
+
+            $catalogGeneric = null;
+            $genericName = trim((string) ($medicine->generic_name ?? ''));
+            if ($genericName !== '') {
+                $genericKey = strtolower($genericName);
+                if (! isset($catalogGenerics[$genericKey])) {
+                    $catalogGenerics[$genericKey] = Generic::create([
+                        'tenant_id' => $tenant->id,
+                        'name' => $genericName,
+                        'is_active' => true,
+                    ]);
+                }
+                $catalogGeneric = $catalogGenerics[$genericKey];
+            }
+
+            $catalogCatKey = strtolower(trim((string) $catName));
+            if (! isset($catalogCategories[$catalogCatKey])) {
+                $catalogCategories[$catalogCatKey] = Category::create([
+                    'tenant_id' => $tenant->id,
+                    'parent_id' => null,
+                    'name' => $catName,
+                    'is_active' => true,
+                ]);
+            }
+            $catalogCategory = $catalogCategories[$catalogCatKey];
+
+            $normForm = strtolower($dosageForm);
+            $productType = in_array($normForm, ['device', 'consumer'], true) ? 'non_medicine' : 'medicine';
+            $baseUnit = match ($normForm) {
+                'tablet', 'capsule' => 'pcs',
+                'syrup', 'mouthwash', 'drops' => 'bottle',
+                default => 'pcs',
+            };
+            $normStrength = $medicine->strength ? CatalogNormalizer::normalizeStrength($medicine->strength) : null;
+            $dedupeKey = CatalogNormalizer::dedupeKey($medicine->name, $normStrength, $normForm, $catalogCompany->id);
+
+            $product = Product::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->id)
+                ->where(function ($q) use ($dedupeKey, $medicine): void {
+                    $q->where('dedupe_key', $dedupeKey)
+                        ->orWhere('sku', $medicine->sku);
+                })
+                ->first();
+
+            if (! $product) {
+                $product = Product::create([
+                    'tenant_id' => $tenant->id,
+                    'type' => $productType,
+                    'name' => $medicine->name,
+                    'generic_id' => $catalogGeneric?->id,
+                    'company_id' => $catalogCompany->id,
+                    'category_id' => $catalogCategory->id,
+                    'strength' => $medicine->strength,
+                    'dosage_form' => $normForm,
+                    'sku' => $medicine->sku,
+                    'base_unit' => $baseUnit,
+                    'mrp' => $medicine->default_selling_price,
+                    'selling_price' => $medicine->default_selling_price,
+                    'purchase_price' => $medicine->default_purchase_price,
+                    'track_batch' => $productType === 'medicine',
+                    'is_controlled' => false,
+                    'vat_rate' => 0.00,
+                    'is_active' => true,
+                    'dedupe_key' => $dedupeKey,
+                    'search_text' => '',
+                ]);
+
+                ProductUnit::create([
+                    'tenant_id' => $tenant->id,
+                    'product_id' => $product->id,
+                    'unit_name' => $baseUnit,
+                    'conversion_to_base' => 1,
+                    'is_sale_unit' => true,
+                    'is_purchase_unit' => true,
+                    'is_default_sale' => true,
+                ]);
+
+                if ($productType === 'medicine' && in_array($normForm, ['tablet', 'capsule'], true)) {
+                    ProductUnit::create([
+                        'tenant_id' => $tenant->id,
+                        'product_id' => $product->id,
+                        'unit_name' => 'strip',
+                        'conversion_to_base' => max(1, (int) ($medicine->units_per_strip ?? 10)),
+                        'is_sale_unit' => true,
+                        'is_purchase_unit' => true,
+                        'is_default_sale' => false,
+                    ]);
+                    ProductUnit::create([
+                        'tenant_id' => $tenant->id,
+                        'product_id' => $product->id,
+                        'unit_name' => 'box',
+                        'conversion_to_base' => max(1, (int) ($medicine->units_per_box ?? 100)),
+                        'is_sale_unit' => true,
+                        'is_purchase_unit' => true,
+                        'is_default_sale' => false,
+                    ]);
+                }
+
+                if (! empty($medicine->barcode)) {
+                    ProductBarcode::create([
+                        'tenant_id' => $tenant->id,
+                        'product_id' => $product->id,
+                        'barcode' => $medicine->barcode,
+                        'source' => 'manufacturer',
+                    ]);
+                }
+
+                foreach ($branches as $branch) {
+                    ProductBranchSetting::updateOrCreate(
+                        [
+                            'tenant_id' => $tenant->id,
+                            'product_id' => $product->id,
+                            'branch_id' => $branch->id,
+                        ],
+                        [
+                            'min_stock' => (int) ($medicine->reorder_level ?? 50),
+                            'reorder_qty' => 200,
+                        ]
+                    );
+                }
+
+                $product->setRelation('generic', $catalogGeneric);
+                $product->setRelation('company', $catalogCompany);
+                $product->setRelation('category', $catalogCategory);
+                $product->search_text = ProductSearchIndexer::build($product);
+                $product->save();
+
+                $createdProductsCount++;
+            }
         }
 
-        $this->line("  ✓ Added {$createdMedicinesCount} new medicines and {$createdBatchesCount} new branch batches for {$tenant->name}.");
-        \Database\Seeders\CatalogModuleSeeder::seedForTenant($tenant);
+        $this->line("  ✓ Added {$createdMedicinesCount} new medicines, {$createdProductsCount} catalog products, and {$createdBatchesCount} branch batches for {$tenant->name}.");
     }
 
     private function normalizeDosageForm(string $raw): string

@@ -1184,21 +1184,26 @@ export default function CatalogIndex({
  setSearchQuery(val);
  setCurrentPage(1);
  }}
- searchPlaceholders={
- isBn
+ searchPlaceholders={(() => {
+ const catalogCount = productStats?.all ?? paginationMeta.total ?? planLimit.used ?? 0;
+ return isBn
  ? [
  'ওষুধ বা পণ্যের নাম দিয়ে খুঁজুন...',
  'জেনেরিক নাম (যেমন Paracetamol)...',
  'কোম্পানির নাম বা SKU দিয়ে সার্চ...',
- '৩৩,৭০০+ ওষুধ থেকে তাৎক্ষণিক খুঁজুন...',
+ catalogCount > 0
+ ? `${catalogCount.toLocaleString()}টি ওষুধ থেকে তাৎক্ষণিক খুঁজুন...`
+ : 'নাম, জেনেরিক বা বারকোড দিয়ে তাৎক্ষণিক খুঁজুন...',
  ]
  : [
- 'Search 33,700+ medicines by brand name...',
+ catalogCount > 0
+ ? `Search ${catalogCount.toLocaleString()} medicines by brand name...`
+ : 'Search medicines by brand name...',
  'Search by generic molecule (e.g. Omeprazole)...',
  'Search by manufacturer or SKU...',
  'Search by dosage form or strength...',
- ]
- }
+ ];
+ })()}
  searchPlaceholder={
  isBn
  ?"নাম, জেনেরিক বা বারকোড দিয়ে সার্চ..."

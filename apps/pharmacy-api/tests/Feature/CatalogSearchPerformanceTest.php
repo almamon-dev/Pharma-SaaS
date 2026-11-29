@@ -9,9 +9,9 @@ use App\Modules\Billing\Models\Subscription;
 use App\Modules\Catalog\Services\ProductSearchService;
 use App\Services\TenantProvisioningService;
 use App\Tenancy\CurrentTenant;
-use Database\Seeders\Phase2PlansAndFeaturesSeeder;
-use Database\Seeders\PlanSeeder;
-use Database\Seeders\RbacPermissionCatalogSeeder;
+use Database\Seeders\SubscriptionFeatureSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
+use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -24,9 +24,9 @@ class CatalogSearchPerformanceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
-        $this->seed(RbacPermissionCatalogSeeder::class);
-        $this->seed(Phase2PlansAndFeaturesSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
+        $this->seed(PermissionCatalogSeeder::class);
+        $this->seed(SubscriptionFeatureSeeder::class);
     }
 
     public function test_50k_products_search_p95_sub_200ms_and_explain_uses_gin_trigram_index(): void

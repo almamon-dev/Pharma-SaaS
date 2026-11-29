@@ -80,9 +80,9 @@ class ProvisionTenantAccess
         }
 
         // Sync full permission catalog (adds any new permissions from catalog)
-        \Database\Seeders\RbacPermissionCatalogSeeder::syncCatalog();
+        \Database\Seeders\PermissionCatalogSeeder::syncCatalog();
 
-        \Database\Seeders\RbacPermissionCatalogSeeder::seedRolesForTenant($tenant);
+        \Database\Seeders\PermissionCatalogSeeder::seedRolesForTenant($tenant);
 
         $this->currentTenant->run($tenant, function () use ($tenant): void {
             if (MedicineCategory::query()->count() === 0) {

@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Models\Sale;
 use App\Models\User;
 use App\Services\TenantProvisioningService;
-use Database\Seeders\PlanSeeder;
-use Database\Seeders\RbacPermissionCatalogSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
+use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,8 +17,8 @@ class CashierAcceptTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
-        $this->seed(RbacPermissionCatalogSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
+        $this->seed(PermissionCatalogSeeder::class);
     }
 
     public function test_cashier_and_admin_can_accept_sales_order(): void

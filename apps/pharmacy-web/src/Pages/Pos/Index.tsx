@@ -212,6 +212,7 @@ export default function PosIndex({
  const { tenant, flash } = usePage<SharedPageProps>().props;
  const currency = tenant?.currentTenant?.currency_code ?? 'BDT';
  const currencySymbol = getCurrencySymbol(currency);
+ const isSimpleMode = tenant?.currentTenant?.operation_mode === 'simple';
 
  const [openShiftOpen, setOpenShiftOpen] = useState(false);
  const [takeBreakOpen, setTakeBreakOpen] = useState(false);
@@ -661,8 +662,8 @@ export default function PosIndex({
  router.post(
  route('pos.checkout'),
  {
- counter_id: activeCounter?.id,
- counter_session_id: activeCounter?.current_session?.id,
+ counter_id: isSimpleMode ? undefined : activeCounter?.id,
+ counter_session_id: isSimpleMode ? undefined : activeCounter?.current_session?.id,
  customer_id: customerId ? Number(customerId) : null,
  customer_name: selectedCustomer?.name ?? customerName,
  doctor_name: doctorName.trim() || null,
@@ -713,9 +714,15 @@ export default function PosIndex({
  return (
  <AppLayout
  title="Point of Sale"
- subtitle={`${branchName ?? 'Active Branch'} · Compact list terminal & FEFO checkout`}
+ subtitle={
+ isSimpleMode
+ ? 'Single Pharmacy Mode · Fast FEFO Checkout'
+ : `${branchName ?? 'Active Branch'} · Compact list terminal & FEFO checkout`
+ }
  focusModeKey="pos"
  >
+ {!isSimpleMode && (
+ <>
  {/* Break Lock Screen Overlay */}
  {activeCounter && activeCounter.status === 'on_break' && (
  <PosBreakLockOverlay counter={activeCounter} />
@@ -735,6 +742,8 @@ export default function PosIndex({
  onTakeBreak={() => setTakeBreakOpen(true)}
  onCloseShift={() => setCloseShiftOpen(true)}
  />
+ )}
+ </>
  )}
 
  <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start lg:fs:items-stretch lg:fs:grid-rows-1 lg:fs:flex-1 lg:fs:min-h-0">
@@ -1865,6 +1874,8 @@ export default function PosIndex({
  onClearAll={handleClearAllHeldBills}
  />
 
+ {!isSimpleMode && (
+ <>
  <OpenShiftModal
  open={openShiftOpen}
  counters={counters}
@@ -1885,6 +1896,8 @@ export default function PosIndex({
  currency={currency}
  onClose={() => setCloseShiftOpen(false)}
  />
+ </>
+ )}
  </>
  )}
  <DocumentScanModal

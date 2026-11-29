@@ -28,9 +28,9 @@ use App\Modules\Catalog\Services\ProductService;
 use App\Modules\Catalog\Services\UnitConverter;
 use App\Services\TenantProvisioningService;
 use App\Tenancy\CurrentTenant;
-use Database\Seeders\Phase2PlansAndFeaturesSeeder;
-use Database\Seeders\PlanSeeder;
-use Database\Seeders\RbacPermissionCatalogSeeder;
+use Database\Seeders\SubscriptionFeatureSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
+use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -46,9 +46,9 @@ class Phase3CatalogSearchImportTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
-        $this->seed(RbacPermissionCatalogSeeder::class);
-        $this->seed(Phase2PlansAndFeaturesSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
+        $this->seed(PermissionCatalogSeeder::class);
+        $this->seed(SubscriptionFeatureSeeder::class);
     }
 
     private function createTenantWithPlan(string $planCode, string $status = Subscription::STATUS_ACTIVE): array
@@ -499,5 +499,42 @@ class Phase3CatalogSearchImportTest extends TestCase
         // Export permitted
         $this->post('/api/catalog/exports')
             ->assertOk();
+    }
+
+    public function test_lazzpharma_import_command_populates_medicines_and_catalog_products(): void
+    {
+        [$tenant, $owner] = $this->createTenantWithPlan('standard');
+        $tenant->update(['status' => 'active']);
+
+        \Illuminate\Support\Facades\Http::fake([
+            'https://www.lazzpharma.com/app-globals.js' => \Illuminate\Support\Facades\Http::response(
+                'var appData = [[[1,"Prescription Medicine"]], [], [], [], [[1,"Prescription Medicine",[[101,"Command Test Med 100mg","100 mg",12.5,"","","","Test Generic","","","Tablet","Test Pharma"]]]]];',
+                200
+            ),
+        ]);
+
+        $this->artisan('lazzpharma:import', ['--tenant' => $tenant->id])
+            ->assertExitCode(0);
+
+        $this->assertDatabaseHas('medicines', [
+            'tenant_id' => $tenant->id,
+            'name' => 'Command Test Med 100mg',
+        ]);
+
+        $this->assertDatabaseHas('products', [
+            'tenant_id' => $tenant->id,
+            'name' => 'Command Test Med 100mg',
+        ]);
+
+        $product = Product::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->where('name', 'Command Test Med 100mg')
+            ->firstOrFail();
+
+        $this->assertSame(12.50, (float) $product->mrp);
+        $this->assertStringContainsString('command test med 100mg', $product->search_text);
+        $this->assertNotEmpty(
+            ProductUnit::withoutGlobalScopes()->where('product_id', $product->id)->get()
+        );
     }
 }

@@ -30,7 +30,7 @@ Implemented by `AutoPostingEngine` with idempotency on `(tenant_id, source_modul
 - `postPayroll()`
 - `reverseBySource()`
 
-## Dynamic Permissions (`RbacPermissionCatalogSeeder`)
+## Dynamic Permissions (`PermissionCatalogSeeder`)
 - `accounting.view`
 - `accounting.expense.create`
 - `accounting.voucher.create`

@@ -10,7 +10,7 @@ use App\Modules\Core\Models\RolePermission;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
-class RbacPermissionCatalogSeeder extends Seeder
+class PermissionCatalogSeeder extends Seeder
 {
     /**
      * Catalog of all system permissions per Section 4.3.

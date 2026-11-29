@@ -14,7 +14,7 @@ use App\Modules\Core\Models\RolePermission;
 use App\Modules\Core\Models\UserPermissionOverride;
 use App\Modules\Core\Services\AccessService;
 use App\Support\TenantContext;
-use Database\Seeders\RbacPermissionCatalogSeeder;
+use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -36,7 +36,7 @@ class TeamController extends Controller
 
         // Ensure roles exist for tenant
         if (Role::where('tenant_id', $currentTenant->id)->count() === 0) {
-            RbacPermissionCatalogSeeder::seedRolesForTenant($currentTenant);
+            PermissionCatalogSeeder::seedRolesForTenant($currentTenant);
         }
 
         $branches = Branch::where('tenant_id', $currentTenant->id)
@@ -45,6 +45,7 @@ class TeamController extends Controller
             ->get(['id', 'tenant_id', 'name', 'code']);
 
         $roles = Role::where('tenant_id', $currentTenant->id)
+            ->where('slug', '!=', 'crm_specialist')
             ->with(['rolePermissions', 'roleLimits'])
             ->orderBy('sort')
             ->get()
@@ -67,7 +68,12 @@ class TeamController extends Controller
                 ];
             });
 
-        $permissionsCatalog = Permission::orderBy('module')
+        $permissionsCatalog = Permission::query()
+            ->whereNotNull('key')
+            ->where('key', '!=', '')
+            ->whereNotNull('module')
+            ->where('module', '!=', '')
+            ->orderBy('module')
             ->orderBy('key')
             ->get(['key', 'name', 'module', 'action', 'description', 'is_sensitive', 'requires_feature', 'supports_scope'])
             ->groupBy('module');
@@ -199,6 +205,9 @@ class TeamController extends Controller
             'activityLog' => $activityLog,
             'currentTenantId' => $currentTenant->id,
             'isOwner' => $isOwner,
+            'isSimpleMode' => AccessService::isSimpleMode($currentTenant),
+            'simpleDisabledPermissions' => AccessService::SIMPLE_MODE_DISABLED_PERMISSIONS,
+            'simpleDisabledRoleSlugs' => AccessService::SIMPLE_MODE_PAUSED_ROLE_SLUGS,
             'canManageRoles' => $isOwner || $user->hasPermission('role.manage'),
             'currentTab' => in_array($request->query('tab'), ['matrix', 'activity']) ? $request->query('tab') : 'users',
         ]);
@@ -253,8 +262,18 @@ class TeamController extends Controller
         }
 
         if (! $targetRole) {
-            $targetRole = Role::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('name', 'Pharmacist')->first()
+            $defaultSlug = AccessService::isSimpleMode($tenant) ? 'co_admin' : 'pharmacist';
+            $targetRole = Role::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('slug', $defaultSlug)->first()
+                ?? Role::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('is_active', true)->where('is_locked', false)->first()
                 ?? Role::withoutGlobalScopes()->where('tenant_id', $tenant->id)->first();
+        }
+
+        if (
+            AccessService::isSimpleMode($tenant)
+            && $targetRole
+            && (! ($targetRole->is_active ?? true) || in_array($targetRole->slug, AccessService::SIMPLE_MODE_PAUSED_ROLE_SLUGS, true))
+        ) {
+            return back()->with('error', "Role \"{$targetRole->name}\" is disabled in Small Pharmacy (Simple) mode. Switch to Standard mode in Business Settings or choose an active role.");
         }
 
         // Privilege escalation check: cannot assign Owner unless caller is Owner
@@ -427,6 +446,12 @@ class TeamController extends Controller
             return back()->with('error', 'Only the Owner can assign the Owner role.');
         }
 
+        if ($newRole && $newRole->id !== $targetUser->role_id && AccessService::isSimpleMode($tenant)) {
+            if (in_array($newRole->slug, AccessService::SIMPLE_MODE_PAUSED_ROLE_SLUGS, true) || ! $newRole->is_active) {
+                return back()->with('error', "The {$newRole->name} role is disabled in Small Pharmacy mode.");
+            }
+        }
+
         $assignedRoles = ! empty($validated['roles'])
             ? array_values(array_unique($validated['roles']))
             : [($newRole?->slug ?: ($validated['role'] ?? 'pharmacist'))];
@@ -513,23 +538,34 @@ class TeamController extends Controller
             return back()->with('error', "Role \"{$name}\" already exists in this pharmacy.");
         }
 
+        $effectivePermissions = $validated['permissions'];
+        if (AccessService::isSimpleMode($tenant)) {
+            $effectivePermissions = array_values(array_diff(
+                $effectivePermissions,
+                AccessService::SIMPLE_MODE_DISABLED_PERMISSIONS
+            ));
+            if (empty($effectivePermissions)) {
+                return back()->with('error', 'Selected permissions are disabled in Small Pharmacy (Simple) mode. Choose at least one active Small Pharmacy permission.');
+            }
+        }
+
         // Rule: A user can assign/create only roles whose permissions are a subset of their own
         if (! $isOwner) {
-            foreach ($validated['permissions'] as $pKey) {
+            foreach ($effectivePermissions as $pKey) {
                 if (! $user->hasPermission($pKey)) {
                     return back()->with('error', "Privilege escalation blocked: You cannot grant permission {$pKey} which you do not possess.");
                 }
             }
         }
 
-        DB::transaction(function () use ($tenant, $user, $name, $validated) {
+        DB::transaction(function () use ($tenant, $user, $name, $validated, $effectivePermissions) {
             $role = Role::create([
                 'tenant_id' => $tenant->id,
                 'user_id' => $user->id,
                 'name' => $name,
                 'slug' => Str::slug($name, '_'),
                 'description' => $validated['description'] ?? null,
-                'permissions' => $validated['permissions'],
+                'permissions' => $effectivePermissions,
                 'is_system' => false,
                 'is_locked' => false,
                 'sort' => 10,
@@ -537,7 +573,7 @@ class TeamController extends Controller
 
             $rpRows = [];
             $scopes = $validated['scopes'] ?? [];
-            foreach ($validated['permissions'] as $pKey) {
+            foreach ($effectivePermissions as $pKey) {
                 $rpRows[] = [
                     'role_id' => $role->id,
                     'permission_key' => $pKey,
@@ -583,20 +619,31 @@ class TeamController extends Controller
             'scopes' => ['nullable', 'array'],
         ]);
 
+        $effectivePermissions = $validated['permissions'];
+        if (AccessService::isSimpleMode($tenant)) {
+            $effectivePermissions = array_values(array_diff(
+                $effectivePermissions,
+                AccessService::SIMPLE_MODE_DISABLED_PERMISSIONS
+            ));
+            if (empty($effectivePermissions)) {
+                return back()->with('error', 'Selected permissions are disabled in Small Pharmacy (Simple) mode.');
+            }
+        }
+
         if (! $isOwner) {
-            foreach ($validated['permissions'] as $pKey) {
+            foreach ($effectivePermissions as $pKey) {
                 if (! $user->hasPermission($pKey)) {
                     return back()->with('error', "Privilege escalation: You cannot grant permission {$pKey} which you do not possess.");
                 }
             }
         }
 
-        DB::transaction(function () use ($role, $validated, $tenant) {
+        DB::transaction(function () use ($role, $validated, $tenant, $effectivePermissions) {
             RolePermission::where('role_id', $role->id)->delete();
 
             $rpRows = [];
             $scopes = $validated['scopes'] ?? [];
-            foreach ($validated['permissions'] as $pKey) {
+            foreach ($effectivePermissions as $pKey) {
                 $rpRows[] = [
                     'role_id' => $role->id,
                     'permission_key' => $pKey,
@@ -719,7 +766,16 @@ class TeamController extends Controller
             return back()->with('error', "Locked role \"{$role->name}\" cannot be paused.");
         }
 
-        $role->is_active = ! ($role->is_active ?? true);
+        $willActivate = ! ($role->is_active ?? true);
+        if (
+            $willActivate
+            && AccessService::isSimpleMode($tenant)
+            && in_array($role->slug, AccessService::SIMPLE_MODE_PAUSED_ROLE_SLUGS, true)
+        ) {
+            return back()->with('error', "Role \"{$role->name}\" is disabled in Small Pharmacy (Simple) mode. Switch to Standard mode in Business Settings to activate it.");
+        }
+
+        $role->is_active = $willActivate;
         $role->save();
 
         // Invalidate cached permissions for any users assigned this role

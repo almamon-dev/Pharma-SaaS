@@ -17,7 +17,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Services\TenantProvisioningService;
 use App\Tenancy\CurrentTenant;
-use Database\Seeders\PlanSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -29,7 +29,7 @@ class InventoryBatchControlTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
     }
 
     public function test_owner_edits_medicine_dual_pricing_creates_categories_and_isolates_across_tenants(): void

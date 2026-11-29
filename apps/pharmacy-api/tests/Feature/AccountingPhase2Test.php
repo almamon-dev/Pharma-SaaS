@@ -22,8 +22,8 @@ use App\Services\TenantProvisioningService;
 use App\Support\TenantContext;
 use App\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
-use Database\Seeders\PlanSeeder;
-use Database\Seeders\RbacPermissionCatalogSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
+use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -40,8 +40,8 @@ class AccountingPhase2Test extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
-        $this->seed(RbacPermissionCatalogSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
+        $this->seed(PermissionCatalogSeeder::class);
 
         $provisioning = app(TenantProvisioningService::class);
         $this->owner = User::factory()->create(['account_type' => 'admin']);

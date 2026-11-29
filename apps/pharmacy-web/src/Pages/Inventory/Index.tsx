@@ -982,12 +982,19 @@ export default function InventoryIndex({
  hidePagination={Boolean(pagination)}
  searchValue={searchQuery}
  onSearchChange={setSearchQuery}
- searchPlaceholders={[
- 'Search 33,000+ medicines by brand name...',
+ searchPlaceholders={(() => {
+ const totalMedicineCount =
+ metrics?.totalSkus ?? tabCounts?.all ?? pagination?.total ?? medicines.length;
+ const isSimpleMode = tenant?.currentTenant?.operation_mode === 'simple';
+ return [
+ totalMedicineCount > 0
+ ? `Search ${totalMedicineCount.toLocaleString()} medicines by brand name...`
+ : 'Search medicines by brand name...',
  'Search by generic name or manufacturer...',
- 'Scan barcode or search SKU (e.g. BD-000001)...',
- 'Search across branches...',
- ]}
+ 'Scan barcode or search SKU (e.g. MED-1001)...',
+ ...(!isSimpleMode ? ['Search across branches...'] : []),
+ ];
+ })()}
  searchPlaceholder="Search by brand name, generic, SKU, or barcode..."
  selectable={false}
  hideCheckbox={true}

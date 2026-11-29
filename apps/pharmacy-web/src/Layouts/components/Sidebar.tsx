@@ -275,17 +275,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 active: isTeamUsersView,
                 icon: Users,
             },
-            ...(!isSimpleMode
-                ? [
-                      {
-                          category: 'Users & Roles',
-                          name: 'Role & Permissions',
-                          href: `${toPath('team.index')}?tab=matrix`,
-                          active: route().current('team.index') && isTeamMatrixTab,
-                          icon: ShieldCheck,
-                      },
-                  ]
-                : []),
+            {
+                category: 'Users & Roles',
+                name: 'Role & Permissions',
+                href: `${toPath('team.index')}?tab=matrix`,
+                active: route().current('team.index') && isTeamMatrixTab,
+                icon: ShieldCheck,
+            },
             {
                 category: 'Catalog & Finance',
                 name: 'Product Catalog',
@@ -328,17 +324,13 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 active: route().current('accounting.dashboard'),
                 icon: Wallet,
             },
-            ...(!isSimpleMode
-                ? [
-                      {
-                          category: 'Governance & Billing',
-                          name: 'Audit Log',
-                          href: `${toPath('team.index')}?tab=activity`,
-                          active: route().current('team.index') && isTeamActivityTab,
-                          icon: Activity,
-                      },
-                  ]
-                : []),
+            {
+                category: 'Governance & Billing',
+                name: 'Audit Log',
+                href: `${toPath('team.index')}?tab=activity`,
+                active: route().current('team.index') && isTeamActivityTab,
+                icon: Activity,
+            },
             {
                 category: 'Governance & Billing',
                 name: 'Business Settings',
@@ -395,21 +387,25 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 active: route().current('dashboard'),
                 icon: LayoutDashboard,
             },
-            {
-                category: 'Operations Overview',
-                name: 'Branches',
-                href: toPath('branches.index'),
-                active: route().current('branches.*'),
-                icon: GitBranch,
-            },
-            {
-                category: 'Operations Overview',
-                name: 'Approvals',
-                href: toPath('approvals.index'),
-                active: route().current('approvals.*'),
-                icon: CheckSquare,
-                badge: pendingApprovalsCount,
-            },
+            ...(!isSimpleMode
+                ? [
+                      {
+                          category: 'Operations Overview',
+                          name: 'Branches',
+                          href: toPath('branches.index'),
+                          active: route().current('branches.*'),
+                          icon: GitBranch,
+                      },
+                      {
+                          category: 'Operations Overview',
+                          name: 'Approvals',
+                          href: toPath('approvals.index'),
+                          active: route().current('approvals.*'),
+                          icon: CheckSquare,
+                          badge: pendingApprovalsCount,
+                      },
+                  ]
+                : []),
             ...(staffSubItems.length > 0
                 ? [
                       {
@@ -826,7 +822,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                     : '-translate-x-full lg:w-[72px] lg:translate-x-0'
             }`}
         >
-            <div className="h-16 flex items-center justify-between lg:justify-start px-4 sm:px-5 border-b border-slate-200/80 dark:border-slate-800/80 shrink-0 whitespace-nowrap">
+            <div className="h-14 flex items-center justify-between lg:justify-start px-4 sm:px-5 border-b border-[#D5DBD3] dark:border-slate-800/80 shrink-0 whitespace-nowrap">
                 <Link
                     href={homeHref}
                     onClick={() => {
@@ -962,7 +958,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 )}
             </div>
 
-            <div className="p-2 border-t border-slate-200 dark:border-slate-800 shrink-0">
+            <div className="h-14 px-2 flex items-center border-t border-[#D5DBD3] dark:border-slate-800/80 shrink-0">
                 <button
                     type="button"
                     onClick={handleLogout}

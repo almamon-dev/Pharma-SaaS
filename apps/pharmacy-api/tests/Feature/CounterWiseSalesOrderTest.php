@@ -14,8 +14,8 @@ use App\Models\Sale;
 use App\Models\User;
 use App\Services\TenantProvisioningService;
 use App\Tenancy\CurrentTenant;
-use Database\Seeders\PlanSeeder;
-use Database\Seeders\RbacPermissionCatalogSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
+use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -26,8 +26,8 @@ class CounterWiseSalesOrderTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
-        $this->seed(RbacPermissionCatalogSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
+        $this->seed(PermissionCatalogSeeder::class);
     }
 
     public function test_dynamic_counter_assignment_lowest_queue_and_round_robin(): void

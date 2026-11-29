@@ -10,7 +10,7 @@ use App\Models\SaasPlan;
 use App\Services\Commercial\SubscriptionService;
 use Illuminate\Database\Seeder;
 
-class PlanSeeder extends Seeder
+class SubscriptionPlanSeeder extends Seeder
 {
     public function run(): void
     {

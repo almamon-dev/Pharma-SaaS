@@ -22,8 +22,8 @@ use App\Modules\Accounting\Services\MoneyPaisa;
 use App\Modules\Accounting\Services\VoucherService;
 use App\Services\TenantProvisioningService;
 use App\Tenancy\CurrentTenant;
-use Database\Seeders\PlanSeeder;
-use Database\Seeders\RbacPermissionCatalogSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
+use Database\Seeders\PermissionCatalogSeeder;
 use DomainException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -45,8 +45,8 @@ class AccountingPhase3Test extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
-        $this->seed(RbacPermissionCatalogSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
+        $this->seed(PermissionCatalogSeeder::class);
 
         $provisioning = app(TenantProvisioningService::class);
         $this->owner = User::factory()->create(['account_type' => 'admin']);

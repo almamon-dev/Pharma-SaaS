@@ -9,7 +9,7 @@ use App\Models\Sale;
 use App\Models\Tenant;
 use App\Models\TenantDomain;
 use App\Models\User;
-use Database\Seeders\PlanSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -38,7 +38,7 @@ class RoleBasedDashboardTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
 
         $plan = SaasPlan::where('key', 'growth')->first();
 

@@ -22,9 +22,9 @@ use App\Modules\Billing\Services\FeatureManager;
 use App\Modules\Billing\Support\PlanChangeImpact;
 use App\Services\TenantProvisioningService;
 use App\Tenancy\CurrentTenant;
-use Database\Seeders\Phase2PlansAndFeaturesSeeder;
-use Database\Seeders\PlanSeeder;
-use Database\Seeders\RbacPermissionCatalogSeeder;
+use Database\Seeders\SubscriptionFeatureSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
+use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -38,9 +38,9 @@ class Phase2PlansFeaturesLimitsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
-        $this->seed(RbacPermissionCatalogSeeder::class);
-        $this->seed(Phase2PlansAndFeaturesSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
+        $this->seed(PermissionCatalogSeeder::class);
+        $this->seed(SubscriptionFeatureSeeder::class);
     }
 
     private function createTenantWithPlan(string $planCode, string $status = Subscription::STATUS_ACTIVE): array

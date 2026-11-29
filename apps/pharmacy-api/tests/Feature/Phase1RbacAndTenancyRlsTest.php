@@ -13,8 +13,8 @@ use App\Modules\Core\Models\UserPermissionOverride;
 use App\Modules\Core\Services\AccessService;
 use App\Services\TenantProvisioningService;
 use App\Tenancy\CurrentTenant;
-use Database\Seeders\PlanSeeder;
-use Database\Seeders\RbacPermissionCatalogSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
+use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -26,8 +26,8 @@ class Phase1RbacAndTenancyRlsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
-        $this->seed(RbacPermissionCatalogSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
+        $this->seed(PermissionCatalogSeeder::class);
     }
 
     public function test_postgresql_row_level_security_isolates_tenants(): void
@@ -463,5 +463,153 @@ class Phase1RbacAndTenancyRlsTest extends TestCase
                 $this->assertNull($batch['stock_cost_value']);
             }
         });
+    }
+
+    public function test_small_pharmacy_mode_disables_enterprise_roles_and_permissions_and_crm_role_is_removed(): void
+    {
+        $provisioning = app(TenantProvisioningService::class);
+        $owner = User::factory()->create(['account_type' => 'admin']);
+        $tenant = $provisioning->createTenantForUser($owner, [
+            'name' => 'Small Care Pharmacy',
+            'plan_key' => 'enterprise',
+        ]);
+
+        // CRM & Loyalty Specialist role must never be seeded
+        $this->assertSame(
+            0,
+            Role::withoutGlobalScopes()
+                ->where('tenant_id', $tenant->id)
+                ->where(function ($q) {
+                    $q->where('slug', 'crm_specialist')
+                        ->orWhere('name', 'CRM & Loyalty Specialist');
+                })
+                ->count()
+        );
+
+        $branch = $tenant->branches()->first();
+        $settings = is_array($tenant->settings) ? $tenant->settings : [];
+        $settings['operation_mode'] = 'simple';
+        $tenant->settings = $settings;
+        $tenant->save();
+
+        AccessService::syncRolesForOperationMode($tenant, 'simple');
+
+        $coAdminRole = Role::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('slug', 'co_admin')->firstOrFail();
+        $managerRole = Role::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('slug', 'manager')->firstOrFail();
+        $cashierRole = Role::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('slug', 'cashier')->firstOrFail();
+
+        $this->assertTrue((bool) $coAdminRole->is_active);
+        $this->assertFalse((bool) $managerRole->is_active);
+        $this->assertFalse((bool) $cashierRole->is_active);
+
+        $coAdmin = User::factory()->create([
+            'role_id' => $coAdminRole->id,
+            'current_tenant_id' => $tenant->id,
+            'access_all_branches' => true,
+        ]);
+        $tenant->users()->attach($coAdmin->id, [
+            'branch_id' => $branch->id,
+            'is_owner' => false,
+            'role' => 'co_admin',
+            'is_active' => true,
+            'joined_at' => now(),
+        ]);
+
+        // Attach disabled + enabled permissions to co_admin role to verify backend guard
+        DB::table('role_permissions')->updateOrInsert(
+            ['role_id' => $coAdminRole->id, 'permission_key' => 'stock.transfer_send'],
+            ['scope' => 'all', 'created_at' => now(), 'updated_at' => now()]
+        );
+        DB::table('role_permissions')->updateOrInsert(
+            ['role_id' => $coAdminRole->id, 'permission_key' => 'pos.sell'],
+            ['scope' => 'all', 'created_at' => now(), 'updated_at' => now()]
+        );
+
+        $access = app(AccessService::class);
+
+        // Non-owner loses SIMPLE_MODE_DISABLED_PERMISSIONS in simple mode, keeps normal permissions
+        $this->assertFalse($access->hasPermission($coAdmin, 'stock.transfer_send', $tenant));
+        $this->assertFalse($access->hasPermission($coAdmin, 'shift.open_close', $tenant));
+        $this->assertFalse($access->hasPermission($coAdmin, 'accounting.voucher.create', $tenant));
+        $this->assertTrue($access->hasPermission($coAdmin, 'pos.sell', $tenant));
+        // Owner retains full access
+        $this->assertTrue($access->hasPermission($owner, 'stock.transfer_send', $tenant));
+
+        // Cannot reactivate paused enterprise roles or assign them in simple mode
+        $this->actingAs($owner)
+            ->patch("/team/roles/{$managerRole->id}/toggle")
+            ->assertSessionHas('error');
+
+        $managerRole->refresh();
+        $this->assertFalse((bool) $managerRole->is_active);
+
+        $this->actingAs($owner)
+            ->post('/team', [
+                'name' => 'Blocked Manager',
+                'email' => 'blocked.manager@smallcare.test',
+                'password' => 'Secret123!',
+                'role_id' => $managerRole->id,
+                'branch_id' => $branch->id,
+            ])
+            ->assertSessionHas('error');
+
+        $coAdminMembership = DB::table('tenant_user')
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $coAdmin->id)
+            ->firstOrFail();
+
+        $this->actingAs($owner)
+            ->put("/team/memberships/{$coAdminMembership->id}", [
+                'role_id' => $managerRole->id,
+                'branch_id' => $branch->id,
+                'is_active' => true,
+            ])
+            ->assertSessionHas('error');
+
+        // Updating role permissions strips simple-mode disabled keys
+        $this->actingAs($owner)
+            ->put("/team/roles/{$coAdminRole->id}/permissions", [
+                'permissions' => ['pos.sell', 'stock.transfer_send', 'shift.open_close', 'coa.manage'],
+                'scopes' => [
+                    'pos.sell' => 'all',
+                    'stock.transfer_send' => 'all',
+                    'shift.open_close' => 'all',
+                    'coa.manage' => 'all',
+                ],
+            ])
+            ->assertSessionHas('success');
+
+        $savedKeys = DB::table('role_permissions')
+            ->where('role_id', $coAdminRole->id)
+            ->pluck('permission_key')
+            ->all();
+        $this->assertContains('pos.sell', $savedKeys);
+        $this->assertNotContains('stock.transfer_send', $savedKeys);
+        $this->assertNotContains('shift.open_close', $savedKeys);
+        $this->assertNotContains('coa.manage', $savedKeys);
+
+        // Team page renders with isSimpleMode props and without crm_specialist
+        $this->actingAs($owner)
+            ->get('/team')
+            ->assertOk()
+            ->assertInertia(function ($page) {
+                $props = $page->toArray()['props'];
+                $this->assertTrue($props['isSimpleMode']);
+                $this->assertContains('stock.transfer_send', $props['simpleDisabledPermissions']);
+                $this->assertContains('manager', $props['simpleDisabledRoleSlugs']);
+                $slugs = collect($props['roles'])->pluck('slug')->all();
+                $this->assertNotContains('crm_specialist', $slugs);
+            });
+
+        // Switching back to standard mode reactivates enterprise roles
+        $settings['operation_mode'] = 'standard';
+        $tenant->settings = $settings;
+        $tenant->save();
+        AccessService::syncRolesForOperationMode($tenant, 'standard');
+
+        $managerRole->refresh();
+        $cashierRole->refresh();
+        $this->assertTrue((bool) $managerRole->is_active);
+        $this->assertTrue((bool) $cashierRole->is_active);
     }
 }

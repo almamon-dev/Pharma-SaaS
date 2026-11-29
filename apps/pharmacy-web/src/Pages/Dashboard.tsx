@@ -164,6 +164,7 @@ export default function Dashboard({
 }: DashboardProps) {
     const { tenant } = usePage<SharedPageProps>().props;
     const currency = tenant?.currentTenant?.currency_code ?? 'BDT';
+    const isSimpleMode = tenant?.currentTenant?.operation_mode === 'simple';
 
     const isOwner = Boolean(roleContext?.isOwner);
     const isCoAdmin = Boolean(roleContext?.isCoAdmin);
@@ -437,18 +438,22 @@ export default function Dashboard({
     );
 
     const pageTitle = isOwner
-        ? 'Company Overview'
+        ? isSimpleMode
+            ? 'Pharmacy Overview'
+            : 'Company Overview'
         : isCoAdmin
           ? 'Operations Overview'
           : isManager
             ? 'Branch Overview'
             : 'Sales Home';
 
-    const pageSubtitle = isOwner
-        ? `${tenant?.currentTenant?.name ?? 'Company'} · All ${stats.totalBranchesInCompany} Active Branches`
-        : isCoAdmin
-          ? `${tenant?.currentTenant?.name ?? 'Workspace'} · ${stats.branchCount} Assigned Branch(es)`
-          : `${tenant?.currentTenant?.name ?? 'Workspace'} · ${tenant?.currentBranch?.name ?? 'Assigned Branch'}`;
+    const pageSubtitle = isSimpleMode
+        ? `${tenant?.currentTenant?.name ?? 'Pharmacy'} · Single Pharmacy Mode`
+        : isOwner
+          ? `${tenant?.currentTenant?.name ?? 'Company'} · All ${stats.totalBranchesInCompany} Active Branches`
+          : isCoAdmin
+            ? `${tenant?.currentTenant?.name ?? 'Workspace'} · ${stats.branchCount} Assigned Branch(es)`
+            : `${tenant?.currentTenant?.name ?? 'Workspace'} · ${tenant?.currentBranch?.name ?? 'Assigned Branch'}`;
 
     const renderHeaderActions = () => {
         if (isSalesman) {
@@ -504,6 +509,28 @@ export default function Dashboard({
             );
         }
 
+        if (isSimpleMode) {
+            return (
+                <>
+                    <Link href={route('inventory.index')}>
+                        <button
+                            type="button"
+                            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] hover:border-[#0E5F3F] text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+                        >
+                            <Package className="h-3.5 w-3.5 text-[#0E5F3F]" />
+                            Stock & Inventory
+                        </button>
+                    </Link>
+                    <Link href={route('pos.index')}>
+                        <Button variant="primary" size="sm">
+                            <ShoppingCart className="h-3.5 w-3.5" />
+                            POS Terminal
+                        </Button>
+                    </Link>
+                </>
+            );
+        }
+
         return (
             <>
                 <Link href={route('approvals.index')}>
@@ -533,7 +560,49 @@ export default function Dashboard({
         >
             <div className="space-y-4">
                 {/* 1. SUPER ADMIN (BUSINESS OWNER) KPI ROW */}
-                {isOwner && (
+                {isOwner && isSimpleMode && (
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <MetricCard
+                            title="Total Sales"
+                            value={formatCurrency(stats.allTimeSalesTotal, currency)}
+                            description={`Today: ${formatCurrency(stats.todaySalesTotal, currency)} (${stats.todaySalesCount} bills)`}
+                            icon={DollarSign}
+                            colorClass="bg-[#EAF5F0] dark:bg-[#0E5F3F]/15 text-[#0E5F3F]"
+                            onClick={() => router.visit(route('accounting.dashboard'))}
+                        />
+                        <MetricCard
+                            title="Gross Profit Summary"
+                            value={formatCurrency(
+                                grossProfitSummary?.totalGrossProfit ?? 0,
+                                currency
+                            )}
+                            description={`Margin: ${grossProfitSummary?.marginPercent ?? 0}% · Today: ${formatCurrency(grossProfitSummary?.todayGrossProfit ?? 0, currency)}`}
+                            icon={TrendingUp}
+                            colorClass="bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600"
+                            onClick={() => router.visit(route('accounting.simple-pnl'))}
+                        />
+                        <MetricCard
+                            title="Active Medicines & Stock"
+                            value={stats.totalMedicines}
+                            description={`${stats.totalStockUnits.toLocaleString()} unit(s) available`}
+                            icon={Package}
+                            colorClass="bg-blue-50 dark:bg-blue-500/10 text-blue-600"
+                            onClick={() => router.visit(route('inventory.index'))}
+                        />
+                        <MetricCard
+                            title="Low Stock & Expiry"
+                            value={stats.lowStockCount}
+                            description={`${stats.expiringSoonCount} near-expiry batch(es)`}
+                            icon={AlertTriangle}
+                            colorClass="bg-rose-50 dark:bg-rose-500/10 text-rose-600"
+                            valueClassName={
+                                stats.lowStockCount > 0 || stats.expiringSoonCount > 0 ? 'text-rose-600' : ''
+                            }
+                            onClick={() => router.visit(route('inventory.batches'))}
+                        />
+                    </div>
+                )}
+                {isOwner && !isSimpleMode && (
                     <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
                         <MetricCard
                             title="Total Company Sales"
@@ -588,7 +657,38 @@ export default function Dashboard({
                 )}
 
                 {/* 2. CO-ADMIN (DELEGATED OPERATIONS HEAD) KPI ROW — NO PROFIT OR BILLING */}
-                {isCoAdmin && (
+                {isCoAdmin && isSimpleMode && (
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <MetricCard
+                            title="Today's Sales"
+                            value={formatCurrency(stats.todaySalesTotal, currency)}
+                            description={`${stats.todaySalesCount} bills today · Total ${formatCurrency(stats.allTimeSalesTotal, currency)}`}
+                            icon={DollarSign}
+                            colorClass="bg-[#EAF5F0] dark:bg-[#0E5F3F]/15 text-[#0E5F3F]"
+                            onClick={() => router.visit(route('accounting.day-book'))}
+                        />
+                        <MetricCard
+                            title="Active Medicines & Stock"
+                            value={stats.totalMedicines}
+                            description={`${stats.totalStockUnits.toLocaleString()} unit(s) available`}
+                            icon={Package}
+                            colorClass="bg-blue-50 dark:bg-blue-500/10 text-blue-600"
+                            onClick={() => router.visit(route('inventory.index'))}
+                        />
+                        <MetricCard
+                            title="Stock & Expiry Alerts"
+                            value={stats.lowStockCount}
+                            description={`${stats.expiringSoonCount} batch(es) nearing expiry`}
+                            icon={AlertTriangle}
+                            colorClass="bg-rose-50 dark:bg-rose-500/10 text-rose-600"
+                            valueClassName={
+                                stats.lowStockCount > 0 ? 'text-rose-600' : ''
+                            }
+                            onClick={() => router.visit(route('inventory.batches'))}
+                        />
+                    </div>
+                )}
+                {isCoAdmin && !isSimpleMode && (
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                         <MetricCard
                             title="Assigned Branches Sales"
@@ -724,8 +824,8 @@ export default function Dashboard({
                     </div>
                 )}
 
-                {/* BRANCH PERFORMANCE TABLE FOR OWNER & CO-ADMIN */}
-                {(isOwner || isCoAdmin) && branchPerformance.length > 0 && (
+                {/* BRANCH PERFORMANCE TABLE FOR OWNER & CO-ADMIN (MULTI-BRANCH / STANDARD MODE ONLY) */}
+                {!isSimpleMode && (isOwner || isCoAdmin) && branchPerformance.length > 0 && (
                     <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
                         <div className="flex items-center justify-between px-3.5 sm:px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
                             <div className="flex items-center gap-2">
@@ -864,11 +964,15 @@ export default function Dashboard({
                                 {isOwner &&
                                     usage &&
                                     [
-                                        {
-                                            label: 'Active Branches',
-                                            used: usage.branches?.used ?? 1,
-                                            limit: usage.branches?.limit ?? 1,
-                                        },
+                                        ...(!isSimpleMode
+                                            ? [
+                                                  {
+                                                      label: 'Active Branches',
+                                                      used: usage.branches?.used ?? 1,
+                                                      limit: usage.branches?.limit ?? 1,
+                                                  },
+                                              ]
+                                            : []),
                                         {
                                             label: 'Team Members',
                                             used: usage.users?.used ?? 1,
@@ -960,7 +1064,9 @@ export default function Dashboard({
                                         ? route('sales.orders.my-orders')
                                         : isManager
                                           ? route('sales.orders.my-orders')
-                                          : route('counters.monitoring')
+                                          : isSimpleMode
+                                            ? route('accounting.day-book')
+                                            : route('counters.monitoring')
                                 }
                                 className="text-[11px] sm:text-[12px] font-bold text-[#0E5F3F] hover:underline"
                             >

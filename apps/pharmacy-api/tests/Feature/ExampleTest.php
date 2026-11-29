@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use Database\Seeders\PlanSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
@@ -13,7 +13,7 @@ class ExampleTest extends TestCase
 
     public function test_the_application_returns_a_successful_response(): void
     {
-        $this->seed(PlanSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
 
         $response = $this->get('/');
 

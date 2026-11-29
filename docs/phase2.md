@@ -7,7 +7,7 @@ This guide describes how the plan-aware engine works in the Multi-Tenant Pharmac
 ## 1. How to Add a New Feature Key
 
 ### Step 1: Database Migration / Seeder
-Add the feature to `database/seeders/Phase2PlansAndFeaturesSeeder.php` (or a dedicated migration):
+Add the feature to `database/seeders/SubscriptionFeatureSeeder.php` (or a dedicated migration):
 ```php
 Feature::updateOrCreate(
     ['key' => 'new_feature_key'],
@@ -21,7 +21,7 @@ Feature::updateOrCreate(
 ```
 
 ### Step 2: Plan Feature Assignment
-Assign values for the feature across plans in `Phase2PlansAndFeaturesSeeder.php`:
+Assign values for the feature across plans in `SubscriptionFeatureSeeder.php`:
 ```php
 'new_feature_key' => ['bool_value' => true], // or ['limit_value' => 500] or ['level_value' => 'advanced']
 ```

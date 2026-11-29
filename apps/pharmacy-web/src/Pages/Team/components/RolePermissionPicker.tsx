@@ -17,6 +17,8 @@ interface RolePermissionPickerProps {
     selectedPermissions: string[];
     scopes: Record<string, string>;
     onChange: (permissions: string[], scopes: Record<string, string>) => void;
+    disabledKeys?: string[];
+    disabledReason?: string;
 }
 
 const formatModuleTitle = (moduleName: string): string =>
@@ -29,12 +31,21 @@ export const RolePermissionPicker: React.FC<RolePermissionPickerProps> = ({
     selectedPermissions,
     scopes,
     onChange,
+    disabledKeys = [],
+    disabledReason = 'Disabled in Small Pharmacy mode',
 }) => {
     const [searchQuery, setSearchQuery] = useState('');
+
+    const disabledSet = useMemo(() => new Set(disabledKeys), [disabledKeys]);
 
     const allPermissions = useMemo(
         () => Object.values(permissionsCatalog).flat(),
         [permissionsCatalog]
+    );
+
+    const selectablePermissions = useMemo(
+        () => allPermissions.filter((p) => !disabledSet.has(p.key)),
+        [allPermissions, disabledSet]
     );
 
     const selectedSet = useMemo(
@@ -46,11 +57,12 @@ export const RolePermissionPicker: React.FC<RolePermissionPickerProps> = ({
         const q = searchQuery.trim().toLowerCase();
         return Object.entries(permissionsCatalog)
             .map(([moduleName, items]) => {
-                if (!q) return [moduleName, items] as const;
+                const enabledItems = items.filter((item) => !disabledSet.has(item.key));
+                if (!q) return [moduleName, enabledItems] as const;
                 const moduleMatches = moduleName.toLowerCase().includes(q);
                 const matchedItems = moduleMatches
-                    ? items
-                    : items.filter(
+                    ? enabledItems
+                    : enabledItems.filter(
                           (item) =>
                               item.key.toLowerCase().includes(q) ||
                               item.name.toLowerCase().includes(q)
@@ -58,11 +70,11 @@ export const RolePermissionPicker: React.FC<RolePermissionPickerProps> = ({
                 return [moduleName, matchedItems] as const;
             })
             .filter(([, items]) => items.length > 0);
-    }, [permissionsCatalog, searchQuery]);
+    }, [permissionsCatalog, disabledSet, searchQuery]);
 
     const allSelected =
-        allPermissions.length > 0 &&
-        allPermissions.every((perm) => selectedSet.has(perm.key));
+        selectablePermissions.length > 0 &&
+        selectablePermissions.every((perm) => selectedSet.has(perm.key));
 
     const handleToggleAll = (selectAll: boolean) => {
         if (!selectAll) {
@@ -70,7 +82,7 @@ export const RolePermissionPicker: React.FC<RolePermissionPickerProps> = ({
             return;
         }
         const nextScopes = { ...scopes };
-        const nextKeys = allPermissions.map((perm) => {
+        const nextKeys = selectablePermissions.map((perm) => {
             if (!nextScopes[perm.key]) {
                 nextScopes[perm.key] = 'all';
             }
@@ -83,6 +95,10 @@ export const RolePermissionPicker: React.FC<RolePermissionPickerProps> = ({
         const nextSet = new Set(selectedPermissions);
         const nextScopes = { ...scopes };
         items.forEach((perm) => {
+            if (disabledSet.has(perm.key)) {
+                nextSet.delete(perm.key);
+                return;
+            }
             if (selectModule) {
                 nextSet.add(perm.key);
                 if (!nextScopes[perm.key]) {
@@ -96,6 +112,7 @@ export const RolePermissionPicker: React.FC<RolePermissionPickerProps> = ({
     };
 
     const handleToggleSingle = (permKey: string, checked: boolean) => {
+        if (disabledSet.has(permKey)) return;
         const nextSet = new Set(selectedPermissions);
         const nextScopes = { ...scopes };
         if (checked) {
@@ -126,7 +143,7 @@ export const RolePermissionPicker: React.FC<RolePermissionPickerProps> = ({
 
                 <div className="flex items-center gap-1.5 shrink-0">
                     <span className="px-2 h-7 inline-flex items-center rounded-[2px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#151921] text-[11px] font-bold text-slate-700 dark:text-slate-200 tabular-nums">
-                        {selectedPermissions.length}/{allPermissions.length}
+                        {selectedPermissions.length}/{selectablePermissions.length}
                     </span>
 
                     <button
@@ -161,11 +178,12 @@ export const RolePermissionPicker: React.FC<RolePermissionPickerProps> = ({
                     </div>
                 ) : (
                     filteredModules.map(([moduleName, items]) => {
-                        const selectedInModule = items.filter((item) =>
+                        const moduleSelectable = items.filter((item) => !disabledSet.has(item.key));
+                        const selectedInModule = moduleSelectable.filter((item) =>
                             selectedSet.has(item.key)
                         ).length;
                         const allInModuleSelected =
-                            items.length > 0 && selectedInModule === items.length;
+                            moduleSelectable.length > 0 && selectedInModule === moduleSelectable.length;
 
                         return (
                             <div
@@ -173,52 +191,59 @@ export const RolePermissionPicker: React.FC<RolePermissionPickerProps> = ({
                                 className="rounded-[2px] border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#1b2028] overflow-hidden"
                             >
                                 <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-slate-50/90 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-700/80">
-                                    <label className="flex items-center gap-2 cursor-pointer">
+                                    <label className={`flex items-center gap-2 ${moduleSelectable.length === 0 ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}`}>
                                         <input
                                             type="checkbox"
+                                            disabled={moduleSelectable.length === 0}
                                             checked={allInModuleSelected}
                                             onChange={(e) =>
                                                 handleToggleModule(items, e.target.checked)
                                             }
-                                            className="w-3.5 h-3.5 accent-[#0E5F3F] cursor-pointer"
+                                            className="w-3.5 h-3.5 accent-[#0E5F3F] cursor-pointer disabled:cursor-not-allowed"
                                         />
                                         <span className="text-[11.5px] font-bold text-[#0E5F3F] dark:text-emerald-400">
                                             {formatModuleTitle(moduleName)}
                                         </span>
                                         <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
-                                            ({selectedInModule}/{items.length})
+                                            ({selectedInModule}/{moduleSelectable.length})
                                         </span>
                                     </label>
 
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            handleToggleModule(items, !allInModuleSelected)
-                                        }
-                                        className="text-[11px] font-semibold text-[#0E5F3F] dark:text-emerald-400 hover:underline cursor-pointer"
-                                    >
-                                        {allInModuleSelected ? 'Clear' : 'Select Module'}
-                                    </button>
+                                    {moduleSelectable.length > 0 && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                handleToggleModule(items, !allInModuleSelected)
+                                            }
+                                            className="text-[11px] font-semibold text-[#0E5F3F] dark:text-emerald-400 hover:underline cursor-pointer"
+                                        >
+                                            {allInModuleSelected ? 'Clear' : 'Select Module'}
+                                        </button>
+                                    )}
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5 p-2">
                                     {items.map((perm) => {
-                                        const checked = selectedSet.has(perm.key);
+                                        const isDisabled = disabledSet.has(perm.key);
+                                        const checked = !isDisabled && selectedSet.has(perm.key);
                                         const scope = scopes[perm.key] ?? 'all';
 
                                         return (
                                             <div
                                                 key={perm.key}
-                                                title={perm.description || perm.key}
+                                                title={isDisabled ? `${disabledReason} (${perm.key})` : (perm.description || perm.key)}
                                                 className={`flex items-center justify-between gap-1.5 rounded-[2px] border px-2 py-1 text-[11.5px] transition-colors ${
-                                                    checked
+                                                    isDisabled
+                                                        ? 'border-slate-200/60 dark:border-slate-800/60 bg-slate-100/70 dark:bg-slate-900/50 text-slate-400 dark:text-slate-500 opacity-65'
+                                                        : checked
                                                         ? 'border-[#0E5F3F]/40 bg-[#EAF5F0]/60 dark:bg-[#0E5F3F]/15 text-slate-900 dark:text-slate-100'
                                                         : 'border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#151921] text-slate-700 dark:text-slate-300'
                                                 }`}
                                             >
-                                                <label className="flex items-center gap-1.5 cursor-pointer flex-1 min-w-0">
+                                                <label className={`flex items-center gap-1.5 flex-1 min-w-0 ${isDisabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}>
                                                     <input
                                                         type="checkbox"
+                                                        disabled={isDisabled}
                                                         checked={checked}
                                                         onChange={(e) =>
                                                             handleToggleSingle(
@@ -226,12 +251,18 @@ export const RolePermissionPicker: React.FC<RolePermissionPickerProps> = ({
                                                                 e.target.checked
                                                             )
                                                         }
-                                                        className="w-3.5 h-3.5 accent-[#0E5F3F] shrink-0 cursor-pointer"
+                                                        className="w-3.5 h-3.5 accent-[#0E5F3F] shrink-0 cursor-pointer disabled:cursor-not-allowed"
                                                     />
-                                                    <span className="truncate font-medium">
+                                                    <span className={`truncate font-medium ${isDisabled ? 'line-through' : ''}`}>
                                                         {perm.name || perm.key}
                                                     </span>
                                                 </label>
+
+                                                {isDisabled && (
+                                                    <span className="shrink-0 text-[9.5px] font-bold px-1 py-0.2 rounded-[2px] bg-slate-200/80 dark:bg-slate-800 text-slate-500">
+                                                        Disabled
+                                                    </span>
+                                                )}
 
                                                 {checked && perm.supports_scope && (
                                                     <select

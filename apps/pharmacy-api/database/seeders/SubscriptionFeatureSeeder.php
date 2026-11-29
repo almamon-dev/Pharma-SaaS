@@ -11,7 +11,7 @@ use App\Modules\Billing\Models\PlanPrice;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
-class Phase2PlansAndFeaturesSeeder extends Seeder
+class SubscriptionFeatureSeeder extends Seeder
 {
     public function run(): void
     {

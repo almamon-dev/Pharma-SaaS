@@ -13,7 +13,7 @@ use App\Tenancy\CurrentTenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 
-class CrmDemoSeeder extends Seeder
+class CrmEngagementSeeder extends Seeder
 {
     public function run(): void
     {

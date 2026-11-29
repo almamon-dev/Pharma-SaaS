@@ -16,8 +16,8 @@ migrate:
 	docker exec pharmacy-saas-app php artisan migrate --force
 
 seed:
-	docker exec pharmacy-saas-app php artisan db:seed --class=RbacPermissionCatalogSeeder --force
-	docker exec pharmacy-saas-app php artisan db:seed --class=DemoPharmacySeeder --force
+	docker exec pharmacy-saas-app php artisan db:seed --class=PermissionCatalogSeeder --force
+	docker exec pharmacy-saas-app php artisan db:seed --class=TenantWorkspaceSeeder --force
 	docker exec pharmacy-saas-app php artisan tinker --execute '\App\Models\DemoRole::seedDefaults();'
 
 test:

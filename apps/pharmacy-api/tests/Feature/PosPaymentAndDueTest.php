@@ -12,7 +12,7 @@ use App\Models\SalePayment;
 use App\Models\User;
 use App\Services\TenantProvisioningService;
 use App\Tenancy\CurrentTenant;
-use Database\Seeders\PlanSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -23,7 +23,7 @@ class PosPaymentAndDueTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
     }
 
     public function test_pos_split_mixed_payments_records_payments_and_clears_due(): void

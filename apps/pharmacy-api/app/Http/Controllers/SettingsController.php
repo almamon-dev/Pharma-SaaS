@@ -53,10 +53,12 @@ class SettingsController extends Controller
         ]);
 
         $settings = $tenant->settings ?? [];
+        $previousMode = $settings['operation_mode'] ?? 'standard';
         $settings['low_stock_alert_days'] = (int) $validated['low_stock_alert_days'];
         if (! empty($validated['operation_mode'])) {
             $settings['operation_mode'] = $validated['operation_mode'];
         }
+        $nextMode = $settings['operation_mode'] ?? 'standard';
 
         $tenant->update([
             'name' => trim($validated['name']),
@@ -70,6 +72,10 @@ class SettingsController extends Controller
             'timezone' => $validated['timezone'],
             'settings' => $settings,
         ]);
+
+        if (! empty($validated['operation_mode']) && $previousMode !== $nextMode) {
+            \App\Modules\Core\Services\AccessService::syncRolesForOperationMode($tenant, $nextMode);
+        }
 
         AuditLog::record(
             action: 'tenant.updated',

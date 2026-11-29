@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
-use Database\Seeders\DemoPharmacySeeder;
-use Database\Seeders\PlanSeeder;
+use Database\Seeders\TenantWorkspaceSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,8 +17,8 @@ class DemoEntryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
-        $this->seed(DemoPharmacySeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
+        $this->seed(TenantWorkspaceSeeder::class);
     }
 
     public function test_demo_entry_for_admin_logs_in_and_redirects_to_dashboard(): void

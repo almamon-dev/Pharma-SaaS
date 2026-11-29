@@ -12,12 +12,11 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
-            PlanSeeder::class,
-            Phase2PlansAndFeaturesSeeder::class,
-            DemoPharmacySeeder::class,
-            CatalogModuleSeeder::class,
-            RbacPermissionCatalogSeeder::class,
-            CrmDemoSeeder::class,
+            SubscriptionPlanSeeder::class,
+            SubscriptionFeatureSeeder::class,
+            TenantWorkspaceSeeder::class,
+            PermissionCatalogSeeder::class,
+            CrmEngagementSeeder::class,
         ]);
 
         \App\Models\DemoRole::seedDefaults();

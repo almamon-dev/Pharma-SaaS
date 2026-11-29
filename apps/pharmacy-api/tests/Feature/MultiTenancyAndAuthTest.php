@@ -16,8 +16,8 @@ use App\Models\TenantDomain;
 use App\Models\User;
 use App\Services\TenantProvisioningService;
 use App\Tenancy\CurrentTenant;
-use Database\Seeders\DemoPharmacySeeder;
-use Database\Seeders\PlanSeeder;
+use Database\Seeders\TenantWorkspaceSeeder;
+use Database\Seeders\SubscriptionPlanSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -30,7 +30,7 @@ class MultiTenancyAndAuthTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->seed(PlanSeeder::class);
+        $this->seed(SubscriptionPlanSeeder::class);
     }
 
     public function test_subscriber_admin_registers_with_business_name_picks_plan_on_separate_page_and_manages_tenants_within_quota(): void
@@ -1076,9 +1076,9 @@ class MultiTenancyAndAuthTest extends TestCase
 
     public function test_pharmacy_owner_retains_branch_entitlements_across_reseed_and_creates_multiple_branches(): void
     {
-        $this->seed(DemoPharmacySeeder::class);
-        // Re-running DemoPharmacySeeder must preserve branches, crm, and team_rbac entitlements
-        $this->seed(DemoPharmacySeeder::class);
+        $this->seed(TenantWorkspaceSeeder::class);
+        // Re-running TenantWorkspaceSeeder must preserve branches, crm, and team_rbac entitlements
+        $this->seed(TenantWorkspaceSeeder::class);
 
         $growthOwner = User::where('email', 'admin@pharmacore.test')->firstOrFail();
         $greenlife = Tenant::where('slug', 'greenlife-pharmacy')->firstOrFail();

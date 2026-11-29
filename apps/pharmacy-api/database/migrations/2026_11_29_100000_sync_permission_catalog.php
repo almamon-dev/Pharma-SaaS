@@ -1,6 +1,6 @@
 <?php
 
-use Database\Seeders\RbacPermissionCatalogSeeder;
+use Database\Seeders\PermissionCatalogSeeder;
 use Illuminate\Database\Migrations\Migration;
 
 /**
@@ -10,7 +10,7 @@ use Illuminate\Database\Migrations\Migration;
  * Safe to run multiple times — uses upsert (no duplicates, no data loss).
  *
  * HOW TO ADD A NEW PERMISSION:
- *   1. Add the entry to RbacPermissionCatalogSeeder::permissionsCatalog()
+ *   1. Add the entry to PermissionCatalogSeeder::permissionsCatalog()
  *   2. Create a new migration file (copy this template, change the timestamp)
  *   3. Deploy → `php artisan migrate` applies it automatically
  *
@@ -21,7 +21,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        RbacPermissionCatalogSeeder::syncCatalog();
+        PermissionCatalogSeeder::syncCatalog();
     }
 
     public function down(): void

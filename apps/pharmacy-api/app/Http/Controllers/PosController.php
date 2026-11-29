@@ -219,10 +219,11 @@ class PosController extends Controller
             abort(403, "You do not have permission to dispense from branch \"{$branch->name}\".");
         }
 
-        $counterId = ! empty($validated['counter_id']) ? (int) $validated['counter_id'] : null;
-        $counterSessionId = ! empty($validated['counter_session_id']) ? (int) $validated['counter_session_id'] : null;
+        $isSimpleMode = ($tenant->settings['operation_mode'] ?? 'standard') === 'simple';
+        $counterId = ! $isSimpleMode && ! empty($validated['counter_id']) ? (int) $validated['counter_id'] : null;
+        $counterSessionId = ! $isSimpleMode && ! empty($validated['counter_session_id']) ? (int) $validated['counter_session_id'] : null;
 
-        if (! $counterId) {
+        if (! $isSimpleMode && ! $counterId) {
             $userActiveCounter = Counter::query()
                 ->where('tenant_id', $tenant->id)
                 ->where('branch_id', $branch->id)
@@ -237,7 +238,6 @@ class PosController extends Controller
 
         // Enforce open shift for cashiers when the branch has active cash counters configured
         // (Bypassed for Owner/Co-Admin/Admin/Manager and in Simple Solo-Shop operation mode)
-        $isSimpleMode = ($tenant->settings['operation_mode'] ?? 'standard') === 'simple';
         $isAdminOrManager = $tenantContext->hasRole(['owner', 'admin', 'co_admin', 'manager'])
             || ($request->user()?->isOwnerOf($tenant))
             || ($request->user()?->isSubscriberAdmin());
