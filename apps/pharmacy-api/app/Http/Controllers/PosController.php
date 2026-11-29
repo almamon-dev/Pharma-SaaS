@@ -74,9 +74,15 @@ class PosController extends Controller
                 'total_due' => (float) ($c->total_due ?? 0),
             ]);
 
-        $userId = auth()->id();
+        $user = auth()->user();
+        $userId = $user?->id;
+        $tenantId = $tenantContext->tenant()?->id;
+        $canManageCounters = $tenantContext->hasRole(['admin', 'manager']) || ($user && $user->isSubscriberAdmin());
+        $isCashier = ! $canManageCounters;
+
         $counters = Counter::query()
-            ->where('branch_id', $branchId)
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->where('is_active', true)
             ->with(['currentUser:id,name', 'currentSession' => fn ($q) => $q->with('user:id,name')])
             ->orderBy('code')
@@ -104,7 +110,20 @@ class PosController extends Controller
                 ] : null,
             ]);
 
-        $activeCounter = $counters->first(fn ($c) => $c['current_user_id'] === $userId && $c['status'] !== 'closed');
+        $openSession = $userId ? CounterSession::query()
+            ->when($tenantId, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->where('user_id', $userId)
+            ->where('status', 'open')
+            ->when($branchId, fn ($q) => $q->whereHas('counter', fn ($cq) => $cq->where('branch_id', $branchId)))
+            ->first() : null;
+
+        $activeCounter = $openSession
+            ? $counters->first(fn ($c) => $c['id'] === $openSession->counter_id)
+            : null;
+
+        if ($openSession && ! $activeCounter) {
+            $openSession = null;
+        }
 
         return Inertia::render('Pos/Index', [
             'medicines' => $medicines,
@@ -112,6 +131,15 @@ class PosController extends Controller
             'branchName' => $tenantContext->branch()?->name,
             'counters' => $counters,
             'activeCounter' => $activeCounter,
+            'activeSession' => $openSession ? [
+                'id' => $openSession->id,
+                'counter_id' => $openSession->counter_id,
+                'opened_at' => $openSession->opened_at?->toISOString(),
+                'opening_float' => (float) $openSession->opening_float,
+            ] : null,
+            'canManageCounters' => $canManageCounters,
+            'isCashier' => $isCashier,
+            'currency' => $tenantContext->tenant()?->currency_code ?? 'BDT',
         ]);
     }
 

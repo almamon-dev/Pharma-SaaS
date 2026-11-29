@@ -12,7 +12,7 @@ import {
 import { AppLayout } from '@/Layouts/AppLayout';
 import { MetricCard } from '@/Components/cards/MetricCard';
 import { DataTable, Column, EmptyState } from '@/Components/tables';
-import { BrtaFormModal } from '@/Components/ui/BrtaFormModal';
+import { BrtaFormModal } from '@/Components/ui/BrtaForm';
 import { Button } from '@/Components/ui/Button';
 import { formatCurrency } from '@/lib/format';
 

@@ -39,64 +39,67 @@ class CashierDashboardController extends Controller
 
         $branch = $tenantContext->branch();
         $tenant = $tenantContext->tenant();
+        $canManageCounters = $tenantContext->hasRole(['admin', 'manager']) || ($user && $user->isSubscriberAdmin());
+        $isCashier = ! $canManageCounters;
 
-        // 1. Find active open shift session for this cashier
+        // 1. Find active open shift session strictly for this cashier in the active tenant/branch
         $activeSession = CounterSession::query()
+            ->where('tenant_id', $tenant->id)
             ->where('user_id', $user->id)
             ->where('status', 'open')
+            ->when($branch, fn ($q) => $q->whereHas('counter', fn ($cq) => $cq->where('branch_id', $branch->id)))
             ->with(['counter'])
             ->first();
 
-        $activeCounter = $activeSession?->counter;
+        $activeCounter = ($activeSession && $activeSession->counter && $activeSession->counter->is_active)
+            ? $activeSession->counter
+            : null;
 
-        // If no active session by user, check if cashier has a counter where they are logged in
         if (! $activeCounter) {
-            $activeCounter = Counter::query()
-                ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
-                ->where('current_user_id', $user->id)
-                ->where('status', '!=', 'closed')
-                ->first();
+            $activeSession = null;
         }
 
         $today = Carbon::today();
 
-        // 2. Financial Metrics for today
-        $counterId = $activeCounter?->id;
-
-        $paymentsQuery = SalePayment::query()
-            ->where('tenant_id', $tenant->id)
-            ->whereDate('created_at', $today);
-
-        if ($counterId) {
-            $paymentsQuery->whereHas('sale', fn ($q) => $q->where('counter_id', $counterId));
-        }
-
-        $cashCollection = (float) (clone $paymentsQuery)->where('payment_method', 'cash')->sum('amount');
-        $cardCollection = (float) (clone $paymentsQuery)->where('payment_method', 'card')->sum('amount');
-        $mobileCollection = (float) (clone $paymentsQuery)->whereIn('payment_method', ['bkash', 'nagad', 'rocket'])->sum('amount');
-        $totalCollection = $cashCollection + $cardCollection + $mobileCollection;
-
-        $salesQuery = Sale::query()
-            ->where('tenant_id', $tenant->id)
-            ->when($branch, fn ($q) => $q->where('branch_id', $branch->id));
-
-        if ($counterId) {
-            $salesQuery->where('counter_id', $counterId);
-        }
-
-        $totalTransactions = (clone $salesQuery)->whereDate('sold_at', $today)->where('order_status', 'completed')->count();
-        $completedTodaySales = (clone $salesQuery)->whereDate('sold_at', $today)->where('order_status', 'completed')->sum('total_amount');
-        $pendingOrdersCount = (clone $salesQuery)->whereIn('order_status', ['assigned', 'waiting', 'processing'])->count();
-
-        // 3. Counter Queues
+        // 2. Financial Metrics & Counter Queues (only populated when an open shift is active)
+        $cashCollection = 0.0;
+        $cardCollection = 0.0;
+        $mobileCollection = 0.0;
+        $totalCollection = 0.0;
+        $totalTransactions = 0;
+        $completedTodaySales = 0.0;
+        $pendingOrdersCount = 0;
         $incomingOrders = [];
         $processingOrders = [];
         $completedOrders = [];
+        $recentTransactions = [];
+        $latestActivity = [];
 
-        if ($activeCounter) {
+        if ($activeCounter && $activeSession) {
+            $counterId = $activeCounter->id;
+
+            $paymentsQuery = SalePayment::query()
+                ->where('tenant_id', $tenant->id)
+                ->whereDate('created_at', $today)
+                ->whereHas('sale', fn ($q) => $q->where('counter_id', $counterId));
+
+            $cashCollection = (float) (clone $paymentsQuery)->where('payment_method', 'cash')->sum('amount');
+            $cardCollection = (float) (clone $paymentsQuery)->where('payment_method', 'card')->sum('amount');
+            $mobileCollection = (float) (clone $paymentsQuery)->whereIn('payment_method', ['bkash', 'nagad', 'rocket'])->sum('amount');
+            $totalCollection = $cashCollection + $cardCollection + $mobileCollection;
+
+            $salesQuery = Sale::query()
+                ->where('tenant_id', $tenant->id)
+                ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
+                ->where('counter_id', $counterId);
+
+            $totalTransactions = (clone $salesQuery)->whereDate('sold_at', $today)->where('order_status', 'completed')->count();
+            $completedTodaySales = (float) (clone $salesQuery)->whereDate('sold_at', $today)->where('order_status', 'completed')->sum('total_amount');
+            $pendingOrdersCount = (clone $salesQuery)->whereIn('order_status', ['assigned', 'waiting', 'processing'])->count();
+
             $baseQueueQuery = Sale::query()
                 ->where('tenant_id', $tenant->id)
-                ->where('counter_id', $activeCounter->id)
+                ->where('counter_id', $counterId)
                 ->with([
                     'customer:id,name,phone,loyalty_points',
                     'salesman:id,name',
@@ -123,72 +126,71 @@ class CashierDashboardController extends Controller
                 ->limit(20)
                 ->get()
                 ->map(fn (Sale $s) => $this->formatOrderPayload($s));
-        }
 
-        // Recent completed transactions for today (for table display)
-        $recentTransactions = (clone $salesQuery)
-            ->where('order_status', 'completed')
-            ->whereDate('completed_at', $today)
-            ->with(['customer:id,name,phone', 'salesman:id,name', 'payments', 'items.medicine'])
-            ->latest('completed_at')
-            ->limit(10)
-            ->get()
-            ->map(function (Sale $s) {
-                $primaryPayment = $s->payments->first();
-                $method = $primaryPayment ? strtolower($primaryPayment->payment_method) : 'cash';
+            $recentTransactions = (clone $salesQuery)
+                ->where('order_status', 'completed')
+                ->whereDate('completed_at', $today)
+                ->with(['customer:id,name,phone', 'salesman:id,name', 'payments', 'items.medicine'])
+                ->latest('completed_at')
+                ->limit(10)
+                ->get()
+                ->map(function (Sale $s) {
+                    $primaryPayment = $s->payments->first();
+                    $method = $primaryPayment ? strtolower($primaryPayment->payment_method) : 'cash';
 
-                return [
-                    'id' => $s->id,
-                    'invoice_number' => $s->invoice_number ?? $s->order_number,
-                    'customer_name' => $s->customer?->name ?? 'Walk-in Customer',
-                    'payment_method' => $method,
-                    'total_amount' => (float) $s->total_amount,
-                    'time' => $s->completed_at ? $s->completed_at->format('h:i A') : ($s->sold_at ? $s->sold_at->format('h:i A') : ''),
-                    'status' => 'Completed',
-                    'order' => $this->formatOrderPayload($s),
+                    return [
+                        'id' => $s->id,
+                        'invoice_number' => $s->invoice_number ?? $s->order_number,
+                        'customer_name' => $s->customer?->name ?? 'Walk-in Customer',
+                        'payment_method' => $method,
+                        'total_amount' => (float) $s->total_amount,
+                        'time' => $s->completed_at ? $s->completed_at->format('h:i A') : ($s->sold_at ? $s->sold_at->format('h:i A') : ''),
+                        'status' => 'Completed',
+                        'order' => $this->formatOrderPayload($s),
+                    ];
+                });
+
+            if ($activeSession->opened_at) {
+                $latestActivity[] = [
+                    'id' => 'shift-' . $activeSession->id,
+                    'type' => 'shift',
+                    'title' => 'Shift opened with ৳' . number_format($activeSession->opening_float, 2) . ' float',
+                    'time' => $activeSession->opened_at->format('h:i A'),
+                    'timestamp' => $activeSession->opened_at->timestamp,
                 ];
-            });
+            }
 
-        // Latest activity timeline items
-        $latestActivity = [];
-        if ($activeSession && $activeSession->opened_at) {
-            $latestActivity[] = [
-                'id' => 'shift-' . $activeSession->id,
-                'type' => 'shift',
-                'title' => 'Shift opened with ৳' . number_format($activeSession->opening_float, 2) . ' float',
-                'time' => $activeSession->opened_at->format('h:i A'),
-                'timestamp' => $activeSession->opened_at->timestamp,
-            ];
+            foreach ($completedOrders as $co) {
+                $latestActivity[] = [
+                    'id' => 'completed-' . $co['id'],
+                    'type' => 'completed',
+                    'title' => "{$co['order_number']} completed (৳" . number_format($co['total_amount'], 2) . ')',
+                    'time' => $co['completed_at'] ?? '',
+                    'timestamp' => strtotime($co['completed_at'] ?? 'now'),
+                ];
+            }
+
+            foreach ($incomingOrders as $io) {
+                $latestActivity[] = [
+                    'id' => 'assigned-' . $io['id'],
+                    'type' => 'assigned',
+                    'title' => "{$io['order_number']} assigned to counter",
+                    'time' => $io['assigned_at'] ?? '',
+                    'timestamp' => strtotime($io['assigned_at'] ?? 'now'),
+                ];
+            }
+
+            usort($latestActivity, fn ($a, $b) => $b['timestamp'] <=> $a['timestamp']);
+            $latestActivity = array_slice($latestActivity, 0, 8);
         }
 
-        foreach ($completedOrders as $co) {
-            $latestActivity[] = [
-                'id' => 'completed-' . $co['id'],
-                'type' => 'completed',
-                'title' => "{$co['order_number']} completed (৳" . number_format($co['total_amount'], 2) . ')',
-                'time' => $co['completed_at'] ?? '',
-                'timestamp' => strtotime($co['completed_at'] ?? 'now'),
-            ];
-        }
-
-        foreach ($incomingOrders as $io) {
-            $latestActivity[] = [
-                'id' => 'assigned-' . $io['id'],
-                'type' => 'assigned',
-                'title' => "{$io['order_number']} assigned to counter",
-                'time' => $io['assigned_at'] ?? '',
-                'timestamp' => strtotime($io['assigned_at'] ?? 'now'),
-            ];
-        }
-
-        usort($latestActivity, fn ($a, $b) => $b['timestamp'] <=> $a['timestamp']);
-        $latestActivity = array_slice($latestActivity, 0, 8);
-
-        // Available counters if cashier needs to switch or open shift
+        // Available counters if cashier needs to open shift
         $availableCounters = Counter::query()
+            ->where('tenant_id', $tenant->id)
             ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
             ->where('is_active', true)
-            ->with(['currentUser:id,name', 'currentSession'])
+            ->with(['currentUser:id,name', 'currentSession' => fn ($q) => $q->with('user:id,name')])
+            ->orderBy('code')
             ->get()
             ->map(fn (Counter $c) => [
                 'id' => $c->id,
@@ -200,6 +202,11 @@ class CashierDashboardController extends Controller
                 'current_user_id' => $c->current_user_id,
                 'current_user_name' => $c->currentUser?->name,
                 'current_cashier' => $c->currentUser?->name,
+                'current_session' => $c->currentSession ? [
+                    'id' => $c->currentSession->id,
+                    'user_id' => $c->currentSession->user_id,
+                    'user_name' => $c->currentSession->user?->name,
+                ] : null,
             ]);
 
         $liveSessionSummary = $activeSession
@@ -211,7 +218,7 @@ class CashierDashboardController extends Controller
             'user_id' => $activeSession->user_id,
             'user_name' => $user->name,
             'opened_at' => $activeSession->opened_at?->format('h:i A'),
-            'opened_date_time' => $activeSession->opened_at ? ($activeSession->opened_at->isToday() ? 'Today, ' . $activeSession->opened_at->format('h:i A') : $activeSession->opened_at->format('M d, h:i A')) : 'Today, 8:00 AM',
+            'opened_date_time' => $activeSession->opened_at ? ($activeSession->opened_at->isToday() ? 'Today, ' . $activeSession->opened_at->format('h:i A') : $activeSession->opened_at->format('M d, h:i A')) : null,
             'opening_float' => (float) $liveSessionSummary['opening_float'],
             'cash_sales' => (float) $liveSessionSummary['cash_sales'],
             'card_sales' => (float) $liveSessionSummary['card_sales'],
@@ -255,6 +262,8 @@ class CashierDashboardController extends Controller
             'recentTransactions' => $recentTransactions,
             'latestActivity' => $latestActivity,
             'availableCounters' => $availableCounters,
+            'canManageCounters' => $canManageCounters,
+            'isCashier' => $isCashier,
             'currency' => $tenant->currency_code ?? 'BDT',
             'branchName' => $branch?->name,
         ]);

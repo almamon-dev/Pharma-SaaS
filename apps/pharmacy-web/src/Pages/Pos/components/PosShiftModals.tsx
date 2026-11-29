@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/Components/ui/Button';
 import { formatCurrency } from '@/lib/format';
+import { cashierBn, formatBnCurrency, toBnDigits } from '@/i18n/cashierBn';
 import { SharedPageProps } from '@/types';
 
 export interface PosCounterData {
@@ -479,21 +480,32 @@ interface TakeBreakModalProps {
     open: boolean;
     counter: PosCounterData;
     onClose: () => void;
+    locale?: 'en' | 'bn';
 }
 
-export function TakeBreakModal({ open, counter, onClose }: TakeBreakModalProps) {
+export function TakeBreakModal({ open, counter, onClose, locale = 'en' }: TakeBreakModalProps) {
     const [breakType, setBreakType] = useState<'prayer' | 'tea' | 'lunch' | 'audit' | 'custom'>('tea');
     const [notes, setNotes] = useState<string>('');
     const [submitting, setSubmitting] = useState(false);
 
     if (!open) return null;
 
-    const breakPresets = [
-        { id: 'tea', label: 'Tea Break (চা বিরতি)', icon: Coffee, desc: '10-15 mins quick rest' },
-        { id: 'prayer', label: 'Prayer / Namaz (নামাজ বিরতি)', icon: Clock, desc: '15-20 mins prayer pause' },
-        { id: 'lunch', label: 'Lunch / Dinner (খাবারের বিরতি)', icon: Utensils, desc: '30-45 mins meal pause' },
-        { id: 'audit', label: 'Cash Tally / Audit (ক্যাশ অডিট)', icon: Shield, desc: 'Shift drawer tally' },
-    ];
+    const isBn = locale === 'bn';
+    const bm = cashierBn.myShift.takeBreakModal;
+
+    const breakPresets = isBn
+        ? [
+              { id: 'tea', label: bm.presets.tea.label, icon: Coffee, desc: bm.presets.tea.desc },
+              { id: 'prayer', label: bm.presets.prayer.label, icon: Clock, desc: bm.presets.prayer.desc },
+              { id: 'lunch', label: bm.presets.lunch.label, icon: Utensils, desc: bm.presets.lunch.desc },
+              { id: 'audit', label: bm.presets.audit.label, icon: Shield, desc: bm.presets.audit.desc },
+          ]
+        : [
+              { id: 'tea', label: 'Tea Break (চা বিরতি)', icon: Coffee, desc: '10-15 mins quick rest' },
+              { id: 'prayer', label: 'Prayer / Namaz (নামাজ বিরতি)', icon: Clock, desc: '15-20 mins prayer pause' },
+              { id: 'lunch', label: 'Lunch / Dinner (খাবারের বিরতি)', icon: Utensils, desc: '30-45 mins meal pause' },
+              { id: 'audit', label: 'Cash Tally / Audit (ক্যাশ অডিট)', icon: Shield, desc: 'Shift drawer tally' },
+          ];
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -511,7 +523,7 @@ export function TakeBreakModal({ open, counter, onClose }: TakeBreakModalProps) 
                 },
                 onError: (errs) => {
                     setSubmitting(false);
-                    alert(Object.values(errs)[0] || 'Failed to start break.');
+                    alert(Object.values(errs)[0] || (isBn ? bm.alertFailed : 'Failed to start break.'));
                 },
             }
         );
@@ -527,15 +539,17 @@ export function TakeBreakModal({ open, counter, onClose }: TakeBreakModalProps) 
                         </div>
                         <div>
                             <h3 className="text-sm font-bold text-slate-800 dark:text-slate-100">
-                                Counter Break Mode · {counter.code}
+                                {isBn ? `${bm.titlePrefix} ${counter.code}` : `Counter Break Mode · ${counter.code}`}
                             </h3>
-                            <p className="text-[11px] text-slate-500">টার্মিনাল সাময়িক বিরতিতে থাকবে ও লক হবে</p>
+                            <p className="text-xs text-slate-600 dark:text-slate-300">
+                                {isBn ? bm.subtitle : 'টার্মিনাল সাময়িক বিরতিতে থাকবে ও লক হবে'}
+                            </p>
                         </div>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="p-1 rounded-[2px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        className="p-2 rounded-[2px] text-slate-500 hover:text-slate-700 dark:hover:text-slate-200"
                     >
                         <X className="h-4 w-4" />
                     </button>
@@ -543,8 +557,8 @@ export function TakeBreakModal({ open, counter, onClose }: TakeBreakModalProps) 
 
                 <form onSubmit={handleSubmit} className="p-4 space-y-4">
                     <div className="space-y-2">
-                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                            Select Break Reason (বিরতির কারণ নির্বাচন করুন)
+                        <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200">
+                            {isBn ? bm.selectLabel : 'Select Break Reason (বিরতির কারণ নির্বাচন করুন)'}
                         </label>
                         <div className="grid grid-cols-2 gap-2">
                             {breakPresets.map((preset) => {
@@ -555,17 +569,17 @@ export function TakeBreakModal({ open, counter, onClose }: TakeBreakModalProps) 
                                         key={preset.id}
                                         type="button"
                                         onClick={() => setBreakType(preset.id as any)}
-                                        className={`flex flex-col items-start p-2.5 rounded-[2px] border text-left transition-colors cursor-pointer ${
+                                        className={`flex flex-col items-start min-h-[56px] p-3 rounded-[2px] border text-left transition-colors cursor-pointer ${
                                             isSelected
                                                 ? 'border-[#0E5F3F] bg-[#0E5F3F]/5 text-slate-900 dark:text-white'
-                                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#12161c] text-slate-600 dark:text-slate-300 hover:border-slate-300'
+                                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#12161c] text-slate-700 dark:text-slate-300 hover:border-slate-300'
                                         }`}
                                     >
                                         <div className="flex items-center gap-1.5 mb-1">
-                                            <Icon className={`h-4 w-4 ${isSelected ? 'text-[#0E5F3F]' : 'text-slate-400'}`} />
-                                            <span className="text-xs font-bold">{preset.label.split('(')[0]}</span>
+                                            <Icon className={`h-4 w-4 ${isSelected ? 'text-[#0E5F3F]' : 'text-slate-500'}`} />
+                                            <span className="text-sm font-bold">{preset.label.split('(')[0]}</span>
                                         </div>
-                                        <span className="text-[10px] text-slate-500 dark:text-slate-400">{preset.desc}</span>
+                                        <span className="text-xs text-slate-600 dark:text-slate-400">{preset.desc}</span>
                                     </button>
                                 );
                             })}
@@ -573,37 +587,40 @@ export function TakeBreakModal({ open, counter, onClose }: TakeBreakModalProps) 
                     </div>
 
                     <div>
-                        <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
-                            Additional Note (ঐচ্ছিক নোট)
+                        <label className="block text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                            {isBn ? bm.notesLabel : 'Additional Note (ঐচ্ছিক নোট)'}
                         </label>
                         <input
                             type="text"
                             value={notes}
                             onChange={(e) => setNotes(e.target.value)}
-                            placeholder="e.g. Back in 15 minutes"
-                            className="w-full rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] px-3 py-1.5 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#0E5F3F]"
+                            placeholder={isBn ? bm.notesPlaceholder : 'e.g. Back in 15 minutes'}
+                            className="w-full min-h-[44px] rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#0E5F3F]"
                         />
                     </div>
 
-                    <div className="rounded-[2px] bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 p-2.5 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2">
-                        <Lock className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
+                    <div className="rounded-[2px] bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 p-3 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                        <Lock className="h-4 w-4 shrink-0 text-amber-700 mt-0.5" />
                         <div>
-                            <strong>Terminal Lock Protection:</strong> While on break, queue tickets will route away and the screen will lock until you enter your 4-digit Cashier PIN.
+                            <strong>{isBn ? bm.lockNoticeTitle : 'Terminal Lock Protection:'}</strong>{' '}
+                            {isBn
+                                ? bm.lockNoticeBody
+                                : 'While on break, queue tickets will route away and the screen will lock until you enter your 4-digit Cashier PIN.'}
                         </div>
                     </div>
 
                     <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                        <Button type="button" variant="outline" size="sm" onClick={onClose}>
-                            Cancel
+                        <Button type="button" variant="outline" size="sm" onClick={onClose} className="min-h-[44px] px-4 text-sm">
+                            {isBn ? bm.cancel : 'Cancel'}
                         </Button>
                         <Button
                             type="submit"
                             variant="primary"
                             size="sm"
                             disabled={submitting}
-                            className="bg-amber-600 hover:bg-amber-700 text-white"
+                            className="min-h-[44px] px-4 text-sm bg-amber-600 hover:bg-amber-700 text-white"
                         >
-                            {submitting ? 'Starting Break...' : 'Start Break & Lock Screen'}
+                            {submitting ? (isBn ? bm.submitting : 'Starting Break...') : isBn ? bm.submit : 'Start Break & Lock Screen'}
                         </Button>
                     </div>
                 </form>
@@ -617,9 +634,10 @@ interface CloseShiftModalProps {
     counter: PosCounterData;
     currency: string;
     onClose: () => void;
+    locale?: 'en' | 'bn';
 }
 
-export function CloseShiftModal({ open, counter, currency, onClose }: CloseShiftModalProps) {
+export function CloseShiftModal({ open, counter, currency, onClose, locale = 'en' }: CloseShiftModalProps) {
     const session = counter.current_session;
     const expectedCash = session ? session.system_expected_cash : 0;
     const [closingCash, setClosingCash] = useState<string>(expectedCash.toFixed(2));
@@ -629,6 +647,14 @@ export function CloseShiftModal({ open, counter, currency, onClose }: CloseShift
     const [submitting, setSubmitting] = useState(false);
 
     if (!open) return null;
+
+    const isBn = locale === 'bn';
+    const cm = cashierBn.myShift.closeShiftModal;
+
+    const formatNum = (val: number) => {
+        const formatted = val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return isBn ? `${cashierBn.currencySymbol}${toBnDigits(formatted)}` : formatted;
+    };
 
     const handleDenominationChange = (note: number, value: string) => {
         const cleaned = value.replace(/[^0-9]/g, '');
@@ -648,12 +674,12 @@ export function CloseShiftModal({ open, counter, currency, onClose }: CloseShift
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (closingCash === '') {
-            alert('Please enter counted closing cash.');
+            alert(isBn ? cm.alertMissingCash : 'Please enter counted closing cash.');
             return;
         }
 
         if (discrepancy !== 0 && !notes.trim()) {
-            alert('Please enter a closing note explaining the cash discrepancy (shortage or surplus).');
+            alert(isBn ? cm.alertMissingNote : 'Please enter a closing note explaining the cash discrepancy (shortage or surplus).');
             return;
         }
 
@@ -679,7 +705,7 @@ export function CloseShiftModal({ open, counter, currency, onClose }: CloseShift
                 },
                 onError: (errs) => {
                     setSubmitting(false);
-                    alert(Object.values(errs)[0] || 'Failed to close shift.');
+                    alert(Object.values(errs)[0] || (isBn ? cm.alertFailed : 'Failed to close shift.'));
                 },
             }
         );
@@ -697,78 +723,81 @@ export function CloseShiftModal({ open, counter, currency, onClose }: CloseShift
                 <div className="flex items-start justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 shrink-0">
                     <div>
                         <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                            Close Shift · {counter.code}
+                            {isBn ? `${cm.titlePrefix} ${counter.code}` : `Close Shift · ${counter.code}`}
                         </h3>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                            {session?.user_name || counter.current_user_name || 'Cashier'} · {session?.opened_at_time || 'Opened'} to {nowTime}
+                        <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                            {session?.user_name || counter.current_user_name || (isBn ? cashierBn.myShift.dashboard.cashierRole : 'Cashier')} ·{' '}
+                            {isBn
+                                ? `${toBnDigits(session?.opened_at_time || '')} ${cm.subtitleTo} ${toBnDigits(nowTime)}`
+                                : `${session?.opened_at_time || 'Opened'} to ${nowTime}`}
                         </p>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="p-1 rounded-[2px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                        className="p-2 rounded-[2px] text-slate-500 hover:text-slate-700 dark:hover:text-slate-200"
                     >
                         <X className="h-4 w-4" />
                     </button>
                 </div>
 
                 <form onSubmit={handleSubmit} className="p-5 space-y-3.5 overflow-y-auto">
-                    {/* Clean Drawer Formula matching Mockup */}
-                    <div className="space-y-1.5 text-xs">
+                    <div className="space-y-1.5 text-sm">
                         <div className="flex justify-between">
-                            <span className="text-slate-600 dark:text-slate-400">Opening Float</span>
+                            <span className="text-slate-700 dark:text-slate-300">{isBn ? cm.openingFloat : 'Opening Float'}</span>
                             <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
-                                {(session?.opening_float || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                {formatNum(session?.opening_float || 0)}
                             </span>
                         </div>
                         <div className="flex justify-between">
-                            <span className="text-slate-600 dark:text-slate-400">Cash Sales</span>
+                            <span className="text-slate-700 dark:text-slate-300">{isBn ? cm.cashSales : 'Cash Sales'}</span>
                             <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
-                                {(session?.cash_sales ?? session?.total_sales_amount ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                {formatNum(session?.cash_sales ?? session?.total_sales_amount ?? 0)}
                             </span>
                         </div>
                         {(session?.cash_in ?? 0) > 0 && (
                             <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
-                                <span>Cash In (Float Top-up)</span>
+                                <span>{isBn ? cm.cashIn : 'Cash In (Float Top-up)'}</span>
                                 <span className="tabular-nums font-semibold">
-                                    +{(session?.cash_in || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    +{formatNum(session?.cash_in || 0)}
                                 </span>
                             </div>
                         )}
                         {(session?.cash_out_total ?? 0) > 0 && (
                             <div className="flex justify-between text-amber-700 dark:text-amber-400">
-                                <span>Cash Out / Safe Drops</span>
+                                <span>{isBn ? cm.cashOut : 'Cash Out / Safe Drops'}</span>
                                 <span className="tabular-nums font-semibold">
-                                    − {(session?.cash_out_total || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                    − {formatNum(session?.cash_out_total || 0)}
                                 </span>
                             </div>
                         )}
                         <div className="flex justify-between">
-                            <span className="text-slate-600 dark:text-slate-400">Cash Refunds</span>
+                            <span className="text-slate-700 dark:text-slate-300">{isBn ? cm.cashRefunds : 'Cash Refunds'}</span>
                             <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
-                                − {(session?.cash_refunds || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                                − {formatNum(session?.cash_refunds || 0)}
                             </span>
                         </div>
-                        <div className="flex justify-between items-center px-3 py-2 mt-1 rounded-[2px] bg-[#0E5F3F]/[0.08] dark:bg-[#0E5F3F]/15 border border-[#0E5F3F]/20 font-bold">
-                            <span className="text-slate-900 dark:text-white">Expected Cash</span>
-                            <span className="tabular-nums text-sm text-slate-900 dark:text-white">
-                                {expectedCash.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        <div className="flex justify-between items-center px-3 py-2.5 mt-1 rounded-[2px] bg-[#0E5F3F]/[0.08] dark:bg-[#0E5F3F]/15 border border-[#0E5F3F]/20 font-bold">
+                            <span className="text-slate-900 dark:text-white">{isBn ? cm.expectedCash : 'Expected Cash'}</span>
+                            <span className="tabular-nums text-base text-[#0E5F3F] dark:text-emerald-300">
+                                {formatNum(expectedCash)}
                             </span>
                         </div>
                     </div>
 
-                    {/* Counted Cash (drawer) + BDT Note Counter */}
                     <div className="space-y-1.5">
                         <div className="flex items-center justify-between">
-                            <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                                Counted Cash (drawer)
+                            <label className="text-sm font-bold text-slate-800 dark:text-slate-200">
+                                {isBn ? cm.countedCashLabel : 'Counted Cash (drawer)'}
                             </label>
                             <button
                                 type="button"
                                 onClick={() => setUseDenominations((prev) => !prev)}
-                                className="text-[11px] font-semibold text-[#0E5F3F] hover:underline cursor-pointer"
+                                className="text-xs font-semibold text-[#0E5F3F] hover:underline cursor-pointer"
                             >
-                                {useDenominations ? 'Hide Note Counter' : 'Count by Notes'}
+                                {useDenominations
+                                    ? isBn ? cm.hideNoteCounter : 'Hide Note Counter'
+                                    : isBn ? cm.countByNotes : 'Count by Notes'}
                             </button>
                         </div>
 
@@ -776,14 +805,16 @@ export function CloseShiftModal({ open, counter, currency, onClose }: CloseShift
                             <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 p-2.5 rounded-[2px] bg-slate-50 dark:bg-[#12161c] border border-slate-200 dark:border-slate-800">
                                 {BDT_NOTES.map((note) => (
                                     <div key={note} className="flex flex-col gap-0.5">
-                                        <span className="text-[10px] font-bold text-slate-500 tabular-nums">৳{note} ×</span>
+                                        <span className="text-xs font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                                            ৳{isBn ? toBnDigits(note) : note} ×
+                                        </span>
                                         <input
                                             type="number"
                                             min="0"
                                             value={denominations[note] ?? ''}
                                             onChange={(e) => handleDenominationChange(note, e.target.value)}
                                             placeholder="0"
-                                            className="w-full rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151921] px-2 py-1 text-xs tabular-nums font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#0E5F3F]"
+                                            className="w-full min-h-[36px] rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#151921] px-2 py-1 text-sm tabular-nums font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#0E5F3F]"
                                         />
                                     </div>
                                 ))}
@@ -791,7 +822,7 @@ export function CloseShiftModal({ open, counter, currency, onClose }: CloseShift
                         )}
 
                         <div className="relative">
-                            <span className="absolute left-3 top-2 text-sm font-bold text-slate-700 dark:text-slate-300">
+                            <span className="absolute left-3 top-2.5 text-base font-bold text-slate-700 dark:text-slate-300">
                                 ৳
                             </span>
                             <input
@@ -800,72 +831,74 @@ export function CloseShiftModal({ open, counter, currency, onClose }: CloseShift
                                 min="0"
                                 value={closingCash}
                                 onChange={(e) => setClosingCash(e.target.value)}
-                                className="w-full rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] pl-7 pr-3 py-2 text-sm tabular-nums font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#0E5F3F]"
+                                className="w-full min-h-[44px] rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] pl-8 pr-3 py-2 text-base tabular-nums font-bold text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#0E5F3F]"
                                 placeholder="0.00"
                                 required
                             />
                         </div>
                     </div>
 
-                    {/* Live Discrepancy Bar */}
-                    <div className={`px-3 py-2 rounded-[2px] border text-xs flex items-center justify-between font-bold ${
+                    <div className={`px-3 py-2.5 rounded-[2px] border text-sm flex items-center justify-between font-bold ${
                         discrepancy === 0
-                            ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
                             : (discrepancy > 0
-                                ? 'bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300'
-                                : 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300')
+                                ? 'bg-blue-50 dark:bg-blue-950/30 border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-300'
+                                : 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-300')
                     }`}>
                         <div className="flex items-center gap-1.5">
-                            {discrepancy === 0 ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+                            {discrepancy === 0 ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />}
                             <span>
                                 {discrepancy === 0
-                                    ? 'Discrepancy (matched)'
+                                    ? isBn ? cm.discrepancyMatched : 'Discrepancy (matched)'
                                     : discrepancy > 0
-                                    ? 'Discrepancy (surplus)'
-                                    : 'Discrepancy (short)'}
+                                    ? isBn ? cm.discrepancySurplus : 'Discrepancy (surplus)'
+                                    : isBn ? cm.discrepancyShort : 'Discrepancy (short)'}
                             </span>
                         </div>
                         <span className="tabular-nums">
                             {discrepancy > 0
-                                ? `+ ${discrepancy.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                                ? `+ ${formatNum(discrepancy)}`
                                 : discrepancy < 0
-                                ? `− ${Math.abs(discrepancy).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                                : '0.00'}
+                                ? `− ${formatNum(Math.abs(discrepancy))}`
+                                : isBn ? '৳০.০০' : '0.00'}
                         </span>
                     </div>
 
-                    {/* Reason (required if not zero) */}
                     <div>
-                        <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1">
-                            Reason (required if not zero) {discrepancy !== 0 && <span className="text-rose-500">*</span>}
+                        <label className="block text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">
+                            {isBn ? `${cm.reasonLabel} (${cm.reasonRequiredHint})` : 'Reason (required if not zero)'}{' '}
+                            {discrepancy !== 0 && <span className="text-rose-500">*</span>}
                         </label>
                         <input
                             type="text"
                             value={notes}
                             onChange={(e) => setNotes(e.target.value)}
                             required={discrepancy !== 0}
-                            placeholder="[Write note]"
-                            className="w-full rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] px-3 py-2 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#0E5F3F]"
+                            placeholder={isBn ? cm.reasonPlaceholder : '[Write note]'}
+                            className="w-full min-h-[44px] rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] px-3 py-2 text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-1 focus:ring-[#0E5F3F]"
                         />
                     </div>
 
-                    {/* Non-cash info line */}
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400">
-                        Non-cash (info only): bKash / Mobile {(session?.mobile_sales || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Card {(session?.card_sales || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    <div className="text-xs text-slate-600 dark:text-slate-400">
+                        {isBn
+                            ? `${cm.nonCashInfo} ${formatNum(session?.mobile_sales || 0)} · ${cm.cardLabel} ${formatNum(session?.card_sales || 0)}`
+                            : `Non-cash (info only): bKash / Mobile ${(session?.mobile_sales || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} · Card ${(session?.card_sales || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
                     </div>
 
                     <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-                        <Button type="button" variant="outline" size="sm" onClick={onClose}>
-                            Cancel
+                        <Button type="button" variant="outline" size="sm" onClick={onClose} className="min-h-[44px] px-4 text-sm">
+                            {isBn ? cm.cancel : 'Cancel'}
                         </Button>
                         <Button
                             type="submit"
                             variant="primary"
                             size="sm"
                             disabled={submitting}
-                            className="bg-[#5CB85C] hover:bg-[#449D44] border border-[#4CAE4C] hover:bg-[#e03d15] text-white font-semibold px-4"
+                            className="min-h-[44px] px-4 text-sm bg-[#0E5F3F] hover:bg-[#09432B] border border-[#0E5F3F] text-white font-semibold"
                         >
-                            {submitting ? 'Closing Shift...' : 'Close Shift & Print Z-Report'}
+                            {submitting
+                                ? isBn ? cm.submitting : 'Closing Shift...'
+                                : isBn ? cm.submit : 'Close Shift & Print Z-Report'}
                         </Button>
                     </div>
                 </form>

@@ -3,11 +3,16 @@ import {
     BarcodeScanFeedback,
 } from '@/Components/BarcodeCameraModal';
 import { BarcodeSvg } from '@/Components/BarcodeSvg';
+import {
+    DocumentScanApplyPayload,
+    DocumentScanModal,
+} from '@/Components/DocumentScanModal';
 import { AnimatedSearchInput } from '@/Components/ui/AnimatedSearchInput';
 import { Button } from '@/Components/ui/Button';
 import { Input } from '@/Components/ui/Input';
 import { Select } from '@/Components/ui/Select';
 import { StatusDot } from '@/Components/ui/StatusDot';
+import { TableScrollContainer } from '@/Components/ui/TableScrollContainer';
 import { AppLayout } from '@/Layouts/AppLayout';
 import { formatCurrency, getCurrencySymbol } from '@/lib/format';
 import { Head, Link, router } from '@inertiajs/react';
@@ -31,11 +36,6 @@ import {
     UserPlus,
 } from 'lucide-react';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { TableScrollContainer } from '@/Components/ui/TableScrollContainer';
-import {
-    DocumentScanApplyPayload,
-    DocumentScanModal,
-} from '@/Components/DocumentScanModal';
 import HeldBillsModal, { HeldBill } from '../Pos/components/HeldBillsModal';
 import OrderPreviewModal from './components/OrderPreviewModal';
 import SalesCustomerModal from './components/SalesCustomerModal';
@@ -1062,9 +1062,8 @@ export default function CreateOrder({
 
                     {/* Single Unified Medicine Table (No second table!) */}
                     <TableScrollContainer
-                        className={`lg:fs:flex-1 lg:fs:min-h-0 lg:fs:overflow-y-auto ${
-                            filteredMedicines.length === 0 ? 'lg:fs:flex lg:fs:flex-col' : ''
-                        }`}
+                        className={`lg:fs:flex-1 lg:fs:min-h-0 lg:fs:overflow-y-auto ${filteredMedicines.length === 0 ? 'lg:fs:flex lg:fs:flex-col' : ''
+                            }`}
                     >
                         <table className="w-full min-w-[640px] text-left border-collapse shrink-0">
                             <thead className="sticky top-0 z-10 bg-[#F8FAFC] dark:bg-[#161a22]">

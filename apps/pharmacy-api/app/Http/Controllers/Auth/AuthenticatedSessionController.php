@@ -108,7 +108,7 @@ class AuthenticatedSessionController extends Controller
         return redirect()->intended(route('dashboard'));
     }
 
-    public function destroy(Request $request): RedirectResponse
+    public function destroy(Request $request): \Symfony\Component\HttpFoundation\Response
     {
         $isSubdomainPortal = $this->isSubdomainPortal($request);
 
@@ -117,7 +117,13 @@ class AuthenticatedSessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route($isSubdomainPortal ? 'login' : 'welcome');
+        $target = route($isSubdomainPortal ? 'login' : 'welcome', [], false);
+
+        if ($request->header('X-Inertia')) {
+            return Inertia::location($target);
+        }
+
+        return redirect($target);
     }
 
     public function demoEnter(Request $request): RedirectResponse

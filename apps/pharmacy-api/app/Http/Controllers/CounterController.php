@@ -42,8 +42,10 @@ class CounterController extends Controller
         $isCashier = ! $canManageCounters;
 
         if ($isCashier && $user) {
-            // Cashier context: only personal shift and available stations
+            // Cashier context: only personal shift and available stations in current tenant/branch
             $myActiveSession = CounterSession::query()
+                ->where('tenant_id', $tenant->id)
+                ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
                 ->where('user_id', $user->id)
                 ->where('status', 'open')
                 ->first();

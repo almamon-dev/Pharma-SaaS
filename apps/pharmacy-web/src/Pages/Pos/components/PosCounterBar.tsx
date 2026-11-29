@@ -55,7 +55,7 @@ export function PosCounterBar({
  size="sm"
  variant="primary"
  onClick={onOpenShift}
- className="bg-[#5CB85C] hover:bg-[#449D44] border border-[#4CAE4C] hover:bg-[#e03d15] text-white gap-1 text-xs font-semibold py-1 px-3 rounded-[2px]"
+ className="!bg-[#0E5F3F] hover:!bg-[#09472E] border !border-[#09472E] text-white gap-1 text-xs font-semibold py-1.5 px-3.5 rounded-[2px]"
  >
  <Play className="h-3.5 w-3.5 fill-current"/>
  Open Shift / Counter

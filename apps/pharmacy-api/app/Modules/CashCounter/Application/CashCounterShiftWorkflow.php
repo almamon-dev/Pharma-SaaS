@@ -68,19 +68,23 @@ final class CashCounterShiftWorkflow
         ): ShiftSessionSnapshot {
             $counter = $this->counters->lockForUpdate($command->tenantId, $command->counterId);
 
+            if ($command->branchId > 0 && $counter->branchId !== $command->branchId) {
+                throw CashCounterProblem::counterWrongBranch($counter->code);
+            }
+
             if (! $counter->isActive) {
                 throw CashCounterProblem::counterInactive($counter->code);
             }
 
-            // Rule 1: One open shift per cashier
+            // Rule 1: One open shift per cashier (reject even re-opening the same counter)
             $existingUserSession = $this->sessions->findOpenByUserForUpdate($command->tenantId, $command->cashierId);
-            if ($existingUserSession !== null && $existingUserSession->counterId !== $counter->id) {
+            if ($existingUserSession !== null) {
                 throw CashCounterProblem::cashierAlreadyHasOpenShift($existingUserSession->counterCode);
             }
 
-            // Rule 2: One active cashier per counter
+            // Rule 2: One active cashier per counter (reject if any open shift exists on this counter)
             $existingCounterSession = $this->sessions->findOpenByCounterForUpdate($command->tenantId, $counter->id);
-            if ($existingCounterSession !== null && $existingCounterSession->cashierId !== $command->cashierId) {
+            if ($existingCounterSession !== null) {
                 throw CashCounterProblem::counterOccupied($counter->code, $existingCounterSession->cashierName);
             }
 
@@ -90,7 +94,7 @@ final class CashCounterShiftWorkflow
 
             $openingFloatDecimal = $openingMoney->toDecimalString();
 
-            $session = $existingCounterSession ?? $this->sessions->createOpenSession(
+            $session = $this->sessions->createOpenSession(
                 tenantId: $command->tenantId,
                 branchId: $command->branchId,
                 counterId: $counter->id,
@@ -141,9 +145,7 @@ final class CashCounterShiftWorkflow
     ): ShiftSessionSnapshot {
         $existing = $this->sessions->findOpenByUser($tenantId, $cashierId);
         if ($existing !== null) {
-            $this->counters->markActive($existing->counterId, $cashierId);
-
-            return $existing;
+            throw CashCounterProblem::cashierAlreadyHasOpenShift($existing->counterCode);
         }
 
         $counter = $this->counters->findBestAvailableCounterForCashier($tenantId, $branchId, $cashierId);

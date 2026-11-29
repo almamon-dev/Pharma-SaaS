@@ -896,11 +896,11 @@ class DemoPharmacySeeder extends Seeder
                 'closed_at' => now()->subHours(3),
                 'opening_float' => 3000.00,
                 'system_expected_cash' => 8450.00,
-                'actual_closing_cash' => 8300.00,
-                'discrepancy_amount' => -150.00,
+                'closing_cash_counted' => 8300.00,
+                'discrepancy' => -150.00,
                 'total_sales_amount' => 5450.00,
                 'total_transactions' => 14,
-                'closing_notes' => 'Short by BDT 150 during rush hour shift handover — flagged for review.',
+                'notes' => 'Short by BDT 150 during rush hour shift handover — flagged for review.',
             ]);
         }
 

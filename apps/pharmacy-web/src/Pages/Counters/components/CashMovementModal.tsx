@@ -15,6 +15,7 @@ import {
     brtaTextareaClass,
 } from '@/Components/ui/BrtaForm';
 import { formatCurrency } from '@/lib/format';
+import { cashierBn, formatBnCurrency } from '@/i18n/cashierBn';
 import { PosCounterData } from '@/Pages/Pos/components/PosShiftModals';
 
 export type CashMovementType = 'cash_in' | 'cash_out' | 'safe_drop' | 'cash_refund';
@@ -25,6 +26,7 @@ interface CashMovementModalProps {
     currency: string;
     initialType?: CashMovementType;
     onClose: () => void;
+    locale?: 'en' | 'bn';
 }
 
 const MOVEMENT_OPTIONS: Array<{
@@ -80,6 +82,7 @@ export default function CashMovementModal({
     currency,
     initialType = 'cash_in',
     onClose,
+    locale = 'en',
 }: CashMovementModalProps) {
     const [type, setType] = useState<CashMovementType>(initialType);
     const [amount, setAmount] = useState<string>('');
@@ -90,8 +93,23 @@ export default function CashMovementModal({
 
     if (!open) return null;
 
+    const isBn = locale === 'bn';
+    const cmm = cashierBn.myShift.cashMovementModal;
+    const fmt = (val: number) => (isBn ? formatBnCurrency(val, cashierBn.currencySymbol) : formatCurrency(val, currency));
+
+    const localizedOptions = MOVEMENT_OPTIONS.map((opt) =>
+        isBn
+            ? {
+                  ...opt,
+                  label: cmm.options[opt.id].label,
+                  subtitle: cmm.options[opt.id].subtitle,
+                  placeholder: cmm.options[opt.id].placeholder,
+              }
+            : opt
+    );
+
     const currentExpected = counter.current_session?.system_expected_cash ?? 0;
-    const selectedOption = MOVEMENT_OPTIONS.find((o) => o.id === type) ?? MOVEMENT_OPTIONS[0];
+    const selectedOption = localizedOptions.find((o) => o.id === type) ?? localizedOptions[0];
     const parsedAmount = parseFloat(amount) || 0;
     const projectedExpected = Math.round((currentExpected + selectedOption.sign * parsedAmount) * 100) / 100;
 
@@ -117,7 +135,7 @@ export default function CashMovementModal({
                 },
                 onError: (errs) => {
                     setSubmitting(false);
-                    alert(Object.values(errs)[0] || 'Failed to record cash movement.');
+                    alert(Object.values(errs)[0] || (isBn ? cmm.alertFailed : 'Failed to record cash movement.'));
                 },
             }
         );
@@ -128,19 +146,19 @@ export default function CashMovementModal({
             open={open}
             onClose={onClose}
             onSubmit={handleSubmit}
-            title={`Cash Drawer Movement · ${counter.code}`}
-            subtitle="Cash In, Cash Out, Safe Drop বা Cash Refund রেকর্ড করুন"
+            title={isBn ? `${cmm.titlePrefix} ${counter.code}` : `Cash Drawer Movement · ${counter.code}`}
+            subtitle={isBn ? cmm.subtitle : 'Cash In, Cash Out, Safe Drop বা Cash Refund রেকর্ড করুন'}
             icon={<Wallet className="h-4 w-4" />}
             maxWidth="2xl"
             footerProps={{
-                submitLabel: `Record ${selectedOption.label}`,
+                submitLabel: isBn ? `${cmm.submitPrefix} ${selectedOption.label}` : `Record ${selectedOption.label}`,
                 submitting,
                 submitDisabled: parsedAmount <= 0 || !reason.trim(),
             }}
         >
             {/* Movement Type Selector */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {MOVEMENT_OPTIONS.map((opt) => {
+                {localizedOptions.map((opt) => {
                     const Icon = opt.icon;
                     const active = type === opt.id;
                     return (
@@ -148,7 +166,7 @@ export default function CashMovementModal({
                             key={opt.id}
                             type="button"
                             onClick={() => setType(opt.id)}
-                            className={`flex flex-col items-start p-2.5 rounded-[2px] border text-left transition-all cursor-pointer ${
+                            className={`flex flex-col items-start min-h-[60px] p-3 rounded-[2px] border text-left transition-all cursor-pointer ${
                                 active
                                     ? 'border-[#0E5F3F] bg-[#EAF5F0] dark:bg-[#0E5F3F]/15 ring-1 ring-[#0E5F3F]/30'
                                     : 'border-[#CCCCCC] dark:border-slate-700 bg-white dark:bg-[#181d25] hover:border-slate-400'
@@ -156,15 +174,15 @@ export default function CashMovementModal({
                         >
                             <div className="flex items-center gap-1.5 mb-0.5">
                                 <Icon
-                                    className={`h-3.5 w-3.5 ${
-                                        active ? 'text-[#0E5F3F]' : 'text-slate-400'
+                                    className={`h-4 w-4 ${
+                                        active ? 'text-[#0E5F3F]' : 'text-slate-500'
                                     }`}
                                 />
-                                <span className="text-xs font-bold text-[#222222] dark:text-white">
+                                <span className="text-sm font-bold text-[#222222] dark:text-white">
                                     {opt.label}
                                 </span>
                             </div>
-                            <span className="text-[10.5px] text-[#666666] dark:text-slate-400 leading-tight">
+                            <span className="text-xs text-slate-600 dark:text-slate-400 leading-tight">
                                 {opt.subtitle}
                             </span>
                         </button>
@@ -173,7 +191,7 @@ export default function CashMovementModal({
             </div>
 
             <BrtaFormGrid>
-                <BrtaField label={`Amount (${currency})`} required>
+                <BrtaField label={isBn ? cmm.amountLabel : `Amount (${currency})`} required>
                     <input
                         type="number"
                         step="0.01"
@@ -183,24 +201,24 @@ export default function CashMovementModal({
                         placeholder="0.00"
                         required
                         autoFocus
-                        className={`${brtaInputClass} font-mono font-bold`}
+                        className={`${brtaInputClass} min-h-[44px] font-mono font-bold text-sm`}
                     />
                 </BrtaField>
 
-                <BrtaField label="Reference / Receipt #">
+                <BrtaField label={isBn ? cmm.referenceLabel : 'Reference / Receipt #'}>
                     <input
                         type="text"
                         value={referenceNumber}
                         onChange={(e) => setReferenceNumber(e.target.value)}
-                        placeholder="e.g. INV-00042 / Voucher #12"
-                        className={`${brtaInputClass} font-mono`}
+                        placeholder={isBn ? cmm.referencePlaceholder : 'e.g. INV-00042 / Voucher #12'}
+                        className={`${brtaInputClass} min-h-[44px] font-mono text-sm`}
                     />
                 </BrtaField>
 
                 <BrtaField
-                    label="Reason (কারণ)"
+                    label={isBn ? cmm.reasonLabel : 'Reason (কারণ)'}
                     required
-                    hint="অডিটের জন্য বাধ্যতামূলক"
+                    hint={isBn ? cmm.reasonHint : 'অডিটের জন্য বাধ্যতামূলক'}
                     className="md:col-span-2"
                 >
                     <input
@@ -209,32 +227,32 @@ export default function CashMovementModal({
                         onChange={(e) => setReason(e.target.value)}
                         placeholder={selectedOption.placeholder}
                         required
-                        className={brtaInputClass}
+                        className={`${brtaInputClass} min-h-[44px] text-sm`}
                     />
                 </BrtaField>
 
-                <BrtaField label="Additional Notes" alignTop className="md:col-span-2">
+                <BrtaField label={isBn ? cmm.notesLabel : 'Additional Notes'} alignTop className="md:col-span-2">
                     <textarea
                         value={notes}
                         onChange={(e) => setNotes(e.target.value)}
                         rows={2}
-                        placeholder="Optional remarks..."
-                        className={brtaTextareaClass}
+                        placeholder={isBn ? cmm.notesPlaceholder : 'Optional remarks...'}
+                        className={`${brtaTextareaClass} text-sm`}
                     />
                 </BrtaField>
             </BrtaFormGrid>
 
             {/* Live Drawer Balance Preview */}
-            <div className="rounded-[2px] bg-[#F8FAF8] dark:bg-[#12161c] border border-[#CCCCCC] dark:border-slate-700 p-3 space-y-1.5 text-xs">
-                <div className="flex justify-between text-[#555555] dark:text-slate-400">
-                    <span>Current Expected Cash in Drawer:</span>
+            <div className="rounded-[2px] bg-[#F8FAF8] dark:bg-[#12161c] border border-[#CCCCCC] dark:border-slate-700 p-3 space-y-1.5 text-sm">
+                <div className="flex justify-between text-slate-700 dark:text-slate-300">
+                    <span>{isBn ? cmm.currentExpected : 'Current Expected Cash in Drawer:'}</span>
                     <span className="font-mono font-semibold text-[#222222] dark:text-slate-200">
-                        {formatCurrency(currentExpected, currency)}
+                        {fmt(currentExpected)}
                     </span>
                 </div>
                 <div className="flex justify-between">
-                    <span className="text-[#555555] dark:text-slate-400">
-                        {selectedOption.label} Adjustment:
+                    <span className="text-slate-700 dark:text-slate-300">
+                        {selectedOption.label} {isBn ? cmm.adjustmentSuffix : 'Adjustment:'}
                     </span>
                     <span
                         className={`font-mono font-bold ${
@@ -242,12 +260,12 @@ export default function CashMovementModal({
                         }`}
                     >
                         {selectedOption.sign > 0 ? '+' : '−'}
-                        {formatCurrency(parsedAmount, currency)}
+                        {fmt(parsedAmount)}
                     </span>
                 </div>
                 <div className="flex justify-between pt-1.5 border-t border-[#E5E7EB] dark:border-slate-700 font-bold text-[#222222] dark:text-white">
-                    <span>Projected Drawer Cash After Entry:</span>
-                    <span className="font-mono">{formatCurrency(projectedExpected, currency)}</span>
+                    <span>{isBn ? cmm.projectedExpected : 'Projected Drawer Cash After Entry:'}</span>
+                    <span className="font-mono">{fmt(projectedExpected)}</span>
                 </div>
             </div>
         </BrtaFormModal>

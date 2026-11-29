@@ -43,7 +43,16 @@ export const Header: React.FC<HeaderProps> = ({
     const hasSubscription = Boolean(subscription?.is_usable);
 
     const handleLogout = () => {
-        router.post(route('logout'));
+        setIsProfileOpen(false);
+        router.post(
+            route('logout', undefined, false),
+            {},
+            {
+                onError: () => {
+                    window.location.href = '/';
+                },
+            }
+        );
     };
 
     const roleDisplay = isSuperAdmin

@@ -17,6 +17,8 @@ import {
  UserPlus,
 } from 'lucide-react';
 import { AppLayout } from '@/Layouts/AppLayout';
+import { ShiftGateCard } from '@/Components/cashier/ShiftGateCard';
+import { cashierBn } from '@/i18n/cashierBn';
 import {
  BarcodeCameraModal,
  BarcodeScanFeedback,
@@ -126,6 +128,14 @@ interface PosProps {
  branchName?: string | null;
  counters?: PosCounterData[];
  activeCounter?: PosCounterData | null;
+ activeSession?: {
+ id: number;
+ counter_id: number;
+ opened_at?: string | null;
+ opening_float: number;
+ } | null;
+ canManageCounters?: boolean;
+ isCashier?: boolean;
 }
 
 type CatalogFilter = 'all' | 'in_stock' | 'rx';
@@ -194,7 +204,11 @@ export default function PosIndex({
  branchName,
  counters = [],
  activeCounter = null,
+ activeSession = null,
+ canManageCounters = false,
+ isCashier = false,
 }: PosProps) {
+ const hasOpenShift = Boolean(activeCounter && (activeSession || activeCounter.current_session));
  const { tenant, flash } = usePage<SharedPageProps>().props;
  const currency = tenant?.currentTenant?.currency_code ?? 'BDT';
  const currencySymbol = getCurrencySymbol(currency);
@@ -695,6 +709,20 @@ export default function PosIndex({
  }
  );
  };
+
+ if (isCashier && !hasOpenShift) {
+ return (
+ <AppLayout
+ title={cashierBn.nav.posTitle}
+ subtitle={branchName ?? undefined}
+ >
+ <ShiftGateCard
+ counters={counters}
+ canManageCounters={canManageCounters}
+ />
+ </AppLayout>
+ );
+ }
 
  return (
  <AppLayout

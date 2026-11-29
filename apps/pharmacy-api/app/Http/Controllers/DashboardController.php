@@ -192,10 +192,10 @@ class DashboardController extends Controller
         $cashDiscrepancyTotal = 0.0;
         if ($isBusinessOwner) {
             $discrepancyQuery = CounterSession::query()
-                ->whereNotNull('discrepancy_amount')
-                ->whereRaw('ABS(discrepancy_amount) > 0.01');
+                ->whereNotNull('discrepancy')
+                ->whereRaw('ABS(discrepancy) > 0.01');
             $cashDiscrepancyCount = (int) (clone $discrepancyQuery)->count();
-            $cashDiscrepancyTotal = round((float) (clone $discrepancyQuery)->sum('discrepancy_amount'), 2);
+            $cashDiscrepancyTotal = round((float) (clone $discrepancyQuery)->sum('discrepancy'), 2);
         }
 
         // Open Counters & Waiting Queue (for Owner, Co-Admin & Branch Manager)

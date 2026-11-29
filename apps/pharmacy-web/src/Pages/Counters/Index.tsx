@@ -40,6 +40,13 @@ import {
 import CashMovementModal from './components/CashMovementModal';
 import ZReportModal from './components/ZReportModal';
 import CashierShiftDashboard, { ShiftRecentOrder } from './components/CashierShiftDashboard';
+import { ShiftGateCard } from '@/Components/cashier/ShiftGateCard';
+import {
+ cashierBn,
+ formatBnCurrency,
+ ShiftPeriodKey,
+ toBnDigits,
+} from '@/i18n/cashierBn';
 
 export interface AssignedCashierData {
  id: number;
@@ -216,7 +223,8 @@ export default function CountersIndex({
  const myActiveCounter = counters.find(
  (c) =>
  c.status !== 'closed' &&
- (c.current_session?.user_id === currentUserId || c.current_user?.id === currentUserId)
+ Boolean(c.current_session) &&
+ c.current_session?.user_id === currentUserId
  );
  const canOpenPosNow = canManageCounters || (myActiveCounter?.status === 'active');
 
@@ -245,12 +253,12 @@ export default function CountersIndex({
 
  return (
  <AppLayout
- title={isCashier ? 'My Shift & Register' : 'Counters & Shifts'}
+ title={isCashier ? cashierBn.myShift.title : 'Counters & Shifts'}
  subtitle={
  isCashier
  ? myActiveCounter
- ? `${branchName ?? 'Branch'} · Shift running on ${myActiveCounter.code}`
- : `${branchName ?? 'Branch'} · Personal shift station, float, and sales log`
+ ? `${branchName ?? cashierBn.myShift.branchFallback} · ${cashierBn.myShift.subtitleOpenPrefix} ${toBnDigits(myActiveCounter.code)}`
+ : `${branchName ?? cashierBn.myShift.branchFallback} · ${cashierBn.myShift.subtitleClosed}`
  : `${branchName ?? 'Branch'} · Counter terminals, cashier shift schedules, & dynamic queues`
  }
  actions={
@@ -286,29 +294,17 @@ export default function CountersIndex({
  type="button"
  variant="primary"
  size="sm"
- className="gap-1.5 text-xs font-medium rounded-[2px]"
+ className="min-h-[44px] px-4 gap-1.5 text-sm font-bold rounded-[2px]"
  >
- <ShoppingCart className="h-3.5 w-3.5"/>
- <span>Open POS Terminal</span>
+ <ShoppingCart className="h-4 w-4"/>
+ <span>{cashierBn.myShift.openPosButton}</span>
  </Button>
  </Link>
- ) : (
- <Button
- type="button"
- variant="primary"
- size="sm"
- disabled
- title="Open a shift on a counter first to unlock POS Terminal"
- className="gap-1.5 text-xs font-medium rounded-[2px] cursor-not-allowed"
- >
- <ShoppingCart className="h-3.5 w-3.5"/>
- <span>Open POS Terminal</span>
- </Button>
- )}
+ ) : null}
  </div>
  }
  >
- <Head title={isCashier ? 'My Shift & Register' : 'Counters & Shifts'} />
+ <Head title={isCashier ? cashierBn.myShift.title : 'Counters & Shifts'} />
 
  <div className="space-y-3.5">
  {/* Segmented Control & Search */}
@@ -374,19 +370,11 @@ export default function CountersIndex({
  />
  </div>
  </div>
- ) : !myActiveCounter ? (
- <div className="flex items-center justify-between text-xs py-1 text-slate-600 dark:text-slate-400">
- <span className="font-semibold text-slate-800 dark:text-slate-200">
- Select an Available Counter to Open Shift
- </span>
- <span className="text-[11px] text-slate-500">
- Logged in as: <strong className="text-slate-800 dark:text-slate-200">Cashier</strong>
- </span>
- </div>
  ) : null}
 
- {/* Cashier Active Shift Full-Width Dashboard OR Counter Stations Grid */}
- {isCashier && myActiveCounter ? (
+ {/* Cashier Shift Gate / Active Shift Dashboard OR Admin Counter Stations Grid */}
+ {isCashier ? (
+ myActiveCounter ? (
  <CashierShiftDashboard
  counter={myActiveCounter}
  recentOrders={recentOrders}
@@ -397,6 +385,12 @@ export default function CountersIndex({
  onResumeShift={() => setResumeCounter(myActiveCounter)}
  onCloseShift={() => setCloseShiftCounter(myActiveCounter)}
  />
+ ) : (
+ <ShiftGateCard
+ counters={counters}
+ canManageCounters={canManageCounters}
+ />
+ )
  ) : filteredCounters.length === 0 ? (
  <div className="text-center py-10 rounded-[2px] border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-[#12161c] p-6">
  <Store className="h-8 w-8 mx-auto text-slate-400 mb-2"/>
@@ -779,11 +773,13 @@ export default function CountersIndex({
  <div className="px-4 py-3 border-b border-[#E2E6E1] dark:border-slate-800 flex items-center justify-between bg-[#F5F7F4] dark:bg-[#151921]">
  <div className="flex items-center gap-2">
  <Layers className="h-4 w-4 text-[#0E5F3F] dark:text-emerald-400"/>
- <h3 className="text-sm font-bold text-[#0E5F3F] dark:text-emerald-400">
- {isCashier ? 'My Shift History & Z-Reports' : 'Shift Sessions & Z-Report Audit Log'}
+ <h3 className="text-base font-bold text-[#0E5F3F] dark:text-emerald-400">
+ {isCashier ? cashierBn.myShift.history.title : 'Shift Sessions & Z-Report Audit Log'}
  </h3>
- <span className="tabular-nums text-[11px] px-2 py-0.5 rounded-[2px] bg-white dark:bg-slate-800 border border-[#D5DBD3] dark:border-slate-700 font-semibold text-[#333333] dark:text-slate-300">
- {recentSessions.length} {recentSessions.length === 1 ? 'record' : 'records'}
+ <span className="tabular-nums text-xs px-2 py-0.5 rounded-[2px] bg-white dark:bg-slate-800 border border-[#D5DBD3] dark:border-slate-700 font-semibold text-[#333333] dark:text-slate-300">
+ {isCashier
+ ? `${toBnDigits(recentSessions.length)} ${cashierBn.myShift.history.recordsSuffix}`
+ : `${recentSessions.length} ${recentSessions.length === 1 ? 'record' : 'records'}`}
  </span>
  </div>
  </div>
@@ -794,26 +790,26 @@ export default function CountersIndex({
  columns={[
  {
  id: 'counter_name',
- label: 'Counter',
+ label: isCashier ? cashierBn.myShift.history.columns.counter : 'Counter',
  render: (s) => (
- <div className="font-sans font-bold text-slate-900 dark:text-white">
+ <div className="font-sans font-bold text-slate-900 dark:text-white text-sm">
  <div>
- <span className="px-1 py-0.5 rounded-[2px] bg-slate-100 dark:bg-slate-800 font-mono text-[10.5px] mr-1.5 text-slate-700 dark:text-slate-300">
- {s.counter_code}
+ <span className="px-1.5 py-0.5 rounded-[2px] bg-slate-100 dark:bg-slate-800 font-mono text-xs mr-1.5 text-slate-700 dark:text-slate-300">
+ {isCashier ? toBnDigits(s.counter_code || '') : s.counter_code}
  </span>
  {s.counter_name}
  </div>
  {s.z_report_number && (
  <div className="flex items-center gap-1.5 mt-0.5">
- <span className="text-[10px] font-mono text-[#0E5F3F]">
- {s.z_report_number}
+ <span className="text-xs font-mono text-[#0E5F3F]">
+ {isCashier ? toBnDigits(s.z_report_number) : s.z_report_number}
  </span>
  {s.is_force_closed && (
  <span
- className="px-1 py-0.2 rounded-[2px] text-[9px] font-sans font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
- title={s.force_close_reason || 'Force closed by supervisor'}
+ className="px-1.5 py-0.5 rounded-[2px] text-[11px] font-sans font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800"
+ title={s.force_close_reason || (isCashier ? cashierBn.myShift.history.forceClosed : 'Force closed by supervisor')}
  >
- Force Closed
+ {isCashier ? cashierBn.myShift.history.forceClosed : 'Force Closed'}
  </span>
  )}
  </div>
@@ -823,74 +819,81 @@ export default function CountersIndex({
  },
  {
  id: 'user_name',
- label: 'Cashier',
+ label: isCashier ? cashierBn.myShift.history.columns.cashier : 'Cashier',
  render: (s) => (
- <span className="text-slate-700 dark:text-slate-300">
- {s.user_name || 'Staff'}
+ <span className="text-sm text-slate-800 dark:text-slate-200">
+ {s.user_name || (isCashier ? cashierBn.myShift.dashboard.cashierRole : 'Staff')}
  </span>
  ),
  },
  {
  id: 'shift',
- label: 'Shift',
- render: (s) => (
- <span className="capitalize text-slate-600 dark:text-slate-400">
- {s.shift || 'Morning'}
+ label: isCashier ? cashierBn.myShift.history.columns.shift : 'Shift',
+ render: (s) => {
+ const shiftKey = (s.shift || 'morning').toLowerCase() as ShiftPeriodKey;
+ return (
+ <span className="capitalize text-sm text-slate-700 dark:text-slate-300">
+ {isCashier ? (cashierBn.myShift.shiftLabels[shiftKey] ?? cashierBn.myShift.shiftLabels.morning) : (s.shift || 'Morning')}
  </span>
- ),
+ );
+ },
  },
  {
  id: 'opened_at',
- label: 'Timing',
+ label: isCashier ? cashierBn.myShift.history.columns.timing : 'Timing',
  render: (s) => (
- <div className="text-slate-500 font-mono">
- <div>{s.opened_at}</div>
+ <div className="text-slate-700 dark:text-slate-300 font-mono text-sm">
+ <div>{isCashier ? toBnDigits(s.opened_at || '—') : s.opened_at}</div>
  {s.closed_at && (
- <div className="text-[10px] text-slate-400">Closed: {s.closed_at}</div>
+ <div className="text-xs text-slate-600 dark:text-slate-400">
+ {isCashier ? `${cashierBn.myShift.history.closedPrefix} ${toBnDigits(s.closed_at)}` : `Closed: ${s.closed_at}`}
+ </div>
  )}
  </div>
  ),
  },
  {
  id: 'opening_float',
- label: 'Opening Float',
+ label: isCashier ? cashierBn.myShift.history.columns.openingFloat : 'Opening Float',
  className: 'text-right',
  render: (s) => (
- <span className="font-mono text-slate-700 dark:text-slate-300 whitespace-nowrap">
- {formatCurrency(s.opening_float, currency)}
+ <span className="font-mono text-sm text-slate-800 dark:text-slate-200 whitespace-nowrap">
+ {isCashier ? formatBnCurrency(s.opening_float) : formatCurrency(s.opening_float, currency)}
  </span>
  ),
  },
  {
  id: 'total_sales_amount',
- label: 'Sales',
+ label: isCashier ? cashierBn.myShift.history.columns.sales : 'Sales',
  className: 'text-right',
  render: (s) => (
- <span className="font-mono font-bold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">
- {formatCurrency(s.total_sales_amount, currency)} ({s.total_transactions})
+ <span className="font-mono font-bold text-sm text-emerald-700 dark:text-emerald-400 whitespace-nowrap">
+ {isCashier
+ ? `${formatBnCurrency(s.total_sales_amount)} (${toBnDigits(s.total_transactions)})`
+ : `${formatCurrency(s.total_sales_amount, currency)} (${s.total_transactions})`}
  </span>
  ),
  },
  {
  id: 'closing_cash_counted',
- label: 'Counted Cash',
+ label: isCashier ? cashierBn.myShift.history.columns.countedCash : 'Counted Cash',
  className: 'text-right',
  render: (s) => (
- <span className="font-mono font-semibold text-slate-900 dark:text-white whitespace-nowrap">
+ <span className="font-mono font-semibold text-sm text-slate-900 dark:text-white whitespace-nowrap">
  {s.closing_cash_counted !== null && s.closing_cash_counted !== undefined
- ? formatCurrency(s.closing_cash_counted, currency)
- : 'In Progress'}
+ ? (isCashier ? formatBnCurrency(s.closing_cash_counted) : formatCurrency(s.closing_cash_counted, currency))
+ : (isCashier ? cashierBn.myShift.history.inProgress : 'In Progress')}
  </span>
  ),
  },
  {
  id: 'discrepancy',
- label: 'Discrepancy',
+ label: isCashier ? cashierBn.myShift.history.columns.discrepancy : 'Discrepancy',
  className: 'text-right',
  render: (s) =>
  s.discrepancy !== null && s.discrepancy !== undefined ? (
  <span
- className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-[2px] font-mono font-bold text-[10.5px] whitespace-nowrap ${
+ className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-[2px] font-mono font-bold text-xs whitespace-nowrap ${
  s.discrepancy === 0
  ? 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40'
  : (s.discrepancy ?? 0) > 0
@@ -900,32 +903,36 @@ export default function CountersIndex({
  >
  {s.discrepancy === 0 ? (
  <>
- <Check className="h-3 w-3"/>
- <span>0.00</span>
+ <Check className="h-3.5 w-3.5"/>
+ <span>{isCashier ? cashierBn.myShift.history.matchedZero : '0.00'}</span>
  </>
  ) : (s.discrepancy ?? 0) > 0 ? (
- `+${formatCurrency(s.discrepancy, currency)}`
+ `+${isCashier ? formatBnCurrency(s.discrepancy) : formatCurrency(s.discrepancy, currency)}`
  ) : (
- formatCurrency(s.discrepancy, currency)
+ isCashier ? formatBnCurrency(s.discrepancy) : formatCurrency(s.discrepancy, currency)
  )}
  </span>
  ) : (
- <span className="text-slate-400">—</span>
+ <span className="text-slate-500">—</span>
  ),
  },
  {
  id: 'status',
- label: 'Status',
+ label: isCashier ? cashierBn.myShift.history.columns.status : 'Status',
  className: 'text-center',
  render: (s) => (
  <span
- className={`px-1.5 py-0.5 rounded-[2px] text-[10px] font-bold capitalize ${
+ className={`px-2 py-0.5 rounded-[2px] text-xs font-bold capitalize ${
  s.status === 'open'
  ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
- : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+ : 'bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200'
  }`}
  >
- {s.status}
+ {isCashier
+ ? s.status === 'open'
+ ? cashierBn.myShift.history.statusOpen
+ : cashierBn.myShift.history.statusClosed
+ : s.status}
  </span>
  ),
  },
@@ -940,11 +947,15 @@ export default function CountersIndex({
  <button
  type="button"
  onClick={() => setZReportSessionId(s.id)}
- className="inline-flex items-center gap-1 px-2 py-1 rounded-[2px] text-[10.5px] font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-[#0E5F3F] hover:text-white transition-colors cursor-pointer"
+ className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 py-1 rounded-[2px] text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-[#0E5F3F] hover:text-white transition-colors cursor-pointer"
  title={s.status === 'closed' ? 'View & Print Z-Report' : 'View Live X-Report'}
  >
- <Printer className="h-3 w-3"/>
- <span>{s.status === 'closed' ? 'Z-Report' : 'X-Report'}</span>
+ <Printer className="h-3.5 w-3.5"/>
+ <span>
+ {s.status === 'closed'
+ ? (isCashier ? cashierBn.myShift.history.zReportButton : 'Z-Report')
+ : (isCashier ? cashierBn.myShift.history.xReportButton : 'X-Report')}
+ </span>
  </button>
  {canManageCounters && s.status === 'closed' && (
  <button
@@ -958,12 +969,13 @@ export default function CountersIndex({
  )}
  </div>
  )}
- actionsColumnClassName="w-[130px] min-w-[130px]"
- emptyState={<EmptyState title="No shift sessions recorded yet." />}
+ actionsColumnClassName="w-[145px] min-w-[145px]"
+ emptyState={<EmptyState title={isCashier ? cashierBn.myShift.history.emptyTitle : 'No shift sessions recorded yet.'} />}
  />
+ {sessionTotal > 0 && (
  <TablePagination
  total={sessionTotal}
- fromIdx={sessionTotal > 0 ? sessionStartIdx + 1 : 0}
+ fromIdx={sessionStartIdx + 1}
  toIdx={Math.min(sessionStartIdx + sessionPerPage, sessionTotal)}
  perPage={sessionPerPage}
  currentPage={validSessionPage}
@@ -978,6 +990,7 @@ export default function CountersIndex({
  hasNext={validSessionPage < sessionTotalPages}
  variant="table"
  />
+ )}
  </div>
  </div>
 
@@ -1018,6 +1031,7 @@ export default function CountersIndex({
  <TakeBreakModal
  open={!!breakCounter}
  counter={breakCounter}
+ locale={isCashier ? 'bn' : 'en'}
  onClose={() => setBreakCounter(null)}
  />
  )}
@@ -1027,6 +1041,7 @@ export default function CountersIndex({
  open={!!closeShiftCounter}
  counter={closeShiftCounter}
  currency={currency}
+ locale={isCashier ? 'bn' : 'en'}
  onClose={() => setCloseShiftCounter(null)}
  />
  )}
@@ -1045,12 +1060,14 @@ export default function CountersIndex({
  open={!!cashMovementCounter}
  counter={cashMovementCounter}
  currency={currency}
+ locale={isCashier ? 'bn' : 'en'}
  onClose={() => setCashMovementCounter(null)}
  />
  )}
 
  <ZReportModal
  sessionId={zReportSessionId}
+ locale={isCashier ? 'bn' : 'en'}
  onClose={() => setZReportSessionId(null)}
  />
 
@@ -1059,48 +1076,54 @@ export default function CountersIndex({
  <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
  <div className="w-full max-w-sm rounded-[4px] bg-white dark:bg-[#151921] border border-slate-200 dark:border-slate-800 shadow-2xl p-4">
  <div className="flex items-center justify-between pb-2.5 border-b border-slate-200 dark:border-slate-800 mb-3">
- <h3 className="text-xs font-bold text-slate-900 dark:text-white">
- Unlock Counter · {resumeCounter.code}
+ <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+ {isCashier
+ ? `${cashierBn.myShift.resumeModal.titlePrefix} ${toBnDigits(resumeCounter.code)}`
+ : `Unlock Counter · ${resumeCounter.code}`}
  </h3>
  <button
  type="button"
  onClick={() => setResumeCounter(null)}
- className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+ className="p-1.5 text-slate-500 hover:text-slate-700 dark:hover:text-slate-200"
  >
  <X className="h-4 w-4"/>
  </button>
  </div>
 
  <form onSubmit={handleResumeService} className="space-y-3">
- <p className="text-xs text-slate-600 dark:text-slate-400">
- Counter is on break ({resumeCounter.current_break_reason}). Enter Cashier 4-digit PIN to unlock.
+ <p className="text-sm text-slate-700 dark:text-slate-300">
+ {isCashier
+ ? `${cashierBn.myShift.resumeModal.descriptionPrefix} (${resumeCounter.current_break_reason ?? ''})${cashierBn.myShift.resumeModal.descriptionSuffix}`
+ : `Counter is on break (${resumeCounter.current_break_reason}). Enter Cashier 4-digit PIN to unlock.`}
  </p>
 
  <input
  type="password"
- placeholder="Enter Cashier PIN"
+ placeholder={isCashier ? cashierBn.myShift.resumeModal.pinPlaceholder : 'Enter Cashier PIN'}
  autoFocus
  value={resumePin}
  onChange={(e) => setResumePin(e.target.value)}
- className="w-full rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] px-3 py-2 text-center text-sm font-bold tracking-widest text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#0E5F3F]"
+ className="w-full min-h-[44px] rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] px-3 py-2 text-center text-base font-bold tracking-widest text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-[#0E5F3F]"
  />
 
  {resumeError && (
- <p className="text-xs text-rose-500 font-medium">{resumeError}</p>
+ <p className="text-sm text-rose-600 font-medium">{resumeError}</p>
  )}
 
- <div className="flex items-center justify-end gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
- <Button type="button"variant="outline"size="sm"onClick={() => setResumeCounter(null)} className="rounded-[2px]">
- Cancel
+ <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+ <Button type="button" variant="outline" size="sm" onClick={() => setResumeCounter(null)} className="min-h-[44px] px-4 text-sm rounded-[2px]">
+ {isCashier ? cashierBn.myShift.resumeModal.cancel : 'Cancel'}
  </Button>
  <Button
  type="submit"
  variant="primary"
  size="sm"
  disabled={resumeSubmitting || !resumePin}
- className="bg-[#5CB85C] hover:bg-[#449D44] border border-[#4CAE4C] hover:bg-[#e03d15] text-white rounded-[2px]"
+ className="min-h-[44px] px-4 text-sm bg-[#0E5F3F] hover:bg-[#09432B] border border-[#0E5F3F] text-white rounded-[2px]"
  >
- {resumeSubmitting ? 'Unlocking...' : 'Unlock Terminal'}
+ {resumeSubmitting
+ ? (isCashier ? cashierBn.myShift.resumeModal.submitting : 'Unlocking...')
+ : (isCashier ? cashierBn.myShift.resumeModal.submit : 'Unlock Terminal')}
  </Button>
  </div>
  </form>

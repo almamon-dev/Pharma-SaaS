@@ -18,6 +18,11 @@ final class CashCounterProblem extends DomainProblem
         return new self('COUNTER_INACTIVE', "Counter {$counterCode} is inactive and cannot open a shift.", 422, 'counter');
     }
 
+    public static function counterWrongBranch(string $counterCode): self
+    {
+        return new self('COUNTER_WRONG_BRANCH', "Counter {$counterCode} does not belong to the active branch.", 422, 'counter');
+    }
+
     public static function cashierAlreadyHasOpenShift(?string $otherCounterCode): self
     {
         return new self(

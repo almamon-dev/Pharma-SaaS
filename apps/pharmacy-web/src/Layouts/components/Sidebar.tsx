@@ -188,7 +188,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             },
         ];
     } else if (isBusinessOwner) {
-        // ১. Super Admin (Business Owner)
+        // ১. Super Admin (Business Owner) — Flat direct menu without submenus
         roleSubtitle = 'Super Admin (Owner)';
         navEntries = [
             {
@@ -200,42 +200,38 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             },
             {
                 category: 'Company Overview',
-                group: 'Organization',
+                name: 'Branches',
+                href: toPath('branches.index'),
+                active: route().current('branches.*'),
                 icon: GitBranch,
-                items: [
-                    {
-                        name: 'Branches',
-                        href: toPath('branches.index'),
-                        active: route().current('branches.*'),
-                    },
-                    {
-                        name: 'Business Tenants',
-                        href: toPath('tenants.index'),
-                        active: route().current('tenants.*'),
-                    },
-                    {
-                        name: 'Counter Monitoring',
-                        href: toPath('counters.monitoring'),
-                        active: route().current('counters.monitoring'),
-                    },
-                ],
             },
             {
                 category: 'Company Overview',
-                group: 'Users & Roles',
+                name: 'Business Tenants',
+                href: toPath('tenants.index'),
+                active: route().current('tenants.*'),
+                icon: Store,
+            },
+            {
+                category: 'Company Overview',
+                name: 'Counter Monitoring',
+                href: toPath('counters.monitoring'),
+                active: route().current('counters.monitoring'),
+                icon: Monitor,
+            },
+            {
+                category: 'Company Overview',
+                name: 'Admins, Managers & Staff',
+                href: toPath('team.index'),
+                active: isTeamUsersView,
                 icon: Users,
-                items: [
-                    {
-                        name: 'Admins, Managers & Staff',
-                        href: toPath('team.index'),
-                        active: isTeamUsersView,
-                    },
-                    {
-                        name: 'Role Permissions',
-                        href: `${toPath('team.index')}?tab=matrix`,
-                        active: route().current('team.index') && isTeamMatrixTab,
-                    },
-                ],
+            },
+            {
+                category: 'Company Overview',
+                name: 'Role Permissions',
+                href: `${toPath('team.index')}?tab=matrix`,
+                active: route().current('team.index') && isTeamMatrixTab,
+                icon: ShieldCheck,
             },
             {
                 category: 'Company Overview',
@@ -254,35 +250,38 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             },
             {
                 category: 'Catalog & Finance',
-                group: 'Financial Reports',
+                name: 'Profit & Loss (P&L)',
+                href: toPath('accounting.simple-pnl'),
+                active: route().current('accounting.simple-pnl'),
                 icon: FileSpreadsheet,
-                items: [
-                    {
-                        name: 'Profit & Loss (P&L)',
-                        href: toPath('accounting.simple-pnl'),
-                        active: route().current('accounting.simple-pnl'),
-                    },
-                    {
-                        name: 'Cash Flow & Reports',
-                        href: toPath('accounting.extra-reports'),
-                        active: route().current('accounting.extra-reports*'),
-                    },
-                    {
-                        name: 'VAT Summary',
-                        href: toPath('accounting.vat-summary'),
-                        active: route().current('accounting.vat-summary'),
-                    },
-                    {
-                        name: 'Parties & Ageing',
-                        href: toPath('accounting.parties.index'),
-                        active: route().current('accounting.parties.*'),
-                    },
-                    {
-                        name: 'Day & Cash Book',
-                        href: toPath('accounting.dashboard'),
-                        active: route().current('accounting.dashboard'),
-                    },
-                ],
+            },
+            {
+                category: 'Catalog & Finance',
+                name: 'Cash Flow & Reports',
+                href: toPath('accounting.extra-reports'),
+                active: route().current('accounting.extra-reports*'),
+                icon: Layers,
+            },
+            {
+                category: 'Catalog & Finance',
+                name: 'VAT Summary',
+                href: toPath('accounting.vat-summary'),
+                active: route().current('accounting.vat-summary'),
+                icon: FileSpreadsheet,
+            },
+            {
+                category: 'Catalog & Finance',
+                name: 'Parties & Ageing',
+                href: toPath('accounting.parties.index'),
+                active: route().current('accounting.parties.*'),
+                icon: Contact2,
+            },
+            {
+                category: 'Catalog & Finance',
+                name: 'Day & Cash Book',
+                href: toPath('accounting.dashboard'),
+                active: route().current('accounting.dashboard'),
+                icon: Wallet,
             },
             {
                 category: 'Governance & Billing',
@@ -293,30 +292,31 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
             },
             {
                 category: 'Governance & Billing',
-                group: 'Settings & Billing',
+                name: 'Business Settings',
+                href: toPath('settings.business'),
+                active: route().current('settings.business*'),
                 icon: Settings,
-                items: [
-                    {
-                        name: 'Business Settings',
-                        href: toPath('settings.business'),
-                        active: route().current('settings.business*'),
-                    },
-                    {
-                        name: 'Subscription & Plans',
-                        href: toPath('subscription.index'),
-                        active: route().current('subscription.*'),
-                    },
-                    {
-                        name: 'Browse Plans',
-                        href: toPath('plans.index'),
-                        active: route().current('plans.*'),
-                    },
-                    {
-                        name: 'Security & Profile',
-                        href: toPath('settings.profile'),
-                        active: route().current('settings.profile*'),
-                    },
-                ],
+            },
+            {
+                category: 'Governance & Billing',
+                name: 'Subscription & Plans',
+                href: toPath('subscription.index'),
+                active: route().current('subscription.*'),
+                icon: CreditCard,
+            },
+            {
+                category: 'Governance & Billing',
+                name: 'Browse Plans',
+                href: toPath('plans.index'),
+                active: route().current('plans.*'),
+                icon: Sparkles,
+            },
+            {
+                category: 'Governance & Billing',
+                name: 'Security & Profile',
+                href: toPath('settings.profile'),
+                active: route().current('settings.profile*'),
+                icon: UserCog,
             },
         ];
     } else if (primaryRole === 'co_admin' || primaryRole === 'admin') {
@@ -727,8 +727,21 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
         ];
     }
 
+    const [loggingOut, setLoggingOut] = React.useState(false);
+
     const handleLogout = () => {
-        router.post(toPath('logout'));
+        if (loggingOut) return;
+        setLoggingOut(true);
+        router.post(
+            toPath('logout'),
+            {},
+            {
+                onError: () => {
+                    window.location.href = '/';
+                },
+                onFinish: () => setLoggingOut(false),
+            }
+        );
     };
 
     return (

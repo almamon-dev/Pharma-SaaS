@@ -1,10 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Head, Link, usePage } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { AlertCircle, CheckCircle2, LucideIcon, Maximize2, Minimize2 } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import { Header } from './components/Header';
 import { PageHeader, PageHeaderBreadcrumb } from '@/Components/ui/PageHeader';
 import { BrtaFormModal } from '@/Components/ui/BrtaForm';
+import { PageLoadingSkeleton } from '@/Components/ui/PageLoadingSkeleton';
 import { SharedPageProps } from '@/types';
 import { cn } from '@/lib/cn';
 
@@ -108,7 +109,29 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         );
 
     const [isProfileOpen, setIsProfileOpen] = useState(false);
+    const [isNavigating, setIsNavigating] = useState(false);
     const profileRef = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        const offStart = router.on('start', (event) => {
+            const visit = event.detail.visit;
+            if (
+                visit.method === 'get' &&
+                !visit.preserveState &&
+                visit.only.length === 0
+            ) {
+                setIsNavigating(true);
+            }
+        });
+        const offFinish = router.on('finish', () => {
+            setIsNavigating(false);
+        });
+
+        return () => {
+            offStart();
+            offFinish();
+        };
+    }, []);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -277,18 +300,24 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                             </div>
                         )}
 
-                        {!focusMode && !hidePageHeader && (subtitle || headerActions) && (
-                            <PageHeader
-                                title={title}
-                                description={subtitle}
-                                icon={icon}
-                                badge={badge}
-                                breadcrumbs={breadcrumbs}
-                                actions={headerActions}
-                            />
-                        )}
+                        {isNavigating ? (
+                            <PageLoadingSkeleton />
+                        ) : (
+                            <>
+                                {!focusMode && !hidePageHeader && (subtitle || headerActions) && (
+                                    <PageHeader
+                                        title={title}
+                                        description={subtitle}
+                                        icon={icon}
+                                        badge={badge}
+                                        breadcrumbs={breadcrumbs}
+                                        actions={headerActions}
+                                    />
+                                )}
 
-                        {children}
+                                {children}
+                            </>
+                        )}
                     </div>
 
                     {!focusMode && (

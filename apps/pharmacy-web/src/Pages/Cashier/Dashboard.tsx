@@ -31,6 +31,8 @@ import {
  X,
 } from 'lucide-react';
 import { AppLayout } from '@/Layouts/AppLayout';
+import { ShiftGateCard } from '@/Components/cashier/ShiftGateCard';
+import { cashierBn } from '@/i18n/cashierBn';
 import { Button } from '@/Components/ui/Button';
 import { DataTable, Column, EmptyState, TableActionMenu } from '@/Components/tables';
 import { PosReceiptData, SharedPageProps } from '@/types';
@@ -143,6 +145,8 @@ interface CashierDashboardProps {
  recentTransactions?: RecentTransactionItem[];
  latestActivity?: LatestActivityItem[];
  availableCounters: PosCounterData[];
+ canManageCounters?: boolean;
+ isCashier?: boolean;
  currency: string;
  branchName?: string;
 }
@@ -155,6 +159,7 @@ export default function CashierDashboard({
  recentTransactions = [],
  latestActivity = [],
  availableCounters = [],
+ canManageCounters = false,
  currency = 'BDT',
  branchName,
 }: CashierDashboardProps) {
@@ -697,13 +702,16 @@ export default function CashierDashboard({
 
  return (
  <AppLayout
- title="Cashier Station & Queue"
- focusModeKey="cashier"
- subtitle={`${branchName ?? 'Dhanmondi 27 Care Point'} • Process incoming salesman orders, collect payments, and print invoices`}
+ title={hasOpenShift ? 'Cashier Station & Queue' : cashierBn.nav.stationTitle}
+ focusModeKey={hasOpenShift ? 'cashier' : undefined}
+ subtitle={
+ hasOpenShift
+ ? `${branchName ?? 'Dhanmondi 27 Care Point'} • Process incoming salesman orders, collect payments, and print invoices`
+ : branchName ?? undefined
+ }
  actions={
+ hasOpenShift ? (
  <div className="flex flex-wrap items-center gap-2">
- {hasOpenShift ? (
- <>
  {isServing && (
  <Button
  type="button"
@@ -769,24 +777,18 @@ export default function CashierDashboard({
  <LogOut className="h-3.5 w-3.5"/>
  <span>Close Shift</span>
  </Button>
- </>
- ) : (
- <Button
- type="button"
- variant="primary"
- size="sm"
- onClick={() => setQuickStartModal(true)}
- className="gap-1.5 text-xs font-medium rounded-[2px] px-3.5 py-2"
- >
- <Play className="h-4 w-4"/>
- <span>Open Cash Register Shift</span>
- </Button>
- )}
  </div>
+ ) : undefined
  }
  >
- <Head title="Cashier Station & Queue"/>
+ <Head title={hasOpenShift ? 'Cashier Station & Queue' : cashierBn.shiftGate.title}/>
 
+ {!hasOpenShift ? (
+ <ShiftGateCard
+ counters={availableCounters}
+ canManageCounters={canManageCounters}
+ />
+ ) : (
  <div className="space-y-4">
  {/* 1. Emerald Counter Status Pill Bar */}
  <div className="rounded-[2px] border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/60 dark:bg-emerald-950/20 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-950 dark:text-emerald-100">
@@ -1026,9 +1028,9 @@ export default function CashierDashboard({
  <ShoppingCart className="h-3.5 w-3.5"/>
  </div>
  <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200">
- {activeTab === 'incoming' && `Incoming Orders — Counter ${activeCounter?.code || 'C-01'}`}
- {activeTab === 'processing' && `Currently Processing — Counter ${activeCounter?.code || 'C-01'}`}
- {activeTab === 'completed' && `Completed Today — Counter ${activeCounter?.code || 'C-01'}`}
+ {activeTab === 'incoming' && `Incoming Orders — Counter ${activeCounter?.code ?? ''}`}
+ {activeTab === 'processing' && `Currently Processing — Counter ${activeCounter?.code ?? ''}`}
+ {activeTab === 'completed' && `Completed Today — Counter ${activeCounter?.code ?? ''}`}
  </h3>
  </div>
  <span className="px-2 py-0.5 text-xs text-slate-500 bg-slate-100 dark:bg-slate-800 rounded-full font-medium">
@@ -1117,7 +1119,7 @@ export default function CashierDashboard({
  </span>
  </div>
  <span className="bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-bold px-1.5 py-0.2 text-[10px] rounded-full">
- {activeCounter?.code || 'C-01'}
+ {activeCounter?.code ?? ''}
  </span>
  </div>
 
@@ -1129,7 +1131,7 @@ export default function CashierDashboard({
  <span>Shift Opened</span>
  </div>
  <span className="font-semibold text-slate-900 dark:text-white truncate max-w-[110px]">
- {activeSession?.opened_date_time || 'Today, 8:02 AM'}
+ {activeSession?.opened_date_time || '—'}
  </span>
  </div>
 
@@ -1219,6 +1221,7 @@ export default function CashierDashboard({
  </div>
  </div>
  </div>
+ )}
 
  {/* Payment Tender Modal */}
  {tenderOrder && (
