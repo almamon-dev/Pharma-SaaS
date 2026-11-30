@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, router, usePage } from '@inertiajs/react';
 import {
  Barcode,
@@ -109,10 +109,32 @@ interface ProductItem {
  default_discount_value?: number;
 }
 
+interface DiscountRuleItem {
+ id: string;
+ scope: string;
+ scope_id: string;
+ type: 'percent' | 'fixed';
+ value: number;
+ note: string | null;
+ is_active: boolean;
+}
+
 interface Props extends SharedPageProps {
  categories: CategoryItem[];
  companies: CompanyItem[];
  generics: GenericItem[];
+ masterCounts?: {
+ categories: number;
+ companies: number;
+ generics: number;
+ };
+ initialProducts?: {
+ data: ProductItem[];
+ total: number;
+ from: number | null;
+ to: number | null;
+ last_page: number;
+ };
  branches: BranchItem[];
  productStats?: {
  all: number;
@@ -136,6 +158,8 @@ export default function CatalogIndex({
  categories: initialCategories,
  companies: initialCompanies,
  generics: initialGenerics,
+ masterCounts,
+ initialProducts,
  branches,
  productStats,
  planLimit,
@@ -151,18 +175,33 @@ export default function CatalogIndex({
  'products' | 'categories' | 'companies' | 'generics' | 'discounts' | 'import_export'
  >('products');
 
- // Products state
- const [products, setProducts] = useState<ProductItem[]>([]);
+ // Master lists (initial slice + lazy search/full fetch)
+ const [companiesList, setCompaniesList] = useState<CompanyItem[]>(initialCompanies);
+ const [genericsList, setGenericsList] = useState<GenericItem[]>(initialGenerics);
+ const [companyFilterText, setCompanyFilterText] = useState('');
+ const [genericFilterText, setGenericFilterText] = useState('');
+ const [loadedFullCompanies, setLoadedFullCompanies] = useState(
+ initialCompanies.length < 100 || (masterCounts?.companies ?? 0) <= initialCompanies.length
+ );
+ const [loadedFullGenerics, setLoadedFullGenerics] = useState(
+ initialGenerics.length < 100 || (masterCounts?.generics ?? 0) <= initialGenerics.length
+ );
+ const [discountRules, setDiscountRules] = useState<DiscountRuleItem[]>([]);
+ const [exportingCsv, setExportingCsv] = useState(false);
+
+ // Products state (seeded directly from initialProducts so mount never flashes empty)
+ const [products, setProducts] = useState<ProductItem[]>(initialProducts?.data ?? []);
  const [loadingProducts, setLoadingProducts] = useState(false);
  const [searchQuery, setSearchQuery] = useState('');
  const [currentPage, setCurrentPage] = useState(1);
  const [perPage, setPerPage] = useState(15);
  const [paginationMeta, setPaginationMeta] = useState({
- total: productStats?.all ?? 0,
- from: 0,
- to: 0,
- lastPage: 1,
+ total: initialProducts?.total ?? productStats?.all ?? 0,
+ from: initialProducts?.from ?? 0,
+ to: initialProducts?.to ?? 0,
+ lastPage: Math.max(1, initialProducts?.last_page ?? 1),
  });
+ const skipInitialFetchRef = useRef(Boolean(initialProducts?.data));
  const [filterType, setFilterType] = useState('');
  const [filterCategory, setFilterCategory] = useState('');
  const [filterCompany, setFilterCompany] = useState('');
@@ -295,11 +334,122 @@ export default function CatalogIndex({
  };
 
  useEffect(() => {
+ if (skipInitialFetchRef.current) {
+ skipInitialFetchRef.current = false;
+ return;
+ }
  const timer = setTimeout(() => {
  fetchProducts(searchQuery, currentPage, perPage);
  }, 200);
  return () => clearTimeout(timer);
  }, [searchQuery, currentPage, perPage, filterType, filterCategory, filterCompany, filterGeneric, filterStatus]);
+
+ // Lazy-load full master lists or discount rules only when switching tabs
+ useEffect(() => {
+ if (activeTab === 'companies' && !loadedFullCompanies) {
+ fetch('/api/catalog/companies')
+ .then((r) => r.json())
+ .then((rows) => {
+ if (Array.isArray(rows)) {
+ setCompaniesList(rows);
+ setLoadedFullCompanies(true);
+ }
+ })
+ .catch(() => {});
+ } else if (activeTab === 'generics' && !loadedFullGenerics) {
+ fetch('/api/catalog/generics')
+ .then((r) => r.json())
+ .then((rows) => {
+ if (Array.isArray(rows)) {
+ setGenericsList(rows);
+ setLoadedFullGenerics(true);
+ }
+ })
+ .catch(() => {});
+ } else if (activeTab === 'discounts') {
+ fetch('/api/catalog/discount-rules')
+ .then((r) => r.json())
+ .then((rows) => {
+ if (Array.isArray(rows)) {
+ setDiscountRules(rows);
+ }
+ })
+ .catch(() => {});
+ }
+ }, [activeTab, loadedFullCompanies, loadedFullGenerics]);
+
+ // Search remote companies/generics when typing inside filter/modal pickers
+ useEffect(() => {
+ const q = companyFilterText.trim();
+ if (!q || loadedFullCompanies) return;
+ const timer = setTimeout(() => {
+ fetch(`/api/catalog/companies?q=${encodeURIComponent(q)}&limit=80`)
+ .then((r) => r.json())
+ .then((rows) => {
+ if (Array.isArray(rows)) {
+ setCompaniesList((prev) => {
+ const merged = new Map(prev.map((item) => [item.id, item]));
+ rows.forEach((item: CompanyItem) => merged.set(item.id, item));
+ return Array.from(merged.values());
+ });
+ }
+ })
+ .catch(() => {});
+ }, 200);
+ return () => clearTimeout(timer);
+ }, [companyFilterText, loadedFullCompanies]);
+
+ useEffect(() => {
+ const q = genericFilterText.trim();
+ if (!q || loadedFullGenerics) return;
+ const timer = setTimeout(() => {
+ fetch(`/api/catalog/generics?q=${encodeURIComponent(q)}&limit=80`)
+ .then((r) => r.json())
+ .then((rows) => {
+ if (Array.isArray(rows)) {
+ setGenericsList((prev) => {
+ const merged = new Map(prev.map((item) => [item.id, item]));
+ rows.forEach((item: GenericItem) => merged.set(item.id, item));
+ return Array.from(merged.values());
+ });
+ }
+ })
+ .catch(() => {});
+ }, 200);
+ return () => clearTimeout(timer);
+ }, [genericFilterText, loadedFullGenerics]);
+
+ const visibleCompanyOptions = useMemo(() => {
+ const q = companyFilterText.trim().toLowerCase();
+ const list = q
+ ? companiesList.filter((c) => c.name.toLowerCase().includes(q))
+ : companiesList;
+ const sliced = list.slice(0, 80);
+ const selectedIds = new Set([filterCompany, prodForm.company_id, ruleForm.scope_id].filter(Boolean));
+ selectedIds.forEach((id) => {
+ if (!sliced.some((c) => c.id === id)) {
+ const match = companiesList.find((c) => c.id === id);
+ if (match) sliced.unshift(match);
+ }
+ });
+ return sliced;
+ }, [companiesList, companyFilterText, filterCompany, prodForm.company_id, ruleForm.scope_id]);
+
+ const visibleGenericOptions = useMemo(() => {
+ const q = genericFilterText.trim().toLowerCase();
+ const list = q
+ ? genericsList.filter((g) => g.name.toLowerCase().includes(q))
+ : genericsList;
+ const sliced = list.slice(0, 80);
+ const selectedIds = new Set([filterGeneric, prodForm.generic_id].filter(Boolean));
+ selectedIds.forEach((id) => {
+ if (!sliced.some((g) => g.id === id)) {
+ const match = genericsList.find((g) => g.id === id);
+ if (match) sliced.unshift(match);
+ }
+ });
+ return sliced;
+ }, [genericsList, genericFilterText, filterGeneric, prodForm.generic_id]);
 
  const [activeProductTab, setActiveProductTab] = useState<'all' | 'medicine' | 'non_medicine' | 'active' | 'inactive'>('all');
 
@@ -466,12 +616,15 @@ export default function CatalogIndex({
  id: 'name',
  label: isBn ? 'ক্যাটাগরির নাম' : 'Category Name',
  sortable: true,
- render: (c) => (
- <div style={{ paddingLeft: `${c.depth * 16}px` }} className="text-[13px] font-semibold text-slate-900 dark:text-slate-200 flex items-center">
- {c.depth > 0 && <span className="text-slate-400 dark:text-slate-500 mr-1.5 tabular-nums">└─</span>}
+ render: (c) => {
+ const depth = Number.isFinite(Number(c.depth)) ? Number(c.depth) : 0;
+ return (
+ <div style={{ paddingLeft: `${depth * 16}px` }} className="text-[13px] font-semibold text-slate-900 dark:text-slate-200 flex items-center">
+ {depth > 0 && <span className="text-slate-400 dark:text-slate-500 mr-1.5 tabular-nums">└─</span>}
  <span>{c.name}</span>
  </div>
- ),
+ );
+ },
  },
  {
  id: 'name_bn',
@@ -485,11 +638,14 @@ export default function CatalogIndex({
  {
  id: 'depth',
  label: isBn ? 'লেভেল / ডেপথ' : 'Depth',
- render: (c) => (
+ render: (c) => {
+ const depth = Number.isFinite(Number(c.depth)) ? Number(c.depth) : 0;
+ return (
  <Badge variant="slate">
- Level {c.depth + 1}
+ Level {depth + 1}
  </Badge>
- ),
+ );
+ },
  },
  {
  id: 'parent',
@@ -676,35 +832,57 @@ export default function CatalogIndex({
  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
  {isBn ? 'কোম্পানি' : 'Company'}
  </label>
+ <div className="space-y-1">
+ <Input
+ value={companyFilterText}
+ onChange={(e) => setCompanyFilterText(e.target.value)}
+ placeholder={isBn ? 'কোম্পানি খুঁজুন...' : 'Search company...'}
+ className="h-7 text-[11.5px]"
+ />
  <Select
  value={filterCompany}
- onChange={(e) => setFilterCompany(String(e.target.value))}
+ onChange={(e) => {
+ setFilterCompany(String(e.target.value));
+ setCurrentPage(1);
+ }}
  size="sm"
  >
- <option value="">{isBn ? 'সব কোম্পানি' : 'Select Company'}</option>
- {initialCompanies.map((c) => (
+ <option value="">{isBn ? 'সব কোম্পানি' : 'All Companies'}</option>
+ {visibleCompanyOptions.map((c) => (
  <option key={c.id} value={c.id}>
  {c.name}
  </option>
  ))}
  </Select>
  </div>
+ </div>
  <div>
  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
  {isBn ? 'জেনেরিক' : 'Generic'}
  </label>
+ <div className="space-y-1">
+ <Input
+ value={genericFilterText}
+ onChange={(e) => setGenericFilterText(e.target.value)}
+ placeholder={isBn ? 'জেনেরিক খুঁজুন...' : 'Search generic...'}
+ className="h-7 text-[11.5px]"
+ />
  <Select
  value={filterGeneric}
- onChange={(e) => setFilterGeneric(String(e.target.value))}
+ onChange={(e) => {
+ setFilterGeneric(String(e.target.value));
+ setCurrentPage(1);
+ }}
  size="sm"
  >
- <option value="">{isBn ? 'সব জেনেরিক' : 'Select Generic'}</option>
- {initialGenerics.map((g) => (
+ <option value="">{isBn ? 'সব জেনেরিক' : 'All Generics'}</option>
+ {visibleGenericOptions.map((g) => (
  <option key={g.id} value={g.id}>
  {g.name}
  </option>
  ))}
  </Select>
+ </div>
  </div>
  <div>
  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -753,9 +931,10 @@ export default function CatalogIndex({
 
  // Generate EAN-13 barcode
  const handleGenerateBarcode = async () => {
+ if (editingProduct?.id) {
  try {
  const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
- const res = await fetch('/api/catalog/products/generate-barcode', {
+ const res = await fetch(`/api/catalog/products/${editingProduct.id}/barcodes/generate`, {
  method: 'POST',
  headers: {
  'Content-Type': 'application/json',
@@ -764,14 +943,91 @@ export default function CatalogIndex({
  },
  });
  const data = await res.json();
- if (data.barcode) {
+ const code = data?.barcode?.barcode ?? data?.barcode;
+ if (code) {
  setProdForm((prev) => ({
  ...prev,
- barcodes: [...prev.barcodes, { barcode: data.barcode, is_primary: prev.barcodes.length === 0 }],
+ barcodes: [...prev.barcodes, { barcode: String(code), is_primary: prev.barcodes.length === 0 }],
  }));
+ return;
  }
- } catch (e) {
- alert('Failed to generate internal barcode');
+ } catch {
+ // Fall through to valid local EAN-13 generation
+ }
+ }
+
+ const body12 = `200${String(Math.floor(100000000 + Math.random() * 900000000))}`.slice(0, 12);
+ let sum = 0;
+ for (let i = 0; i < 12; i++) {
+ sum += Number(body12[i]) * (i % 2 === 0 ? 1 : 3);
+ }
+ const check = (10 - (sum % 10)) % 10;
+ const ean13 = `${body12}${check}`;
+ setProdForm((prev) => ({
+ ...prev,
+ barcodes: [...prev.barcodes, { barcode: ean13, is_primary: prev.barcodes.length === 0 }],
+ }));
+ };
+
+ const handleExportCsv = async () => {
+ setExportingCsv(true);
+ try {
+ const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+ const res = await fetch('/api/catalog/exports', {
+ method: 'POST',
+ headers: {
+ 'X-CSRF-TOKEN': csrfToken,
+ Accept: 'text/csv, application/json',
+ },
+ });
+ if (!res.ok) {
+ const err = await res.json().catch(() => ({}));
+ throw new Error(err.message || 'Export failed');
+ }
+ const blob = await res.blob();
+ const url = URL.createObjectURL(blob);
+ const link = document.createElement('a');
+ link.href = url;
+ link.download = `catalog-products-${new Date().toISOString().slice(0, 10)}.csv`;
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+ URL.revokeObjectURL(url);
+ } catch (err: any) {
+ alert(err.message || 'Export failed');
+ } finally {
+ setExportingCsv(false);
+ }
+ };
+
+ const handlePrintBarcodeLabels = async () => {
+ if (!selectedLabelProduct) return;
+ try {
+ const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
+ const res = await fetch('/api/catalog/labels', {
+ method: 'POST',
+ headers: {
+ 'Content-Type': 'application/json',
+ 'X-CSRF-TOKEN': csrfToken,
+ Accept: 'text/html, application/json',
+ },
+ body: JSON.stringify({
+ preset: labelPreset,
+ items: [{ product_id: selectedLabelProduct.id, copies: Math.max(1, labelQuantity) }],
+ }),
+ });
+ if (!res.ok) {
+ throw new Error('Failed to generate labels');
+ }
+ const html = await res.text();
+ const win = window.open('', '_blank', 'noopener,noreferrer');
+ if (win) {
+ win.document.open();
+ win.document.write(html);
+ win.document.close();
+ }
+ } catch (err: any) {
+ alert(err.message || 'Failed to open label print view');
  }
  };
 
@@ -1105,28 +1361,28 @@ export default function CatalogIndex({
  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
  <MetricCard
  title={isBn ? 'মোট পণ্য ও ওষুধ' : 'Total Products'}
- value={products.length > 0 ? products.length : (planLimit.used || 0)}
+ value={productStats?.all ?? paginationMeta.total ?? planLimit.used ?? 0}
  description={isBn ? 'ক্যাটালগে মোট এসকেইউ' : 'Catalog SKU items'}
  icon={Package}
  colorClass="bg-[#EAF5F0] dark:bg-[#0E5F3F]/10 text-[#0E5F3F]"
  />
  <MetricCard
  title={isBn ? 'মোট ক্যাটাগরি' : 'Categories'}
- value={initialCategories.length}
+ value={masterCounts?.categories ?? initialCategories.length}
  description={isBn ? 'ওষুধ ও কনজিউমার গ্রুপ' : 'Classification groups'}
  icon={FolderPlus}
  colorClass="bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400"
  />
  <MetricCard
  title={isBn ? 'কোম্পানি / ম্যানুফ্যাকচারার' : 'Manufacturers'}
- value={initialCompanies.length}
+ value={masterCounts?.companies ?? companiesList.length}
  description={isBn ? 'ফার্মা কোম্পানি তালিকা' : 'Pharma companies'}
  icon={Layers}
  colorClass="bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
  />
  <MetricCard
  title={isBn ? 'জেনেরিক মলিকিউল' : 'Generic Molecules'}
- value={initialGenerics.length}
+ value={masterCounts?.generics ?? genericsList.length}
  description={isBn ? 'ড্রাগ ফর্মুলেশন গ্রুপ' : 'Active formulations'}
  icon={FileText}
  colorClass="bg-purple-50 dark:bg-purple-500/10 text-purple-600 dark:text-purple-400"
@@ -1381,7 +1637,7 @@ export default function CatalogIndex({
 
  <DataTable
  tableId="catalog-companies-table"
- data={initialCompanies}
+ data={companiesList}
  columns={companyColumns}
  searchPlaceholder={isBn ?"কোম্পানি সার্চ করুন...":"Search companies..."}
  selectable={false}
@@ -1424,7 +1680,7 @@ export default function CatalogIndex({
 
  <DataTable
  tableId="catalog-generics-table"
- data={initialGenerics}
+ data={genericsList}
  columns={genericColumns}
  searchPlaceholder={isBn ?"জেনেরিক মলিকিউল সার্চ করুন...":"Search generics..."}
  selectable={false}
@@ -1473,7 +1729,9 @@ export default function CatalogIndex({
  </Button>
  </div>
 
- <div className="bg-white dark:bg-[#151921] border border-slate-200 dark:border-slate-800 rounded-[2px] p-8 text-center text-slate-500 dark:text-slate-400 shadow-xs">
+ <div className="bg-white dark:bg-[#151921] border border-slate-200 dark:border-slate-800 rounded-[2px] shadow-xs overflow-hidden">
+ {discountRules.length === 0 ? (
+ <div className="p-8 text-center text-slate-500 dark:text-slate-400">
  <Tag className="h-8 w-8 mx-auto mb-2 text-slate-300 dark:text-slate-600"/>
  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
  {isBn ? 'কোনো ডিসকাউন্ট রুল সক্রিয় নেই' : 'No active discount rules configured'}
@@ -1483,6 +1741,28 @@ export default function CatalogIndex({
  ? 'নতুন ডিসকাউন্ট অফার তৈরি করতে উপরের বাটনে ক্লিক করুন।'
  : 'Create promotional or quantity-based discount schedules.'}
  </p>
+ </div>
+ ) : (
+ <div className="divide-y divide-slate-100 dark:divide-slate-800">
+ {discountRules.map((rule) => (
+ <div key={rule.id} className="flex items-center justify-between px-4 py-3 text-xs">
+ <div>
+ <div className="font-semibold text-slate-900 dark:text-slate-100 capitalize">
+ {rule.scope} Discount · {rule.type === 'percent' ? `${rule.value}%` : formatCurrency(rule.value, currency)}
+ </div>
+ {rule.note && (
+ <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+ {rule.note}
+ </div>
+ )}
+ </div>
+ <Badge variant={rule.is_active ? 'success' : 'neutral'}>
+ {rule.is_active ? (isBn ? 'সক্রিয়' : 'Active') : (isBn ? 'নিষ্ক্রিয়' : 'Inactive')}
+ </Badge>
+ </div>
+ ))}
+ </div>
+ )}
  </div>
  </div>
  )}
@@ -1528,20 +1808,26 @@ export default function CatalogIndex({
 
  <div className="space-y-2.5">
  <a
- href="/api/catalog/export/template"
+ href="/api/catalog/imports/template"
  className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-[2px] bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-semibold text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 transition-colors"
  >
  <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400"/>
  <span>{isBn ? 'ইমপোর্ট টেমপ্লেট ডাউনলোড (CSV)' : 'Download Import Template (CSV)'}</span>
  </a>
 
- <a
- href="/api/catalog/export"
- className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-[2px] bg-[#5CB85C] hover:bg-[#449D44] border border-[#4CAE4C] text-xs font-semibold text-white shadow-xs transition-colors"
+ <button
+ type="button"
+ disabled={exportingCsv}
+ onClick={handleExportCsv}
+ className="w-full flex items-center justify-center gap-2 py-2 px-4 rounded-[2px] bg-[#5CB85C] hover:bg-[#449D44] border border-[#4CAE4C] text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer disabled:opacity-60"
  >
  <Download className="h-3.5 w-3.5"/>
- <span>{isBn ? 'সম্পূর্ণ ক্যাটালগ এক্সপোর্ট করুন' : 'Export Full Catalog (CSV)'}</span>
- </a>
+ <span>
+ {exportingCsv
+ ? (isBn ? 'ডাউনলোড হচ্ছে...' : 'Exporting...')
+ : (isBn ? 'সম্পূর্ণ ক্যাটালগ এক্সপোর্ট করুন' : 'Export Full Catalog (CSV)')}
+ </span>
+ </button>
  </div>
  </div>
 
@@ -1579,7 +1865,7 @@ export default function CatalogIndex({
  fd.append('file', file);
  try {
  const csrfToken = (document.querySelector('meta[name="csrf-token"]') as HTMLMetaElement)?.content || '';
- const res = await fetch('/api/catalog/import/upload', {
+ const res = await fetch('/api/catalog/imports', {
  method: 'POST',
  headers: {
  'X-CSRF-TOKEN': csrfToken,
@@ -1748,7 +2034,7 @@ export default function CatalogIndex({
  className="h-[36px] text-[13px] rounded-[2px]"
  >
  <option value="">{isBn ? 'সিলেক্ট করুন' : 'Select Company'}</option>
- {initialCompanies.map((c) => (
+ {visibleCompanyOptions.map((c) => (
  <option key={c.id} value={c.id}>
  {c.name}
  </option>
@@ -1770,7 +2056,7 @@ export default function CatalogIndex({
  className="h-[36px] text-[13px] rounded-[2px]"
  >
  <option value="">{isBn ? 'সিলেক্ট করুন' : 'Select Generic'}</option>
- {initialGenerics.map((g) => (
+ {visibleGenericOptions.map((g) => (
  <option key={g.id} value={g.id}>
  {g.name}
  </option>
@@ -2317,15 +2603,14 @@ export default function CatalogIndex({
  >
  {isBn ? 'বন্ধ করুন' : 'Close'}
  </Button>
- <a
- href={`/api/catalog/products/${selectedLabelProduct.id}/labels?preset=${labelPreset}&quantity=${labelQuantity}`}
- target="_blank"
- rel="noopener noreferrer"
- className="inline-flex items-center justify-center gap-1.5 text-xs font-medium h-8 px-4 rounded-[2px] bg-[#5CB85C] hover:bg-[#449D44] border border-[#4CAE4C] text-white transition-colors shadow-xs"
+ <button
+ type="button"
+ onClick={handlePrintBarcodeLabels}
+ className="inline-flex items-center justify-center gap-1.5 text-xs font-medium h-8 px-4 rounded-[2px] bg-[#5CB85C] hover:bg-[#449D44] border border-[#4CAE4C] text-white transition-colors shadow-xs cursor-pointer"
  >
  <Printer className="h-3.5 w-3.5"/>
  <span>{isBn ? 'প্রিন্ট পেজ খুলুন' : 'Open Print Dialog'}</span>
- </a>
+ </button>
  </div>
  </div>
  </div>
@@ -2487,7 +2772,7 @@ export default function CatalogIndex({
  className="h-[36px] text-[13px] rounded-[2px]"
  >
  <option value="">{isBn ? 'কোম্পানি বেছে নিন' : 'Choose Company'}</option>
- {initialCompanies.map((c) => (
+ {visibleCompanyOptions.map((c) => (
  <option key={c.id} value={c.id}>
  {c.name}
  </option>

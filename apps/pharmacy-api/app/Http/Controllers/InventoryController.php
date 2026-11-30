@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -44,69 +45,83 @@ class InventoryController extends Controller
         $day30Str = now()->addDays(30)->toDateString();
         $day60Str = now()->addDays(60)->toDateString();
         $day90Str = now()->addDays(90)->toDateString();
+        $tenantId = $tenantContext->id();
         $canViewCost = $request->user()->isSuperAdmin() || $request->user()->hasPermission('cost_price.view');
 
         $branchSqlCond = $branchFilterId !== null ? ' AND mb.branch_id = '.(int) $branchFilterId : '';
-        $sellableSumSubquery = "(SELECT COALESCE(SUM(mb.quantity_available), 0) FROM medicine_batches mb WHERE mb.medicine_id = medicines.id AND mb.status = 'active' AND mb.quantity_available > 0 AND mb.expiry_date >= '{$todayStr}'{$branchSqlCond})";
-
         $expiredBatchSubquery = "EXISTS (SELECT 1 FROM medicine_batches mb WHERE mb.medicine_id = medicines.id AND mb.quantity_available > 0 AND (mb.expiry_date < '{$todayStr}' OR mb.status = 'expired') AND mb.status NOT IN ('damaged', 'disposed'){$branchSqlCond})";
-
         $expiringWithin = fn (string $cutoff): string => "EXISTS (SELECT 1 FROM medicine_batches mb WHERE mb.medicine_id = medicines.id AND mb.status = 'active' AND mb.quantity_available > 0 AND mb.expiry_date >= '{$todayStr}' AND mb.expiry_date <= '{$cutoff}'{$branchSqlCond})";
 
-        // Fast SQL aggregate counts & valuations (handles 33,000+ SKUs cleanly)
-        $activeCount = Medicine::query()->where('is_active', true)->count();
-        $archivedCount = Medicine::query()->where('is_active', false)->count();
-        $lowStockCount = Medicine::query()
-            ->where('is_active', true)
-            ->whereRaw("{$sellableSumSubquery} <= medicines.reorder_level")
-            ->count();
-        $expiring30Count = Medicine::query()->where('is_active', true)->whereRaw($expiringWithin($day30Str))->count();
-        $expiring90Count = Medicine::query()->where('is_active', true)->whereRaw($expiringWithin($day90Str))->count();
-        $expiredCount = Medicine::query()->whereRaw($expiredBatchSubquery)->count();
-
-        $sellableBatchesJoin = MedicineBatch::query()
-            ->join('medicines', 'medicines.id', '=', 'medicine_batches.medicine_id')
-            ->where('medicines.is_active', true)
-            ->where('medicine_batches.status', BatchStatus::ACTIVE->value)
-            ->where('medicine_batches.quantity_available', '>', 0)
-            ->whereDate('medicine_batches.expiry_date', '>=', $todayStr)
-            ->when($branchFilterId !== null, fn ($q) => $q->where('medicine_batches.branch_id', $branchFilterId));
-
-        $totalSellableUnits = (int) (clone $sellableBatchesJoin)->sum('medicine_batches.quantity_available');
-        $purchaseValuation = $canViewCost
-            ? (float) ((clone $sellableBatchesJoin)->selectRaw('COALESCE(SUM(medicine_batches.quantity_available * medicine_batches.purchase_price), 0) as total')->value('total'))
-            : 0.0;
-        $retailValuation = (float) ((clone $sellableBatchesJoin)
-            ->selectRaw('COALESCE(SUM(medicine_batches.quantity_available * COALESCE(NULLIF(medicine_batches.selling_price, 0), medicines.default_selling_price)), 0) as total')
-            ->value('total'));
-
-        $batchStatsQuery = MedicineBatch::query()
-            ->when($branchFilterId !== null, fn ($q) => $q->where('branch_id', $branchFilterId));
-
-        $expiredBatchCount = (clone $batchStatsQuery)
-            ->where('quantity_available', '>', 0)
-            ->whereDate('expiry_date', '<', $todayStr)
-            ->whereNotIn('status', [BatchStatus::DAMAGED->value, BatchStatus::DISPOSED->value])
-            ->count();
-
-        $expiredValuation = $canViewCost
-            ? (float) ((clone $batchStatsQuery)
-                ->where('quantity_available', '>', 0)
-                ->whereDate('expiry_date', '<', $todayStr)
-                ->whereNotIn('status', [BatchStatus::DAMAGED->value, BatchStatus::DISPOSED->value])
-                ->selectRaw('COALESCE(SUM(quantity_available * purchase_price), 0) as total')
-                ->value('total'))
-            : 0.0;
-
-        $expiring60Count = (clone $batchStatsQuery)
+        $stockAggSub = DB::table('medicine_batches')
+            ->selectRaw('medicine_id, SUM(quantity_available) as available_stock')
+            ->when($tenantId !== null, fn ($q) => $q->where('tenant_id', $tenantId))
             ->where('status', BatchStatus::ACTIVE->value)
             ->where('quantity_available', '>', 0)
-            ->whereDate('expiry_date', '>=', $todayStr)
-            ->whereDate('expiry_date', '<=', $day60Str)
+            ->where('expiry_date', '>=', $todayStr)
+            ->when($branchFilterId !== null, fn ($q) => $q->where('branch_id', $branchFilterId))
+            ->groupBy('medicine_id');
+
+        // Fast SQL aggregate counts & valuations (handles 100k+ SKUs in a single pass)
+        $medicineStatusCounts = Medicine::query()
+            ->selectRaw('
+                SUM(CASE WHEN is_active THEN 1 ELSE 0 END) as active_count,
+                SUM(CASE WHEN NOT is_active THEN 1 ELSE 0 END) as archived_count
+            ')
+            ->first();
+        $activeCount = (int) ($medicineStatusCounts->active_count ?? 0);
+        $archivedCount = (int) ($medicineStatusCounts->archived_count ?? 0);
+
+        $lowStockCount = (int) Medicine::query()
+            ->where('medicines.is_active', true)
+            ->leftJoinSub($stockAggSub, 'mb_agg', 'mb_agg.medicine_id', '=', 'medicines.id')
+            ->whereRaw('COALESCE(mb_agg.available_stock, 0) <= medicines.reorder_level')
             ->count();
 
-        // Main paginated query (stocked items ordered first, searchable across all 33k+ SKUs)
+        $medBatchStats = DB::table('medicine_batches as mb')
+            ->join('medicines as m', function ($join): void {
+                $join->on('m.id', '=', 'mb.medicine_id')
+                    ->whereNull('m.deleted_at');
+            })
+            ->when($tenantId !== null, fn ($q) => $q->where('mb.tenant_id', $tenantId))
+            ->when($branchFilterId !== null, fn ($q) => $q->where('mb.branch_id', $branchFilterId))
+            ->selectRaw(
+                'COUNT(DISTINCT CASE WHEN m.is_active AND mb.status = ? AND mb.quantity_available > 0 AND mb.expiry_date >= ? AND mb.expiry_date <= ? THEN mb.medicine_id END) as expiring_30_meds,
+                 COUNT(DISTINCT CASE WHEN m.is_active AND mb.status = ? AND mb.quantity_available > 0 AND mb.expiry_date >= ? AND mb.expiry_date <= ? THEN mb.medicine_id END) as expiring_90_meds,
+                 COUNT(DISTINCT CASE WHEN mb.quantity_available > 0 AND (mb.expiry_date < ? OR mb.status = ?) AND mb.status NOT IN (?, ?) THEN mb.medicine_id END) as expired_meds,
+                 COALESCE(SUM(CASE WHEN m.is_active AND mb.status = ? AND mb.quantity_available > 0 AND mb.expiry_date >= ? THEN mb.quantity_available ELSE 0 END), 0) as total_sellable_units,
+                 COALESCE(SUM(CASE WHEN m.is_active AND mb.status = ? AND mb.quantity_available > 0 AND mb.expiry_date >= ? THEN mb.quantity_available * mb.purchase_price ELSE 0 END), 0) as purchase_valuation,
+                 COALESCE(SUM(CASE WHEN m.is_active AND mb.status = ? AND mb.quantity_available > 0 AND mb.expiry_date >= ? THEN mb.quantity_available * COALESCE(NULLIF(mb.selling_price, 0), m.default_selling_price) ELSE 0 END), 0) as retail_valuation,
+                 COALESCE(SUM(CASE WHEN mb.quantity_available > 0 AND mb.expiry_date < ? AND mb.status NOT IN (?, ?) THEN mb.quantity_available * mb.purchase_price ELSE 0 END), 0) as expired_valuation,
+                 SUM(CASE WHEN mb.quantity_available > 0 AND mb.expiry_date < ? AND mb.status NOT IN (?, ?) THEN 1 ELSE 0 END) as expired_batch_count,
+                 SUM(CASE WHEN mb.status = ? AND mb.quantity_available > 0 AND mb.expiry_date >= ? AND mb.expiry_date <= ? THEN 1 ELSE 0 END) as expiring_60_batches',
+                [
+                    BatchStatus::ACTIVE->value, $todayStr, $day30Str,
+                    BatchStatus::ACTIVE->value, $todayStr, $day90Str,
+                    $todayStr, BatchStatus::EXPIRED->value, BatchStatus::DAMAGED->value, BatchStatus::DISPOSED->value,
+                    BatchStatus::ACTIVE->value, $todayStr,
+                    BatchStatus::ACTIVE->value, $todayStr,
+                    BatchStatus::ACTIVE->value, $todayStr,
+                    $todayStr, BatchStatus::DAMAGED->value, BatchStatus::DISPOSED->value,
+                    $todayStr, BatchStatus::DAMAGED->value, BatchStatus::DISPOSED->value,
+                    BatchStatus::ACTIVE->value, $todayStr, $day60Str,
+                ]
+            )
+            ->first();
+
+        $expiring30Count = (int) ($medBatchStats->expiring_30_meds ?? 0);
+        $expiring90Count = (int) ($medBatchStats->expiring_90_meds ?? 0);
+        $expiredCount = (int) ($medBatchStats->expired_meds ?? 0);
+        $totalSellableUnits = (int) ($medBatchStats->total_sellable_units ?? 0);
+        $purchaseValuation = $canViewCost ? (float) ($medBatchStats->purchase_valuation ?? 0) : 0.0;
+        $retailValuation = (float) ($medBatchStats->retail_valuation ?? 0);
+        $expiredBatchCount = (int) ($medBatchStats->expired_batch_count ?? 0);
+        $expiredValuation = $canViewCost ? (float) ($medBatchStats->expired_valuation ?? 0) : 0.0;
+        $expiring60Count = (int) ($medBatchStats->expiring_60_batches ?? 0);
+
+        // Main paginated query (stocked items ordered first via hash-joined aggregate, not correlated subqueries)
         $query = Medicine::query()
+            ->select('medicines.*')
+            ->leftJoinSub($stockAggSub, 'mb_agg', 'mb_agg.medicine_id', '=', 'medicines.id')
             ->with([
                 'category:id,name',
                 'batches' => function ($query) use ($branchFilterId): void {
@@ -119,26 +134,26 @@ class InventoryController extends Controller
             ->when($search !== '', function ($q) use ($search): void {
                 $needle = mb_strtolower($search);
                 $q->where(function ($sub) use ($needle): void {
-                    $sub->whereRaw('LOWER(name) LIKE ?', ["%{$needle}%"])
-                        ->orWhereRaw('LOWER(COALESCE(generic_name, \'\')) LIKE ?', ["%{$needle}%"])
-                        ->orWhereRaw('LOWER(COALESCE(manufacturer, \'\')) LIKE ?', ["%{$needle}%"])
-                        ->orWhereRaw('LOWER(sku) LIKE ?', ["%{$needle}%"])
-                        ->orWhereRaw('LOWER(COALESCE(barcode, \'\')) LIKE ?', ["%{$needle}%"]);
+                    $sub->whereRaw('LOWER(medicines.name) LIKE ?', ["%{$needle}%"])
+                        ->orWhereRaw('LOWER(COALESCE(medicines.generic_name, \'\')) LIKE ?', ["%{$needle}%"])
+                        ->orWhereRaw('LOWER(COALESCE(medicines.manufacturer, \'\')) LIKE ?', ["%{$needle}%"])
+                        ->orWhereRaw('LOWER(medicines.sku) LIKE ?', ["%{$needle}%"])
+                        ->orWhereRaw('LOWER(COALESCE(medicines.barcode, \'\')) LIKE ?', ["%{$needle}%"]);
                 });
             })
-            ->when($categoryId, fn ($q) => $q->where('category_id', (int) $categoryId));
+            ->when($categoryId, fn ($q) => $q->where('medicines.category_id', (int) $categoryId));
 
         match ($filter) {
-            'low_stock' => $query->where('is_active', true)->whereRaw("{$sellableSumSubquery} <= medicines.reorder_level"),
-            'expiring' => $query->where('is_active', true)->whereRaw($expiringWithin($day30Str)),
-            'expiring_90' => $query->where('is_active', true)->whereRaw($expiringWithin($day90Str)),
+            'low_stock' => $query->where('medicines.is_active', true)->whereRaw('COALESCE(mb_agg.available_stock, 0) <= medicines.reorder_level'),
+            'expiring' => $query->where('medicines.is_active', true)->whereRaw($expiringWithin($day30Str)),
+            'expiring_90' => $query->where('medicines.is_active', true)->whereRaw($expiringWithin($day90Str)),
             'expired' => $query->whereRaw($expiredBatchSubquery),
-            'archived' => $query->where('is_active', false),
-            default => $query->where('is_active', true),
+            'archived' => $query->where('medicines.is_active', false),
+            default => $query->where('medicines.is_active', true),
         };
 
         $paginated = $query
-            ->orderByRaw("{$sellableSumSubquery} DESC, medicines.name ASC")
+            ->orderByRaw('COALESCE(mb_agg.available_stock, 0) DESC, medicines.name ASC')
             ->paginate($perPage)
             ->withQueryString();
 
@@ -270,30 +285,48 @@ class InventoryController extends Controller
             ->when($branchFilterId !== null, fn ($q) => $q->where('branch_id', $branchFilterId));
 
         $canViewCost = $request->user()->isSuperAdmin() || $request->user()->hasPermission('cost_price.view');
+        $todayStr = now()->toDateString();
+        $day30Str = now()->addDays(30)->toDateString();
+        $day60Str = now()->addDays(60)->toDateString();
+        $day90Str = now()->addDays(90)->toDateString();
+
+        $batchSummary = (clone $baseQuery)
+            ->selectRaw(
+                'COUNT(*) as all_count,
+                 SUM(CASE WHEN status = ? AND quantity_available > 0 AND expiry_date >= ? THEN 1 ELSE 0 END) as active_batches,
+                 SUM(CASE WHEN status = ? AND quantity_available > 0 AND expiry_date >= ? AND expiry_date <= ? THEN 1 ELSE 0 END) as expiring_30,
+                 SUM(CASE WHEN status = ? AND quantity_available > 0 AND expiry_date >= ? AND expiry_date <= ? THEN 1 ELSE 0 END) as expiring_60,
+                 SUM(CASE WHEN status = ? AND quantity_available > 0 AND expiry_date >= ? AND expiry_date <= ? THEN 1 ELSE 0 END) as expiring_90,
+                 SUM(CASE WHEN quantity_available > 0 AND expiry_date < ? AND status NOT IN (?, ?) THEN 1 ELSE 0 END) as expired_count,
+                 SUM(CASE WHEN status IN (?, ?) THEN 1 ELSE 0 END) as damaged_disposed_count,
+                 SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as depleted_count,
+                 COALESCE(SUM(CASE WHEN quantity_available > 0 AND expiry_date < ? AND status NOT IN (?, ?) THEN quantity_available * purchase_price ELSE 0 END), 0) as expired_loss_value,
+                 COALESCE(SUM(CASE WHEN status = ? AND quantity_available > 0 AND expiry_date >= ? THEN quantity_available * purchase_price ELSE 0 END), 0) as active_cost_value',
+                [
+                    BatchStatus::ACTIVE->value, $todayStr,
+                    BatchStatus::ACTIVE->value, $todayStr, $day30Str,
+                    BatchStatus::ACTIVE->value, $todayStr, $day60Str,
+                    BatchStatus::ACTIVE->value, $todayStr, $day90Str,
+                    $todayStr, BatchStatus::DAMAGED->value, BatchStatus::DISPOSED->value,
+                    BatchStatus::DAMAGED->value, BatchStatus::DISPOSED->value,
+                    BatchStatus::DEPLETED->value,
+                    $todayStr, BatchStatus::DAMAGED->value, BatchStatus::DISPOSED->value,
+                    BatchStatus::ACTIVE->value, $todayStr,
+                ]
+            )
+            ->first();
 
         $summary = [
-            'allCount' => (clone $baseQuery)->count(),
-            'activeBatches' => (clone $baseQuery)->sellable()->count(),
-            'expiring30' => (clone $baseQuery)->sellable()->whereDate('expiry_date', '<=', now()->addDays(30)->toDateString())->count(),
-            'expiring60' => (clone $baseQuery)->sellable()->whereDate('expiry_date', '<=', now()->addDays(60)->toDateString())->count(),
-            'expiring90' => (clone $baseQuery)->sellable()->whereDate('expiry_date', '<=', now()->addDays(90)->toDateString())->count(),
-            'expiredCount' => (clone $baseQuery)
-                ->where('quantity_available', '>', 0)
-                ->whereDate('expiry_date', '<', today()->toDateString())
-                ->whereNotIn('status', [BatchStatus::DAMAGED->value, BatchStatus::DISPOSED->value])
-                ->count(),
-            'damagedDisposedCount' => (clone $baseQuery)->whereIn('status', [BatchStatus::DAMAGED->value, BatchStatus::DISPOSED->value])->count(),
-            'depletedCount' => (clone $baseQuery)->where('status', BatchStatus::DEPLETED->value)->count(),
-            'expiredLossValue' => $canViewCost ? round((float) ((clone $baseQuery)
-                ->where('quantity_available', '>', 0)
-                ->whereDate('expiry_date', '<', today()->toDateString())
-                ->whereNotIn('status', [BatchStatus::DAMAGED->value, BatchStatus::DISPOSED->value])
-                ->selectRaw('COALESCE(SUM(quantity_available * purchase_price), 0) as total')
-                ->value('total')), 2) : 0,
-            'activeCostValue' => $canViewCost ? round((float) ((clone $baseQuery)
-                ->sellable()
-                ->selectRaw('COALESCE(SUM(quantity_available * purchase_price), 0) as total')
-                ->value('total')), 2) : 0,
+            'allCount' => (int) ($batchSummary->all_count ?? 0),
+            'activeBatches' => (int) ($batchSummary->active_batches ?? 0),
+            'expiring30' => (int) ($batchSummary->expiring_30 ?? 0),
+            'expiring60' => (int) ($batchSummary->expiring_60 ?? 0),
+            'expiring90' => (int) ($batchSummary->expiring_90 ?? 0),
+            'expiredCount' => (int) ($batchSummary->expired_count ?? 0),
+            'damagedDisposedCount' => (int) ($batchSummary->damaged_disposed_count ?? 0),
+            'depletedCount' => (int) ($batchSummary->depleted_count ?? 0),
+            'expiredLossValue' => $canViewCost ? round((float) ($batchSummary->expired_loss_value ?? 0), 2) : 0,
+            'activeCostValue' => $canViewCost ? round((float) ($batchSummary->active_cost_value ?? 0), 2) : 0,
         ];
 
         $query = (clone $baseQuery)

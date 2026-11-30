@@ -93,10 +93,23 @@ class MasterDataController extends Controller
         Gate::authorize('product.view');
 
         $tenant = $this->tenantContext->tenant();
-        $companies = Company::withoutGlobalScopes()
+        $search = trim((string) $request->query('q', ''));
+        $limit = $request->filled('limit') ? max(1, min(500, (int) $request->query('limit'))) : null;
+
+        $query = Company::withoutGlobalScopes()
             ->where('tenant_id', $tenant->id)
+            ->when($search !== '', function ($q) use ($search): void {
+                $needle = mb_strtolower($search, 'UTF-8');
+                $q->whereRaw('LOWER(name) LIKE ?', ["%{$needle}%"]);
+            })
+            ->orderBy('name');
+
+        if ($limit !== null) {
+            return response()->json($query->limit($limit)->get(['id', 'name', 'name_bn', 'is_active']));
+        }
+
+        $companies = $query
             ->withCount(['products' => fn ($q) => $q->whereNull('deleted_at')])
-            ->orderBy('name')
             ->get();
 
         return response()->json($companies);
@@ -155,10 +168,23 @@ class MasterDataController extends Controller
         Gate::authorize('product.view');
 
         $tenant = $this->tenantContext->tenant();
-        $generics = Generic::withoutGlobalScopes()
+        $search = trim((string) $request->query('q', ''));
+        $limit = $request->filled('limit') ? max(1, min(500, (int) $request->query('limit'))) : null;
+
+        $query = Generic::withoutGlobalScopes()
             ->where('tenant_id', $tenant->id)
+            ->when($search !== '', function ($q) use ($search): void {
+                $needle = mb_strtolower($search, 'UTF-8');
+                $q->whereRaw('LOWER(name) LIKE ?', ["%{$needle}%"]);
+            })
+            ->orderBy('name');
+
+        if ($limit !== null) {
+            return response()->json($query->limit($limit)->get(['id', 'name', 'is_active']));
+        }
+
+        $generics = $query
             ->withCount(['products' => fn ($q) => $q->whereNull('deleted_at')])
-            ->orderBy('name')
             ->get();
 
         return response()->json($generics);

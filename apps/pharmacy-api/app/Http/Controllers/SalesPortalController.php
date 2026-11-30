@@ -187,15 +187,29 @@ class SalesPortalController extends Controller
 
         $returnsQuery = SaleReturn::query()
             ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
-            ->when($isSalesmanOnly && $user, fn ($q) => $q->where('requested_by', $user->id))
-            ->with(['sale:id,invoice_number,order_number,total_amount', 'customer:id,name,phone', 'requestedBy:id,name', 'approvedBy:id,name'])
-            ->latest('created_at');
+            ->when($isSalesmanOnly && $user, fn ($q) => $q->where('requested_by', $user->id));
 
-        $returns = $returnsQuery->get();
+        $summaryRow = (clone $returnsQuery)
+            ->selectRaw(
+                "COUNT(*) as total_requests,
+                 SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending_count,
+                 SUM(CASE WHEN credit_note_status IN ('issued', 'applied') THEN 1 ELSE 0 END) as issued_credit_notes,
+                 COALESCE(SUM(CASE WHEN status != 'rejected' THEN return_amount ELSE 0 END), 0) as total_return_value"
+            )
+            ->first();
+
+        $returns = (clone $returnsQuery)
+            ->with(['sale:id,invoice_number,order_number,total_amount', 'customer:id,name,phone', 'requestedBy:id,name', 'approvedBy:id,name'])
+            ->latest('created_at')
+            ->limit(200)
+            ->get();
 
         $eligibleSales = Sale::query()
             ->when($branch, fn ($q) => $q->where('branch_id', $branch->id))
-            ->whereNotIn('order_status', ['draft', 'cancelled'])
+            ->where(function ($q): void {
+                $q->whereNull('order_status')
+                    ->orWhereNotIn('order_status', ['draft', 'cancelled']);
+            })
             ->with(['customer:id,name'])
             ->latest('sold_at')
             ->latest('id')
@@ -227,10 +241,10 @@ class SalesPortalController extends Controller
             ]),
             'eligibleSales' => $eligibleSales,
             'summary' => [
-                'total_requests' => $returns->count(),
-                'pending_count' => $returns->where('status', 'pending')->count(),
-                'issued_credit_notes' => $returns->whereIn('credit_note_status', ['issued', 'applied'])->count(),
-                'total_return_value' => round((float) $returns->where('status', '!=', 'rejected')->sum('return_amount'), 2),
+                'total_requests' => (int) ($summaryRow->total_requests ?? 0),
+                'pending_count' => (int) ($summaryRow->pending_count ?? 0),
+                'issued_credit_notes' => (int) ($summaryRow->issued_credit_notes ?? 0),
+                'total_return_value' => round((float) ($summaryRow->total_return_value ?? 0), 2),
             ],
             'canApprove' => $canApprove,
             'branchName' => $branch?->name,

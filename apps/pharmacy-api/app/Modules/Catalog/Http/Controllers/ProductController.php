@@ -55,19 +55,51 @@ class ProductController extends Controller
         $canExport = $this->featureManager->can('import_export');
         $canPrintLabels = $this->featureManager->can('barcode_labels');
 
-        $categories = \App\Modules\Catalog\Models\Category::withoutGlobalScopes()
+        $rawCategories = \App\Modules\Catalog\Models\Category::withoutGlobalScopes()
             ->where('tenant_id', $tenant->id)
             ->orderBy('name')
             ->get(['id', 'parent_id', 'name', 'name_bn', 'is_active']);
 
+        $parentById = $rawCategories->pluck('parent_id', 'id')->all();
+        $computeDepth = static function (?string $id) use (&$parentById): int {
+            $depth = 0;
+            $seen = [];
+            while ($id && isset($parentById[$id]) && $parentById[$id] && ! isset($seen[$id])) {
+                $seen[$id] = true;
+                $id = $parentById[$id];
+                $depth++;
+            }
+
+            return $depth;
+        };
+
+        $categories = $rawCategories->map(fn ($c) => [
+            'id' => $c->id,
+            'parent_id' => $c->parent_id,
+            'name' => $c->name,
+            'name_bn' => $c->name_bn,
+            'depth' => $computeDepth($c->id),
+            'is_active' => (bool) $c->is_active,
+        ])->values();
+
+        $companiesCount = \App\Modules\Catalog\Models\Company::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->count();
+
+        $genericsCount = \App\Modules\Catalog\Models\Generic::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->count();
+
         $companies = \App\Modules\Catalog\Models\Company::withoutGlobalScopes()
             ->where('tenant_id', $tenant->id)
             ->orderBy('name')
+            ->limit(100)
             ->get(['id', 'name', 'name_bn', 'is_active']);
 
         $generics = \App\Modules\Catalog\Models\Generic::withoutGlobalScopes()
             ->where('tenant_id', $tenant->id)
             ->orderBy('name')
+            ->limit(100)
             ->get(['id', 'name', 'is_active']);
 
         $branches = $tenant->branches()->where('is_active', true)->get(['id', 'name', 'code']);
@@ -84,10 +116,23 @@ class ProductController extends Controller
             ")
             ->first();
 
+        $initialProducts = Product::withoutGlobalScopes()
+            ->where('tenant_id', $tenant->id)
+            ->whereNull('deleted_at')
+            ->with(['generic:id,name', 'company:id,name,name_bn', 'category:id,name,name_bn', 'units', 'barcodes'])
+            ->orderBy('name')
+            ->paginate(15);
+
         return inertia('Catalog/Index', [
             'categories' => $categories,
             'companies' => $companies,
             'generics' => $generics,
+            'masterCounts' => [
+                'categories' => $categories->count(),
+                'companies' => $companiesCount,
+                'generics' => $genericsCount,
+            ],
+            'initialProducts' => $initialProducts,
             'branches' => $branches,
             'productStats' => [
                 'all' => (int) ($rawStats->total_all ?? 0),
@@ -135,6 +180,7 @@ class ProductController extends Controller
                 },
             ])
             ->orderBy('name')
+            ->limit(250)
             ->get();
 
         // Map any active product-level discount rules by SKU/name
@@ -331,14 +377,17 @@ class ProductController extends Controller
             $query->where('search_text', 'LIKE', "%{$search}%");
         }
 
-        // Sorting
-        $sortBy = $request->query('sort_by', 'created_at');
-        $sortOrder = $request->query('sort_order', 'desc');
+        // Sorting (always tie-break by name since batch imports share created_at and id is UUID)
+        $sortBy = $request->query('sort_by', 'name');
+        $sortOrder = $request->query('sort_order', 'asc');
         $allowedSorts = ['name', 'created_at', 'sku', 'strength', 'dosage_form'];
         if (in_array($sortBy, $allowedSorts, true)) {
             $query->orderBy($sortBy, $sortOrder === 'asc' ? 'asc' : 'desc');
+            if ($sortBy !== 'name') {
+                $query->orderBy('name', 'asc');
+            }
         } else {
-            $query->latest('id');
+            $query->orderBy('name', 'asc');
         }
 
         $perPage = max(10, min(100, (int) $request->query('per_page', 25)));
