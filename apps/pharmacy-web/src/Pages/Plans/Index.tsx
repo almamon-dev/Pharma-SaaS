@@ -14,6 +14,10 @@ import { AppLayout } from '@/Layouts/AppLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/Card';
 import { Button } from '@/Components/ui/Button';
 import { StatusDot } from '@/Components/ui/StatusDot';
+import {
+    CustomQuotationOfferList,
+    SubscriberQuotationItem,
+} from '@/Components/CustomQuotationOfferList';
 import { PlanSummary, SharedPageProps, SubscriptionUsage } from '@/types';
 import { formatCurrency, formatQuotaLimit } from '@/lib/format';
 
@@ -23,13 +27,15 @@ interface PlansIndexProps {
     isAdminOwner: boolean;
     usage: SubscriptionUsage;
     selectedPlanKey?: string | null;
+    quotations?: SubscriberQuotationItem[];
+    availableModules?: Array<{ id: number; key: string; name: string }>;
 }
 
 const paymentMethods = [
     {
         value: 'trial',
         label: 'Start Free Trial (14 Days)',
-        hint: 'Full workspace access, $0 charge, no card required',
+        hint: 'Full workspace access, ৳0 charge, no card required',
     },
     {
         value: 'card',
@@ -54,6 +60,8 @@ export default function PlansIndex({
     isAdminOwner,
     usage,
     selectedPlanKey,
+    quotations = [],
+    availableModules = [],
 }: PlansIndexProps) {
     const { subscription, tenant } = usePage<SharedPageProps>().props;
     const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>(
@@ -140,34 +148,50 @@ export default function PlansIndex({
                     </div>
 
                     {/* Billing Cycle Switcher */}
-                    <div className="inline-flex shrink-0 rounded-[2px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-0.5 self-start md:self-center">
-                        <button
-                            type="button"
-                            onClick={() => setBillingCycle('monthly')}
-                            className={`px-3.5 py-1.5 text-xs font-semibold rounded-[2px] transition-colors cursor-pointer ${
-                                billingCycle === 'monthly'
-                                    ? 'bg-[#0E5F3F] text-white'
-                                    : 'text-slate-600 dark:text-slate-300'
-                            }`}
-                        >
-                            Monthly
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setBillingCycle('annual')}
-                            className={`px-3.5 py-1.5 text-xs font-semibold rounded-[2px] transition-colors cursor-pointer ${
-                                billingCycle === 'annual'
-                                    ? 'bg-[#0E5F3F] text-white'
-                                    : 'text-slate-600 dark:text-slate-300'
-                            }`}
-                        >
-                            Annual (Save ~17%)
-                        </button>
-                    </div>
+                    {(() => {
+                        const maxFreeMonths =
+                            plans.length > 0
+                                ? Math.max(...plans.map((p) => Number(p.yearly_free_months ?? 0)))
+                                : 2;
+                        return (
+                            <div className="inline-flex shrink-0 rounded-[2px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 p-0.5 self-start md:self-center">
+                                <button
+                                    type="button"
+                                    onClick={() => setBillingCycle('monthly')}
+                                    className={`px-3.5 py-1.5 text-xs font-semibold rounded-[2px] transition-colors cursor-pointer ${
+                                        billingCycle === 'monthly'
+                                            ? 'bg-[#0E5F3F] text-white'
+                                            : 'text-slate-600 dark:text-slate-300'
+                                    }`}
+                                >
+                                    Monthly
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setBillingCycle('annual')}
+                                    className={`px-3.5 py-1.5 text-xs font-semibold rounded-[2px] transition-colors cursor-pointer ${
+                                        billingCycle === 'annual'
+                                            ? 'bg-[#0E5F3F] text-white'
+                                            : 'text-slate-600 dark:text-slate-300'
+                                    }`}
+                                >
+                                    {maxFreeMonths > 0
+                                        ? `Annual (${maxFreeMonths} Months Free)`
+                                        : 'Annual'}
+                                </button>
+                            </div>
+                        );
+                    })()}
                 </CardContent>
             </Card>
 
             {/* Payment Mode Pill Selector (no dropdown) */}
+            <CustomQuotationOfferList
+                quotations={quotations}
+                isAdminOwner={isAdminOwner}
+                availableModules={availableModules}
+            />
+
             {isAdminOwner && (
                 <Card className="mb-4">
                     <CardHeader>
@@ -224,6 +248,15 @@ export default function PlansIndex({
                         billingCycle === 'annual'
                             ? Number(plan.annual_price ?? 0)
                             : Number(plan.monthly_price ?? 0);
+                    const discountPercent = Math.max(
+                        0,
+                        Math.min(95, Number(plan.discount_percent ?? 0))
+                    );
+                    const effectiveUnitPrice =
+                        discountPercent > 0
+                            ? Math.round(unitPrice * (1 - discountPercent / 100) * 100) / 100
+                            : unitPrice;
+                    const planFreeMonths = Number(plan.yearly_free_months ?? 0);
                     const exceedsCurrentUsage =
                         usage.tenants > plan.max_pharmacies ||
                         usage.branches > plan.max_branches;
@@ -281,20 +314,38 @@ export default function PlansIndex({
                                     </p>
                                 )}
 
-                                <div className="mt-4 flex items-baseline gap-1.5 pb-4 border-b border-slate-100 dark:border-slate-800">
-                                    <span className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
+                                <div className="mt-4 flex flex-wrap items-baseline gap-1.5 pb-4 border-b border-slate-100 dark:border-slate-800">
+                                    <span className="text-3xl font-extrabold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums">
                                         {paymentMethod === 'trial'
-                                            ? '$0'
+                                            ? '৳0'
                                             : formatCurrency(
-                                                  unitPrice,
-                                                  plan.currency_code ?? 'USD'
+                                                  effectiveUnitPrice,
+                                                  plan.currency_code ?? 'BDT'
                                               )}
                                     </span>
+                                    {paymentMethod !== 'trial' && discountPercent > 0 && (
+                                        <span className="text-sm text-slate-400 line-through tabular-nums">
+                                            {formatCurrency(
+                                                unitPrice,
+                                                plan.currency_code ?? 'BDT'
+                                            )}
+                                        </span>
+                                    )}
                                     <span className="text-xs text-slate-500">
                                         {paymentMethod === 'trial'
-                                            ? `for ${plan.trial_days ?? 14} days, then ${formatCurrency(unitPrice, plan.currency_code ?? 'USD')}/${billingCycle === 'annual' ? 'yr' : 'mo'}`
+                                            ? `for ${plan.trial_days ?? 14} days, then ${formatCurrency(effectiveUnitPrice, plan.currency_code ?? 'BDT')}/${billingCycle === 'annual' ? 'yr' : 'mo'}`
                                             : `/ ${billingCycle === 'annual' ? 'year' : 'month'}`}
                                     </span>
+                                    {discountPercent > 0 && (
+                                        <span className="rounded-[2px] bg-[#EAF5F0] px-1.5 py-0.5 text-[10px] font-bold text-[#0E5F3F] border border-[#0E5F3F]/25">
+                                            {discountPercent}% OFF
+                                        </span>
+                                    )}
+                                    {billingCycle === 'annual' && planFreeMonths > 0 && (
+                                        <span className="rounded-[2px] bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 border border-amber-200">
+                                            {planFreeMonths}m Free
+                                        </span>
+                                    )}
                                 </div>
 
                                 <div className="mt-4 grid grid-cols-2 gap-2.5 rounded-[2px] border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-[#161a1e] p-3 text-xs">

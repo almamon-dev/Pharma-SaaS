@@ -38,6 +38,7 @@ class PrescriptionScanService
 
         $warnings = [];
         $engine = 'local_pdf';
+        $aiUsage = null;
         $extractedMeta = [
             'doctor_name' => null,
             'patient_name' => null,
@@ -67,6 +68,7 @@ class PrescriptionScanService
                     $rawCandidates = $aiResult['candidates'];
                     $catalog = $this->loadTargetedCatalogFromCandidates($rawCandidates);
                     $engine = 'gemini_ai';
+                    $aiUsage = $aiResult['usage'] ?? null;
                 }
             } elseif (empty($rawCandidates) && mb_strlen($cleanAlphaNum) < 12 && ! $aiConfigured) {
                 $warnings[] = 'এই PDF ফাইলটি স্ক্যান করা ছবি (টেক্সট লেয়ার নেই)। হাতে লেখা বা স্ক্যান করা PDF পড়ার জন্য .env ফাইলে GEMINI_API_KEY যুক্ত করুন।';
@@ -81,6 +83,7 @@ class PrescriptionScanService
                     $rawCandidates = $aiResult['candidates'];
                     $catalog = $this->loadTargetedCatalogFromCandidates($rawCandidates);
                     $engine = 'gemini_ai';
+                    $aiUsage = $aiResult['usage'] ?? null;
                 }
             } elseif ($isPdf) {
                 $rawText = $this->extractPdfText($file);
@@ -118,6 +121,7 @@ class PrescriptionScanService
             'ok' => true,
             'engine' => $engine,
             'ai_configured' => $aiConfigured,
+            'ai_usage' => $aiUsage,
             'file_name' => $file->getClientOriginalName(),
             'extracted' => $extractedMeta,
             'summary' => [
@@ -356,7 +360,9 @@ PROMPT;
             ];
 
             $response = null;
+            $usedModel = $configuredModel;
             foreach ($modelsToTry as $candidateModel) {
+                $usedModel = $candidateModel;
                 $url = "https://generativelanguage.googleapis.com/v1beta/models/{$candidateModel}:generateContent?key={$apiKey}";
                 $response = Http::withOptions(['force_ip_resolve' => 'v4'])
                     ->connectTimeout(8)
@@ -416,6 +422,10 @@ PROMPT;
                 ];
             }
 
+            $promptTokens = (int) data_get($response->json(), 'usageMetadata.promptTokenCount', 0);
+            $completionTokens = (int) data_get($response->json(), 'usageMetadata.candidatesTokenCount', 0);
+            $totalTokens = (int) data_get($response->json(), 'usageMetadata.totalTokenCount', $promptTokens + $completionTokens);
+
             return [
                 'meta' => [
                     'doctor_name' => $decoded['doctor_name'] ?? null,
@@ -424,6 +434,12 @@ PROMPT;
                     'notes' => $decoded['notes'] ?? null,
                 ],
                 'candidates' => $candidates,
+                'usage' => [
+                    'model' => $usedModel,
+                    'prompt_tokens' => $promptTokens,
+                    'completion_tokens' => $completionTokens,
+                    'total_tokens' => $totalTokens,
+                ],
             ];
         } catch (Throwable $e) {
             Log::error('Gemini prescription scan exception: '.$e->getMessage());

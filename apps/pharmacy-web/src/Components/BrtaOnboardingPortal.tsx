@@ -123,7 +123,7 @@ export const BrtaOnboardingPortal: React.FC<BrtaOnboardingPortalProps> = ({
     );
     const [licenseNumber, setLicenseNumber] = useState(initialLicenseNumber ?? '');
     const [city, setCity] = useState(initialCity ?? '');
-    const [alertDays, setAlertDays] = useState(initialAlertDays || '30');
+    const [alertDays, setAlertDays] = useState(initialAlertDays ?? '');
     const [selectedFeatures, setSelectedFeatures] = useState<string[]>(
         initialMode === 'simple' ? SMALL_DEFAULTS : LARGE_DEFAULTS,
     );
@@ -427,7 +427,7 @@ export const BrtaOnboardingPortal: React.FC<BrtaOnboardingPortalProps> = ({
                                                                         {roleOpt.label}
                                                                     </span>
                                                                     {isRecommended && (
-                                                                        <span className="px-1.5 py-0.5 text-[9.5px] font-bold rounded-[2px] bg-[#0E5F3F] text-white shrink-0">
+                                                                        <span className="inline-flex items-center justify-center h-[18px] px-1.5 text-[9.5px] font-bold leading-none rounded-[2px] bg-[#0E5F3F] text-white shrink-0">
                                                                             Recommended
                                                                         </span>
                                                                     )}
@@ -497,6 +497,7 @@ export const BrtaOnboardingPortal: React.FC<BrtaOnboardingPortalProps> = ({
                                                     max={180}
                                                     value={alertDays}
                                                     onChange={(e) => setAlertDays(e.target.value)}
+                                                    placeholder="e.g. 30"
                                                     className="flex-1 h-8 px-2.5 text-xs font-mono bg-white border border-slate-300 rounded-[2px] text-slate-800 focus:outline-none focus:border-[#0E5F3F]"
                                                 />
                                             </div>
@@ -554,7 +555,7 @@ export const BrtaOnboardingPortal: React.FC<BrtaOnboardingPortalProps> = ({
                                                                         {opt.label}
                                                                     </span>
                                                                     {isRecommended && (
-                                                                        <span className="px-1.5 py-0.5 text-[9.5px] font-bold rounded-[2px] bg-[#0E5F3F] text-white shrink-0">
+                                                                        <span className="inline-flex items-center justify-center h-[18px] px-1.5 text-[9.5px] font-bold leading-none rounded-[2px] bg-[#0E5F3F] text-white shrink-0">
                                                                             Recommended
                                                                         </span>
                                                                     )}

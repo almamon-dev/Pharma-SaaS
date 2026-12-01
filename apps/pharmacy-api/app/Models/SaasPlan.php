@@ -22,12 +22,17 @@ class SaasPlan extends Model
         'currency_code',
         'monthly_price',
         'annual_price',
+        'discount_percent',
+        'yearly_free_months',
         'trial_days',
         'max_pharmacies',
         'max_branches',
         'max_users',
         'max_medicines',
         'storage_limit_mb',
+        'ai_daily_token_limit',
+        'ai_weekly_token_limit',
+        'ai_monthly_token_limit',
         'features',
         'features_bn',
         'is_popular',
@@ -41,12 +46,31 @@ class SaasPlan extends Model
         return [
             'monthly_price' => 'decimal:2',
             'annual_price' => 'decimal:2',
+            'discount_percent' => 'decimal:2',
+            'yearly_free_months' => 'integer',
+            'ai_daily_token_limit' => 'integer',
+            'ai_weekly_token_limit' => 'integer',
+            'ai_monthly_token_limit' => 'integer',
             'features' => 'array',
             'features_bn' => 'array',
             'is_popular' => 'boolean',
             'is_active' => 'boolean',
             'is_public' => 'boolean',
         ];
+    }
+
+    public function effectiveMonthlyPrice(): float
+    {
+        $discount = max(0.0, min(95.0, (float) ($this->discount_percent ?? 0)));
+
+        return round((float) $this->monthly_price * (1 - ($discount / 100)), 2);
+    }
+
+    public function effectiveAnnualPrice(): float
+    {
+        $discount = max(0.0, min(95.0, (float) ($this->discount_percent ?? 0)));
+
+        return round((float) $this->annual_price * (1 - ($discount / 100)), 2);
     }
 
     public function localizedName(string $locale = 'en'): string

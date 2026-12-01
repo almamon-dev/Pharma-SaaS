@@ -2,7 +2,9 @@
 
 namespace App\Services\Commercial;
 
+use App\Models\AiTokenQuota;
 use App\Models\AuditLog;
+use App\Services\AiTokenService;
 use App\Models\Module;
 use App\Models\SaasPlan;
 use App\Models\SubscriptionLedger;
@@ -67,7 +69,7 @@ class SubscriptionService
 
             $unitPrice = $isTrial
                 ? 0
-                : ($cycleNormalized === 'annual' ? (float) $plan->annual_price : (float) $plan->monthly_price);
+                : ($cycleNormalized === 'annual' ? $plan->effectiveAnnualPrice() : $plan->effectiveMonthlyPrice());
 
             $status = $forcedStatus ?? ($isTrial ? 'trialing' : 'active');
 
@@ -152,6 +154,17 @@ class SubscriptionService
 
         if ($plan) {
             $plan->loadMissing('modules');
+
+            AiTokenQuota::query()->updateOrCreate(
+                ['tenant_id' => $tenant->id],
+                [
+                    'is_enabled' => ! $modulesDisabled,
+                    'daily_token_limit' => (int) ($plan->ai_daily_token_limit ?? AiTokenService::DEFAULT_DAILY_LIMIT),
+                    'weekly_token_limit' => (int) ($plan->ai_weekly_token_limit ?? AiTokenService::DEFAULT_WEEKLY_LIMIT),
+                    'monthly_token_limit' => (int) ($plan->ai_monthly_token_limit ?? AiTokenService::DEFAULT_MONTHLY_LIMIT),
+                    'note' => "Plan: {$plan->name}",
+                ]
+            );
         }
         $planModuleIds = $plan ? $plan->modules->pluck('id') : collect();
 

@@ -31,9 +31,24 @@ interface RegisterProps {
  trial_days: number;
  monthly_price?: number | string;
  } | null;
+ initialQuotation?: {
+ quotation_number: string;
+ title: string;
+ plan_name: string;
+ billing_cycle: string;
+ base_price: number;
+ discount_percent: number;
+ yearly_free_months: number;
+ final_price: number;
+ currency_code: string;
+ prospect_name?: string | null;
+ prospect_email?: string | null;
+ prospect_phone?: string | null;
+ valid_until?: string | null;
+ } | null;
 }
 
-export default function Register({ initialPlan }: RegisterProps) {
+export default function Register({ initialPlan, initialQuotation }: RegisterProps) {
  const { tenancy } = usePage<SharedPageProps>().props;
  const baseDomain = tenancy?.baseDomain ?? 'localhost';
  const [showPassword, setShowPassword] = useState(false);
@@ -51,12 +66,13 @@ export default function Register({ initialPlan }: RegisterProps) {
  const { data, setData, post, processing, errors } = useForm({
  business_name: '',
  domain: '',
- name: '',
- email: '',
- phone: '',
+ name: initialQuotation?.prospect_name ?? '',
+ email: initialQuotation?.prospect_email ?? '',
+ phone: initialQuotation?.prospect_phone ?? '',
  password: '',
  password_confirmation: '',
  plan: selectedPlanKey,
+ quotation: initialQuotation?.quotation_number ?? '',
  });
 
  const handleBusinessNameChange = (value: string) => {
@@ -101,6 +117,30 @@ export default function Register({ initialPlan }: RegisterProps) {
  ]}
  >
  <form onSubmit={handleSubmit} className="space-y-4">
+ {initialQuotation && (
+ <div className="rounded-[3px] border border-[#0E5F3F]/30 bg-[#EAF5F0] p-3.5 text-xs space-y-1">
+ <div className="flex items-center justify-between gap-2">
+ <span className="font-mono font-bold text-[#0E5F3F]">
+ {initialQuotation.quotation_number}
+ </span>
+ {initialQuotation.discount_percent > 0 && (
+ <span className="rounded-[2px] bg-[#0E5F3F] px-1.5 py-0.5 text-[10px] font-bold text-white">
+ {initialQuotation.discount_percent}% OFF
+ </span>
+ )}
+ </div>
+ <p className="font-bold text-slate-900">
+ {initialQuotation.title} ({initialQuotation.plan_name})
+ </p>
+ <p className="text-slate-700 tabular-nums">
+ Quoted: <strong>৳{Math.round(initialQuotation.final_price).toLocaleString('en-US')}</strong> / {initialQuotation.billing_cycle}
+ {initialQuotation.valid_until ? ` · Valid until ${initialQuotation.valid_until}` : ''}
+ </p>
+ <p className="text-[11px] text-slate-600">
+ Register below to attach this custom offer directly to your Business Owner account.
+ </p>
+ </div>
+ )}
  {selectedPlanKey && (
  <div className="rounded-[2px] border border-orange-200 dark:border-orange-500/30 bg-orange-50/80 dark:bg-[#1f1917] p-3 text-xs flex items-center justify-between gap-2 shadow-2xs">
  <div className="flex items-center gap-2.5">

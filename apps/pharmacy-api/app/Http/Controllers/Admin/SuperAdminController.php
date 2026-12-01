@@ -3,12 +3,16 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AiTokenQuota;
+use App\Models\AiTokenUsage;
 use App\Models\AuditLog;
+use App\Services\AiTokenService;
 use App\Models\Branch;
 use App\Models\DemoRole;
 use App\Models\Module;
 use App\Models\SaasPlan;
 use App\Models\Scopes\TenantScope;
+use App\Models\SubscriptionQuotation;
 use App\Models\Tenant;
 use App\Models\TenantSubscription;
 use App\Models\User;
@@ -105,7 +109,7 @@ class SuperAdminController extends Controller
         ]);
     }
 
-    public function plans(): Response
+    public function plans(AiTokenService $aiTokenService): Response
     {
         $plans = SaasPlan::query()
             ->with('modules:id,key,name,description,category,is_core,is_active')
@@ -118,9 +122,37 @@ class SuperAdminController extends Controller
             ->orderBy('id')
             ->get(['id', 'key', 'name', 'description', 'category', 'is_core', 'is_active']);
 
+        $tenants = Tenant::query()
+            ->with(['owner:id,name,email', 'domains'])
+            ->orderBy('name')
+            ->get(['id', 'name', 'slug', 'owner_id'])
+            ->map(fn (Tenant $t) => [
+                'id' => $t->id,
+                'name' => $t->name,
+                'domain' => $t->domain,
+                'owner' => $t->owner ? [
+                    'id' => $t->owner->id,
+                    'name' => $t->owner->name,
+                    'email' => $t->owner->email,
+                ] : null,
+            ]);
+
+        $quotations = SubscriptionQuotation::query()
+            ->with(['tenant:id,name,slug', 'plan:id,name,key', 'subscriber:id,name,email'])
+            ->orderByRaw("CASE WHEN status = 'requested' THEN 0 WHEN status = 'sent' THEN 1 ELSE 2 END")
+            ->latest('id')
+            ->limit(50)
+            ->get();
+
+        $aiTokenData = $this->buildAiTokenDashboardData($aiTokenService);
+
         return Inertia::render('Admin/Plans', [
             'plans' => $plans,
             'modules' => $modules,
+            'tenants' => $tenants,
+            'quotations' => $quotations,
+            'aiTokenCompanies' => $aiTokenData['companies'],
+            'aiTokenTotals' => $aiTokenData['totals'],
         ]);
     }
 
@@ -133,11 +165,16 @@ class SuperAdminController extends Controller
             'description_bn' => ['nullable', 'string', 'max:500'],
             'monthly_price' => ['required', 'numeric', 'min:0'],
             'annual_price' => ['required', 'numeric', 'min:0'],
+            'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:95'],
+            'yearly_free_months' => ['nullable', 'integer', 'min:0', 'max:6'],
             'trial_days' => ['nullable', 'integer', 'min:0', 'max:90'],
             'max_pharmacies' => ['required', 'integer', 'min:1'],
             'max_branches' => ['required', 'integer', 'min:1'],
             'max_users' => ['required', 'integer', 'min:1'],
             'max_medicines' => ['required', 'integer', 'min:50'],
+            'ai_daily_token_limit' => ['nullable', 'integer', 'min:0'],
+            'ai_weekly_token_limit' => ['nullable', 'integer', 'min:0'],
+            'ai_monthly_token_limit' => ['nullable', 'integer', 'min:0'],
             'features_text' => ['nullable', 'string'],
             'features_bn_text' => ['nullable', 'string'],
             'module_ids' => ['nullable', 'array'],
@@ -171,14 +208,19 @@ class SuperAdminController extends Controller
             'name_bn' => ! empty($validated['name_bn']) ? trim($validated['name_bn']) : null,
             'description' => $validated['description'] ?? null,
             'description_bn' => $validated['description_bn'] ?? null,
-            'currency_code' => 'USD',
+            'currency_code' => 'BDT',
             'monthly_price' => $validated['monthly_price'],
             'annual_price' => $validated['annual_price'],
+            'discount_percent' => round((float) ($validated['discount_percent'] ?? 0), 2),
+            'yearly_free_months' => (int) ($validated['yearly_free_months'] ?? 2),
             'trial_days' => (int) ($validated['trial_days'] ?? 14),
             'max_pharmacies' => $validated['max_pharmacies'],
             'max_branches' => $validated['max_branches'],
             'max_users' => $validated['max_users'],
             'max_medicines' => $validated['max_medicines'],
+            'ai_daily_token_limit' => (int) ($validated['ai_daily_token_limit'] ?? 50000),
+            'ai_weekly_token_limit' => (int) ($validated['ai_weekly_token_limit'] ?? 250000),
+            'ai_monthly_token_limit' => (int) ($validated['ai_monthly_token_limit'] ?? 1000000),
             'features' => $features,
             'features_bn' => ! empty($featuresBn) ? $featuresBn : null,
             'is_popular' => (bool) ($validated['is_popular'] ?? false),
@@ -189,8 +231,8 @@ class SuperAdminController extends Controller
 
         if (array_key_exists('module_ids', $validated)) {
             $plan->modules()->sync($validated['module_ids'] ?? []);
-            $subscriptionService->syncPlanEntitlementsToSubscribers($plan);
         }
+        $subscriptionService->syncPlanEntitlementsToSubscribers($plan->fresh());
 
         return back()->with('success', "Subscription plan \"{$validated['name']}\" created with feature entitlements.");
     }
@@ -204,11 +246,16 @@ class SuperAdminController extends Controller
             'description_bn' => ['nullable', 'string', 'max:500'],
             'monthly_price' => ['required', 'numeric', 'min:0'],
             'annual_price' => ['required', 'numeric', 'min:0'],
+            'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:95'],
+            'yearly_free_months' => ['nullable', 'integer', 'min:0', 'max:6'],
             'trial_days' => ['nullable', 'integer', 'min:0', 'max:90'],
             'max_pharmacies' => ['required', 'integer', 'min:1'],
             'max_branches' => ['required', 'integer', 'min:1'],
             'max_users' => ['required', 'integer', 'min:1'],
             'max_medicines' => ['required', 'integer', 'min:50'],
+            'ai_daily_token_limit' => ['nullable', 'integer', 'min:0'],
+            'ai_weekly_token_limit' => ['nullable', 'integer', 'min:0'],
+            'ai_monthly_token_limit' => ['nullable', 'integer', 'min:0'],
             'features_text' => ['nullable', 'string'],
             'features_bn_text' => ['nullable', 'string'],
             'module_ids' => ['nullable', 'array'],
@@ -235,11 +282,16 @@ class SuperAdminController extends Controller
             'description_bn' => $validated['description_bn'] ?? null,
             'monthly_price' => $validated['monthly_price'],
             'annual_price' => $validated['annual_price'],
+            'discount_percent' => round((float) ($validated['discount_percent'] ?? 0), 2),
+            'yearly_free_months' => (int) ($validated['yearly_free_months'] ?? 2),
             'trial_days' => (int) ($validated['trial_days'] ?? $plan->trial_days),
             'max_pharmacies' => $validated['max_pharmacies'],
             'max_branches' => $validated['max_branches'],
             'max_users' => $validated['max_users'],
             'max_medicines' => $validated['max_medicines'],
+            'ai_daily_token_limit' => (int) ($validated['ai_daily_token_limit'] ?? 50000),
+            'ai_weekly_token_limit' => (int) ($validated['ai_weekly_token_limit'] ?? 250000),
+            'ai_monthly_token_limit' => (int) ($validated['ai_monthly_token_limit'] ?? 1000000),
             'features' => $features,
             'features_bn' => ! empty($featuresBn) ? $featuresBn : null,
             'is_popular' => (bool) ($validated['is_popular'] ?? false),
@@ -247,8 +299,8 @@ class SuperAdminController extends Controller
 
         if (array_key_exists('module_ids', $validated)) {
             $plan->modules()->sync($validated['module_ids'] ?? []);
-            $subscriptionService->syncPlanEntitlementsToSubscribers($plan);
         }
+        $subscriptionService->syncPlanEntitlementsToSubscribers($plan->fresh());
 
         return back()->with('success', "Plan \"{$plan->name}\" and its feature entitlements updated.");
     }
@@ -258,6 +310,114 @@ class SuperAdminController extends Controller
         $plan->update(['is_active' => ! $plan->is_active]);
 
         return back()->with('success', "Plan \"{$plan->name}\" ".($plan->is_active ? 'activated' : 'disabled').'.');
+    }
+
+    public function storeQuotation(Request $request): RedirectResponse
+    {
+        $recipientType = $request->input('recipient_type', 'tenant');
+
+        $validated = $request->validate([
+            'quotation_id' => ['nullable', 'integer', Rule::exists('subscription_quotations', 'id')],
+            'recipient_type' => ['nullable', Rule::in(['tenant', 'prospect'])],
+            'tenant_id' => [Rule::requiredIf($recipientType === 'tenant' && ! $request->filled('quotation_id')), 'nullable', 'integer', Rule::exists('tenants', 'id')],
+            'prospect_name' => [Rule::requiredIf($recipientType === 'prospect' && ! $request->filled('quotation_id')), 'nullable', 'string', 'max:150'],
+            'prospect_email' => [Rule::requiredIf($recipientType === 'prospect' && ! $request->filled('quotation_id')), 'nullable', 'email', 'max:180'],
+            'prospect_phone' => ['nullable', 'string', 'max:40'],
+            'saas_plan_id' => ['nullable', 'integer', Rule::exists('saas_plans', 'id')],
+            'title' => ['required', 'string', 'max:160'],
+            'billing_cycle' => ['required', Rule::in(['monthly', 'annual'])],
+            'base_price' => ['required', 'numeric', 'min:0'],
+            'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:95'],
+            'yearly_free_months' => ['nullable', 'integer', 'min:0', 'max:6'],
+            'final_price' => ['required', 'numeric', 'min:0'],
+            'max_pharmacies' => ['nullable', 'integer', 'min:1'],
+            'max_branches' => ['nullable', 'integer', 'min:1'],
+            'max_users' => ['nullable', 'integer', 'min:1'],
+            'max_medicines' => ['nullable', 'integer', 'min:50'],
+            'requested_module_keys' => ['nullable', 'array'],
+            'requested_module_keys.*' => ['string', 'max:60'],
+            'valid_until' => ['nullable', 'date', 'after_or_equal:today'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        if (! empty($validated['quotation_id'])) {
+            $quotation = SubscriptionQuotation::query()->findOrFail($validated['quotation_id']);
+            $quotation->update([
+                'saas_plan_id' => $validated['saas_plan_id'] ?? $quotation->saas_plan_id,
+                'created_by' => $request->user()->id,
+                'title' => trim($validated['title']),
+                'billing_cycle' => $validated['billing_cycle'],
+                'base_price' => round((float) $validated['base_price'], 2),
+                'discount_percent' => round((float) ($validated['discount_percent'] ?? 0), 2),
+                'yearly_free_months' => (int) ($validated['yearly_free_months'] ?? 0),
+                'final_price' => round((float) $validated['final_price'], 2),
+                'max_branches' => $validated['max_branches'] ?? $quotation->max_branches,
+                'max_users' => $validated['max_users'] ?? $quotation->max_users,
+                'requested_module_keys' => $validated['requested_module_keys'] ?? $quotation->requested_module_keys,
+                'valid_until' => $validated['valid_until'] ?? now()->addDays(14)->toDateString(),
+                'notes' => ! empty($validated['notes']) ? trim($validated['notes']) : $quotation->notes,
+                'status' => 'sent',
+            ]);
+
+            return back()->with('success', "Quotation {$quotation->quotation_number} priced and sent to customer!");
+        }
+
+        $tenant = null;
+        $subscriberUserId = null;
+
+        if ($recipientType === 'tenant' && ! empty($validated['tenant_id'])) {
+            $tenant = Tenant::query()->with('owner')->findOrFail($validated['tenant_id']);
+            $subscriberUserId = $tenant->owner_id ?? $request->user()->id;
+        } elseif (! empty($validated['prospect_email'])) {
+            $existingUser = User::query()
+                ->whereRaw('LOWER(email) = ?', [strtolower(trim((string) $validated['prospect_email']))])
+                ->first();
+            if ($existingUser) {
+                $subscriberUserId = $existingUser->id;
+                $tenant = $existingUser->ownedTenants()->orderBy('id')->first();
+            }
+        }
+
+        $quotation = SubscriptionQuotation::query()->create([
+            'quotation_number' => 'QT-'.now()->format('Ymd').'-'.strtoupper(Str::random(4)),
+            'tenant_id' => $tenant?->id,
+            'subscriber_user_id' => $subscriberUserId,
+            'prospect_name' => ! empty($validated['prospect_name']) ? trim((string) $validated['prospect_name']) : null,
+            'prospect_email' => ! empty($validated['prospect_email']) ? strtolower(trim((string) $validated['prospect_email'])) : null,
+            'prospect_phone' => ! empty($validated['prospect_phone']) ? trim((string) $validated['prospect_phone']) : null,
+            'saas_plan_id' => $validated['saas_plan_id'] ?? null,
+            'created_by' => $request->user()->id,
+            'title' => trim($validated['title']),
+            'billing_cycle' => $validated['billing_cycle'],
+            'base_price' => round((float) $validated['base_price'], 2),
+            'discount_percent' => round((float) ($validated['discount_percent'] ?? 0), 2),
+            'yearly_free_months' => (int) ($validated['yearly_free_months'] ?? 0),
+            'final_price' => round((float) $validated['final_price'], 2),
+            'currency_code' => 'BDT',
+            'max_pharmacies' => $validated['max_pharmacies'] ?? null,
+            'max_branches' => $validated['max_branches'] ?? null,
+            'max_users' => $validated['max_users'] ?? null,
+            'max_medicines' => $validated['max_medicines'] ?? null,
+            'valid_until' => $validated['valid_until'] ?? now()->addDays(14)->toDateString(),
+            'notes' => ! empty($validated['notes']) ? trim($validated['notes']) : null,
+            'status' => 'sent',
+        ]);
+
+        $targetLabel = $tenant?->name ?? ($quotation->prospect_name ?: $quotation->prospect_email ?: 'Prospect');
+
+        return back()->with('success', "Custom quotation {$quotation->quotation_number} created for {$targetLabel}.");
+    }
+
+    public function destroyQuotation(SubscriptionQuotation $quotation): RedirectResponse
+    {
+        if ($quotation->status === 'accepted') {
+            return back()->with('error', 'Accepted quotations cannot be deleted.');
+        }
+
+        $number = $quotation->quotation_number;
+        $quotation->delete();
+
+        return back()->with('success', "Quotation {$number} removed.");
     }
 
     public function subscribers(): Response
@@ -718,5 +878,115 @@ class SuperAdminController extends Controller
         OverrideChanged::dispatch($tenant->id, $validated['feature_key']);
 
         return back()->with('success', "Override for '{$validated['feature_key']}' removed. Tenant reverts to plan default.");
+    }
+
+    // ─────────────────────────────────────────────────────────
+    // AI Token Management (Per-Company Daily & Weekly Limits)
+    // ─────────────────────────────────────────────────────────
+
+    public function aiTokens(AiTokenService $aiTokenService): Response
+    {
+        return Inertia::render('Admin/AiTokens', $this->buildAiTokenDashboardData($aiTokenService));
+    }
+
+    /**
+     * @return array{companies: \Illuminate\Support\Collection<int, array<string, mixed>>, totals: array<string, int>}
+     */
+    private function buildAiTokenDashboardData(AiTokenService $aiTokenService): array
+    {
+        $tenants = Tenant::query()
+            ->withoutGlobalScope(TenantScope::class)
+            ->with('owner:id,name,email')
+            ->orderBy('id')
+            ->get();
+
+        $rows = $tenants->map(function (Tenant $tenant) use ($aiTokenService) {
+            $summary = $aiTokenService->getUsageSummary($tenant);
+            $activeSub = $tenant->subscriberSubscription();
+
+            return [
+                'id' => $tenant->id,
+                'name' => $tenant->name,
+                'slug' => $tenant->slug,
+                'plan_name' => $activeSub?->plan?->name ?? 'No Active Plan',
+                'owner_name' => $tenant->owner?->name ?? '—',
+                'owner_email' => $tenant->owner?->email ?? '—',
+                'is_enabled' => $summary['is_enabled'],
+                'daily_token_limit' => $summary['daily_limit'],
+                'weekly_token_limit' => $summary['weekly_limit'],
+                'monthly_token_limit' => $summary['monthly_limit'],
+                'today_tokens' => $summary['today_tokens'],
+                'week_tokens' => $summary['week_tokens'],
+                'month_tokens' => $summary['month_tokens'],
+                'today_requests' => $summary['today_requests'],
+                'week_requests' => $summary['week_requests'],
+                'note' => $summary['note'],
+            ];
+        })->values();
+
+        return [
+            'companies' => $rows,
+            'totals' => [
+                'today_tokens' => $rows->sum('today_tokens'),
+                'week_tokens' => $rows->sum('week_tokens'),
+                'month_tokens' => $rows->sum('month_tokens'),
+                'enabled_companies' => $rows->where('is_enabled', true)->count(),
+                'disabled_companies' => $rows->where('is_enabled', false)->count(),
+            ],
+        ];
+    }
+
+    public function updateAiTokenQuota(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $validated = $request->validate([
+            'is_enabled' => ['required', 'boolean'],
+            'daily_token_limit' => ['nullable', 'integer', 'min:0'],
+            'weekly_token_limit' => ['nullable', 'integer', 'min:0'],
+            'monthly_token_limit' => ['nullable', 'integer', 'min:0'],
+            'note' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        AiTokenQuota::query()->updateOrCreate(
+            ['tenant_id' => $tenant->id],
+            [
+                'is_enabled' => (bool) $validated['is_enabled'],
+                'daily_token_limit' => $validated['daily_token_limit'] ?? null,
+                'weekly_token_limit' => $validated['weekly_token_limit'] ?? null,
+                'monthly_token_limit' => $validated['monthly_token_limit'] ?? null,
+                'note' => $validated['note'] ?? null,
+                'updated_by' => $request->user()->id,
+            ]
+        );
+
+        AuditLog::record(
+            action: 'admin.ai_token_quota_updated',
+            description: "Super Admin updated AI token limits for {$tenant->name}.",
+            metadata: $validated,
+            tenantId: $tenant->id,
+        );
+
+        return back()->with('success', "AI token limits updated for {$tenant->name}.");
+    }
+
+    public function resetAiTokenUsage(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $scope = $request->input('scope', 'today');
+        $tz = $tenant->timezone ?: 'Asia/Dhaka';
+        $since = $scope === 'week'
+            ? now($tz)->startOfWeek()->utc()
+            : now($tz)->startOfDay()->utc();
+
+        AiTokenUsage::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('created_at', '>=', $since)
+            ->delete();
+
+        AuditLog::record(
+            action: 'admin.ai_token_usage_reset',
+            description: "Super Admin reset {$scope} AI token usage for {$tenant->name}.",
+            tenantId: $tenant->id,
+        );
+
+        return back()->with('success', "AI token usage ({$scope}) reset for {$tenant->name}.");
     }
 }

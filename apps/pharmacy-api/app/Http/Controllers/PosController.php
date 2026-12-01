@@ -15,6 +15,7 @@ use App\Models\SaleItem;
 use App\Models\SalePayment;
 use App\Services\InventoryService;
 use App\Support\TenantContext;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,22 +45,7 @@ class PosController extends Controller
             )
             ->limit(500)
             ->get()
-            ->map(fn (Medicine $med) => [
-                'id' => $med->id,
-                'name' => $med->name,
-                'generic_name' => $med->generic_name,
-                'sku' => $med->sku,
-                'barcode' => $med->barcode,
-                'dosage_form' => $med->dosage_form,
-                'strength' => $med->strength,
-                'unit' => $med->unit,
-                'units_per_strip' => (int) ($med->units_per_strip ?: 1),
-                'units_per_box' => (int) ($med->units_per_box ?: 1),
-                'requires_prescription' => $med->requires_prescription,
-                'selling_price' => (float) $med->default_selling_price,
-                'box_selling_price' => $med->resolvedBoxSellingPrice(),
-                'available_stock' => (int) ($med->available_stock ?? 0),
-            ]);
+            ->map(fn (Medicine $med) => $this->formatMedicineForPos($med));
 
         $customers = Customer::query()
             ->withSum('sales as total_due', 'due_amount')
@@ -134,6 +120,80 @@ class PosController extends Controller
             'isCashier' => $isCashier,
             'currency' => $tenantContext->tenant()?->currency_code ?? 'BDT',
         ]);
+    }
+
+    /**
+     * Live POS product search across the full medicine catalog with relevance ranking.
+     */
+    public function search(Request $request, TenantContext $tenantContext): JsonResponse
+    {
+        $needle = mb_strtolower(trim((string) $request->query('q', '')));
+        if ($needle === '') {
+            return response()->json(['medicines' => []]);
+        }
+
+        $branchId = $tenantContext->branchId();
+        $likeAny = "%{$needle}%";
+        $likePrefix = "{$needle}%";
+        $likeWord = "% {$needle}%";
+
+        $medicines = Medicine::query()
+            ->where('is_active', true)
+            ->where(function ($q) use ($likeAny): void {
+                $q->whereRaw('LOWER(name) LIKE ?', [$likeAny])
+                    ->orWhereRaw("LOWER(COALESCE(generic_name, '')) LIKE ?", [$likeAny])
+                    ->orWhereRaw('LOWER(sku) LIKE ?', [$likeAny])
+                    ->orWhereRaw("LOWER(COALESCE(barcode, '')) LIKE ?", [$likeAny]);
+            })
+            ->withSum([
+                'batches as available_stock' => fn ($q) => $q->sellable($branchId),
+            ], 'quantity_available')
+            ->orderByRaw(
+                'CASE '
+                .'WHEN LOWER(name) = ? OR LOWER(sku) = ? OR LOWER(COALESCE(barcode, \'\')) = ? THEN 0 '
+                .'WHEN LOWER(name) LIKE ? THEN 1 '
+                .'WHEN LOWER(name) LIKE ? THEN 2 '
+                .'WHEN LOWER(name) LIKE ? THEN 3 '
+                .'WHEN LOWER(COALESCE(generic_name, \'\')) LIKE ? THEN 4 '
+                .'ELSE 5 END ASC',
+                [$needle, $needle, $needle, $likePrefix, $likeWord, $likeAny, $likePrefix]
+            )
+            ->orderByRaw(
+                "CASE WHEN EXISTS (SELECT 1 FROM medicine_batches mb WHERE mb.medicine_id = medicines.id AND mb.status = 'active' AND mb.quantity_available > 0"
+                .($branchId ? ' AND mb.branch_id = '.(int) $branchId : '')
+                .') THEN 0 ELSE 1 END ASC, name ASC'
+            )
+            ->limit(50)
+            ->get()
+            ->map(fn (Medicine $med) => $this->formatMedicineForPos($med))
+            ->values();
+
+        return response()->json(['medicines' => $medicines]);
+    }
+
+    /**
+     * Format a Medicine record for the POS terminal.
+     *
+     * @return array<string, mixed>
+     */
+    private function formatMedicineForPos(Medicine $med): array
+    {
+        return [
+            'id' => $med->id,
+            'name' => $med->name,
+            'generic_name' => $med->generic_name,
+            'sku' => $med->sku,
+            'barcode' => $med->barcode,
+            'dosage_form' => $med->dosage_form,
+            'strength' => $med->strength,
+            'unit' => $med->unit,
+            'units_per_strip' => (int) ($med->units_per_strip ?: 1),
+            'units_per_box' => (int) ($med->units_per_box ?: 1),
+            'requires_prescription' => $med->requires_prescription,
+            'selling_price' => (float) $med->default_selling_price,
+            'box_selling_price' => $med->resolvedBoxSellingPrice(),
+            'available_stock' => (int) ($med->available_stock ?? 0),
+        ];
     }
 
     /**

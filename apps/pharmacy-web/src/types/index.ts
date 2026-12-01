@@ -41,12 +41,17 @@ export interface PlanSummary {
     description_bn?: string | null;
     monthly_price?: string | number;
     annual_price?: string | number;
+    discount_percent?: string | number | null;
+    yearly_free_months?: number | null;
     currency_code?: string;
     trial_days?: number;
     max_pharmacies: number;
     max_branches: number;
     max_users: number;
     max_medicines: number;
+    ai_daily_token_limit?: number;
+    ai_weekly_token_limit?: number;
+    ai_monthly_token_limit?: number;
     features?: string[];
     features_bn?: string[];
     modules?: PlanModuleSummary[];

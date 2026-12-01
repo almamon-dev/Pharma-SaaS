@@ -207,27 +207,31 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 active: route().current('dashboard'),
                 icon: LayoutDashboard,
             },
-            {
-                category: 'POS & Operations',
-                name: 'POS Terminal',
-                href: toPath('pos.index'),
-                active: route().current('pos.*'),
-                icon: ShoppingCart,
-            },
-            {
-                category: 'POS & Operations',
-                name: 'Returns',
-                href: toPath('sales.returns.index'),
-                active: route().current('sales.returns.*'),
-                icon: ShoppingBag,
-            },
-            {
-                category: 'POS & Operations',
-                name: 'Stock & Inventory',
-                href: toPath('inventory.index'),
-                active: route().current('inventory.index'),
-                icon: Boxes,
-            },
+            ...(isSimpleMode
+                ? [
+                      {
+                          category: 'POS & Operations',
+                          name: 'POS Terminal',
+                          href: toPath('pos.index'),
+                          active: route().current('pos.*'),
+                          icon: ShoppingCart,
+                      },
+                      {
+                          category: 'POS & Operations',
+                          name: 'Returns',
+                          href: toPath('sales.returns.index'),
+                          active: route().current('sales.returns.*'),
+                          icon: ShoppingBag,
+                      },
+                      {
+                          category: 'POS & Operations',
+                          name: 'Stock & Inventory',
+                          href: toPath('inventory.index'),
+                          active: route().current('inventory.index'),
+                          icon: Boxes,
+                      },
+                  ]
+                : []),
             ...(!isSimpleMode
                 ? [
                       {
@@ -416,20 +420,24 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                       },
                   ]
                 : []),
-            {
-                category: 'Live Operations',
-                name: 'POS Terminal',
-                href: toPath('pos.index'),
-                active: route().current('pos.*'),
-                icon: ShoppingCart,
-            },
-            {
-                category: 'Live Operations',
-                name: 'Returns',
-                href: toPath('sales.returns.index'),
-                active: route().current('sales.returns.*'),
-                icon: ShoppingBag,
-            },
+            ...(isSimpleMode
+                ? [
+                      {
+                          category: 'Live Operations',
+                          name: 'POS Terminal',
+                          href: toPath('pos.index'),
+                          active: route().current('pos.*'),
+                          icon: ShoppingCart,
+                      },
+                      {
+                          category: 'Live Operations',
+                          name: 'Returns',
+                          href: toPath('sales.returns.index'),
+                          active: route().current('sales.returns.*'),
+                          icon: ShoppingBag,
+                      },
+                  ]
+                : []),
             ...(!isSimpleMode
                 ? [
                       {

@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', WelcomeController::class)->name('welcome');
 Route::get('/pricing', fn () => \Inertia\Inertia::render('Pricing/Index'))->name('pricing.index');
 Route::get('/workspace/lookup', [WelcomeController::class, 'lookupWorkspace'])->name('workspace.lookup');
+Route::post('/quotation-requests', [WelcomeController::class, 'storeQuotationRequest'])->name('welcome.quotation_request');
 Route::match(['get', 'post'], '/demo/enter', [AuthenticatedSessionController::class, 'demoEnter'])->name('demo.enter');
 
 Route::middleware('guest')->group(function (): void {
@@ -52,6 +53,9 @@ Route::middleware('auth')->group(function (): void {
     // Subscription Status, Quota & Ledger History
     Route::get('/subscription', [SubscriptionController::class, 'index'])->name('subscription.index');
     Route::post('/subscription', [SubscriptionController::class, 'store'])->name('subscription.store');
+    Route::post('/subscription/quotation-requests', [SubscriptionController::class, 'requestQuotation'])->name('subscription.quotations.request');
+    Route::post('/subscription/quotations/{quotation}/accept', [SubscriptionController::class, 'acceptQuotation'])->name('subscription.quotations.accept');
+    Route::post('/subscription/quotations/{quotation}/decline', [SubscriptionController::class, 'declineQuotation'])->name('subscription.quotations.decline');
 
     // Profile Settings
     Route::get('/settings/profile', [SettingsController::class, 'profile'])->name('settings.profile');
@@ -66,6 +70,8 @@ Route::middleware(['auth', 'super_admin'])->prefix('admin')->name('admin.')->gro
     Route::post('/plans', [SuperAdminController::class, 'storePlan'])->name('plans.store');
     Route::put('/plans/{plan}', [SuperAdminController::class, 'updatePlan'])->name('plans.update');
     Route::patch('/plans/{plan}/toggle', [SuperAdminController::class, 'togglePlan'])->name('plans.toggle');
+    Route::post('/quotations', [SuperAdminController::class, 'storeQuotation'])->name('quotations.store');
+    Route::delete('/quotations/{quotation}', [SuperAdminController::class, 'destroyQuotation'])->name('quotations.destroy');
 
     Route::get('/features', [SuperAdminController::class, 'features'])->name('features');
     Route::post('/features', [SuperAdminController::class, 'storeFeature'])->name('features.store');
@@ -85,6 +91,11 @@ Route::middleware(['auth', 'super_admin'])->prefix('admin')->name('admin.')->gro
     Route::get('/tenants/{tenant}/access', [SuperAdminController::class, 'tenantAccess'])->name('tenants.access');
     Route::post('/tenants/{tenant}/access', [SuperAdminController::class, 'setTenantOverride'])->name('tenants.access.set');
     Route::delete('/tenants/{tenant}/access', [SuperAdminController::class, 'removeTenantOverride'])->name('tenants.access.remove');
+
+    // AI Token Management (Per-Company Daily & Weekly Limits)
+    Route::get('/ai-tokens', [SuperAdminController::class, 'aiTokens'])->name('ai_tokens');
+    Route::put('/ai-tokens/{tenant}', [SuperAdminController::class, 'updateAiTokenQuota'])->name('ai_tokens.update');
+    Route::post('/ai-tokens/{tenant}/reset', [SuperAdminController::class, 'resetAiTokenUsage'])->name('ai_tokens.reset');
 });
 
 // Subscriber Admin Businesses / Tenants Management (available once subscribed)
@@ -122,6 +133,9 @@ Route::middleware(['auth', 'subscription.active', 'tenant', 'subscription.writab
     Route::get('/pos', [PosController::class, 'index'])
         ->middleware(['feature:pos', 'tenant.role:pos.sell,sale.create,admin,co_admin,manager,pharmacist,cashier'])
         ->name('pos.index');
+    Route::get('/pos/search', [PosController::class, 'search'])
+        ->middleware(['feature:pos', 'tenant.role:pos.sell,sale.create,admin,co_admin,manager,pharmacist,cashier'])
+        ->name('pos.search');
     Route::post('/pos/checkout', [PosController::class, 'checkout'])
         ->middleware(['feature:pos', 'tenant.role:pos.sell,sale.create,admin,co_admin,manager,pharmacist,cashier'])
         ->name('pos.checkout');
@@ -212,7 +226,7 @@ Route::middleware(['auth', 'subscription.active', 'tenant', 'subscription.writab
         ->middleware(['feature:pos', 'tenant.role:sales_orders.create,admin,manager,salesman'])
         ->name('sales.orders.create');
     Route::post('/sales/orders', [SalesOrderController::class, 'store'])
-        ->middleware(['feature:pos', 'tenant.role:sales_orders.create,admin,manager,salesman'])
+        ->middleware(['feature:pos', 'tenant.role:sales_orders.create,admin,co_admin,manager,salesman'])
         ->name('sales.orders.store');
     Route::get('/sales/orders/my-orders', [SalesOrderController::class, 'myOrders'])
         ->middleware(['feature:pos', 'tenant.role:sales_orders.view_own,sales_orders.view_all,admin,co_admin,manager,salesman'])

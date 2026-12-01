@@ -170,8 +170,9 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                     tenantName={tenant?.currentTenant?.name}
                     ownerName={auth?.user?.name}
                     initialMode={tenant?.currentTenant?.operation_mode ?? 'standard'}
-                    initialLicenseNumber={tenant?.currentTenant?.license_number}
-                    initialCity={tenant?.currentTenant?.city}
+                    initialLicenseNumber=""
+                    initialCity=""
+                    initialAlertDays=""
                 />
             </>
         );
