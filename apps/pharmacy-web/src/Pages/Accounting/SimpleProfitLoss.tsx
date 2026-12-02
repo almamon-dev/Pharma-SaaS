@@ -89,7 +89,7 @@ export default function SimpleProfitLoss({
 
                 <form
                     onSubmit={applyFilter}
-                    className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-wrap items-end gap-3"
+                    className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-wrap items-end gap-3"
                 >
                     <div>
                         <label className="block text-[11.5px] font-semibold text-[#555555] dark:text-slate-400 mb-1">
@@ -138,7 +138,7 @@ export default function SimpleProfitLoss({
                 </form>
 
                 {/* Read-Only Profit & Loss Statement */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                     <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center justify-between flex-wrap gap-2">
                         <div>
                             <h1 className="text-[15.5px] font-bold text-[#222222] dark:text-white">

@@ -485,7 +485,7 @@ export default function MyOrders({
  </div>
 
  {/* Clean Orders Card (Exact Cashier Station Layout) */}
- <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200 dark:border-slate-800 shadow-2xs overflow-hidden">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
  {/* Header */}
  <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
  <div className="flex items-center gap-2">

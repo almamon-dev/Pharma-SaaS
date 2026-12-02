@@ -110,7 +110,7 @@ export default function VerifyPrescription({ context, prescription }: VerifyProp
 
             <div className="w-full space-y-4">
                 {/* Top Navigation & Header */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="flex items-start gap-3">
                         <Link
                             href={route('dashboard')}
@@ -207,7 +207,7 @@ export default function VerifyPrescription({ context, prescription }: VerifyProp
                 )}
 
                 {/* Patient Card: Name, Age/Sex, Doctor, Allergy in RED */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 grid grid-cols-1 md:grid-cols-4 gap-4">
                     <div className="flex items-start gap-2.5">
                         <div className="w-9 h-9 rounded-[2px] bg-[#EAF5F0] dark:bg-emerald-950/50 border border-[#0E5F3F]/25 flex items-center justify-center shrink-0">
                             <User className="w-4 h-4 text-[#0E5F3F] dark:text-emerald-400" />
@@ -307,7 +307,7 @@ export default function VerifyPrescription({ context, prescription }: VerifyProp
                 )}
 
                 {/* Medicines Table with Auto-FEFO Batch, Expiry & Check Tag */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                     <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center justify-between flex-wrap gap-2">
                         <div>
                             <h2 className="text-[14.5px] font-bold text-[#222222] dark:text-white">
@@ -436,7 +436,7 @@ export default function VerifyPrescription({ context, prescription }: VerifyProp
 
                 {/* Mandatory Pharmacist Safety Confirmations (Allergy + Controlled Drug) */}
                 {!isLocked && (hasAllergyAlert || hasControlledDrug) && (
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 space-y-3">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 space-y-3">
                         <h3 className="text-[13.5px] font-bold text-[#222222] dark:text-white">
                             Required clinical safety confirmation
                         </h3>
@@ -493,7 +493,7 @@ export default function VerifyPrescription({ context, prescription }: VerifyProp
 
                 {/* Three Action Buttons: Approve & dispense (green), Notify doctor (blue), Reject (red) */}
                 {!isLocked && (
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="text-[12px] text-[#555555] dark:text-slate-400">
                             {!allergyCleared ? (
                                 <span className="text-[#C9302C] dark:text-rose-400 font-semibold">

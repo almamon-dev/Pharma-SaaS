@@ -826,7 +826,7 @@ export default function Dashboard({
 
                 {/* BRANCH PERFORMANCE TABLE FOR OWNER & CO-ADMIN (MULTI-BRANCH / STANDARD MODE ONLY) */}
                 {!isSimpleMode && (isOwner || isCoAdmin) && branchPerformance.length > 0 && (
-                    <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
                         <div className="flex items-center justify-between px-3.5 sm:px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
                             <div className="flex items-center gap-2">
                                 <div className="w-7 h-7 rounded-[2px] bg-[#D5EDE2] dark:bg-[#0E5F3F]/15 text-[#0E5F3F] flex items-center justify-center shrink-0">
@@ -862,7 +862,7 @@ export default function Dashboard({
 
                 {/* SALESMAN: TOP & RECENT SELLING PRODUCTS */}
                 {isSalesman && (
-                    <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
                         <div className="flex items-center justify-between px-3.5 sm:px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
                             <div className="flex items-center gap-2">
                                 <div className="w-7 h-7 rounded-[2px] bg-[#D5EDE2] dark:bg-[#0E5F3F]/15 text-[#0E5F3F] flex items-center justify-center shrink-0">
@@ -904,7 +904,7 @@ export default function Dashboard({
                 {/* EXPIRING BATCHES + LOW STOCK / PLAN QUOTA (OWNER, CO-ADMIN, MANAGER) */}
                 {!isSalesman && (
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                        <div className="lg:col-span-2 bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
+                        <div className="lg:col-span-2 bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
                             <div className="flex items-center justify-between px-3.5 sm:px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
                                 <div className="flex items-center gap-2">
                                     <div className="w-7 h-7 rounded-[2px] bg-[#D5EDE2] dark:bg-[#0E5F3F]/15 text-[#0E5F3F] flex items-center justify-center shrink-0">
@@ -1046,7 +1046,7 @@ export default function Dashboard({
                             : 'lg:grid-cols-1'
                     } gap-4`}
                 >
-                    <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
                         <div className="flex items-center justify-between px-3.5 sm:px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
                             <div className="flex items-center gap-2">
                                 <div className="w-7 h-7 rounded-[2px] bg-[#D5EDE2] dark:bg-[#0E5F3F]/15 text-[#0E5F3F] flex items-center justify-center shrink-0">

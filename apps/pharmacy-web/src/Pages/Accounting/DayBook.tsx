@@ -91,7 +91,7 @@ export default function DayBook({
 
                 <form
                     onSubmit={applyFilter}
-                    className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-wrap items-end gap-3"
+                    className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-wrap items-end gap-3"
                 >
                     <div>
                         <label className="block text-[11.5px] font-semibold text-[#555555] dark:text-slate-400 mb-1">
@@ -161,19 +161,19 @@ export default function DayBook({
 
                 {/* Summary Strip */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-3.5">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5">
                         <div className="text-[12px] text-[#555555] dark:text-slate-400">{isBn ? 'মোট প্রাপ্তি' : 'Total inflow'}</div>
                         <div className="font-mono text-[20px] font-bold text-[#0E5F3F] dark:text-emerald-400 mt-1">
                             {formatPaisa(totals.in_paisa)}
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-3.5">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5">
                         <div className="text-[12px] text-[#555555] dark:text-slate-400">{isBn ? 'মোট প্রদান' : 'Total outflow'}</div>
                         <div className="font-mono text-[20px] font-bold text-[#C9302C] dark:text-rose-400 mt-1">
                             {formatPaisa(totals.out_paisa)}
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-3.5">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5">
                         <div className="text-[12px] text-[#555555] dark:text-slate-400">{isBn ? 'মোট ভাউচার' : 'Entries in range'}</div>
                         <div className="font-mono text-[20px] font-bold text-[#222222] dark:text-white mt-1">
                             {totals.count}

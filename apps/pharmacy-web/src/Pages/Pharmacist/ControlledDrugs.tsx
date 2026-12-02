@@ -121,7 +121,7 @@ export default function PharmacistControlledDrugs({
             <PharmacistMobileNav />
 
             <div className="w-full space-y-4">
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
                             <h1 className="text-[18px] font-bold text-[#222222] dark:text-white">
@@ -150,7 +150,7 @@ export default function PharmacistControlledDrugs({
 
                 {/* 4 KPI Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             Tracked controlled drugs
                         </div>
@@ -158,7 +158,7 @@ export default function PharmacistControlledDrugs({
                             {cabinetBalances.length}
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             Units dispensed today
                         </div>
@@ -166,7 +166,7 @@ export default function PharmacistControlledDrugs({
                             {totalDispensedToday}
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             Register entries
                         </div>
@@ -174,7 +174,7 @@ export default function PharmacistControlledDrugs({
                             {entries.length}
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             Shift cabinet check
                         </div>

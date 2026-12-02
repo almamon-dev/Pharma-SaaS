@@ -209,7 +209,7 @@ export default function VouchersPage({
                 />
 
                 {/* Header & Quick Create Buttons */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                     <div>
                         <h1 className="text-[18px] font-bold text-[#222222] dark:text-white">
                             {isBn ? 'রিসিপ্ট, পেমেন্ট ও কন্ট্রা ভাউচার' : 'Receipt, Payment & Contra Vouchers'}
@@ -242,7 +242,7 @@ export default function VouchersPage({
                 {/* Filters */}
                 <form
                     onSubmit={applyFilter}
-                    className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-3.5 flex flex-wrap items-end gap-3"
+                    className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5 flex flex-wrap items-end gap-3"
                 >
                     <div>
                         <label className="block text-[11.5px] font-semibold text-[#555555] dark:text-slate-400 mb-1">From</label>

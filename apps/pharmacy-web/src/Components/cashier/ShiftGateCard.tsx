@@ -220,7 +220,7 @@ export function ShiftGateCard({
     const allBusy = !hasNoCounters && availableCounters.length === 0;
 
     return (
-        <div className="mb-3 rounded-[2px] border border-amber-300/90 dark:border-amber-800/70 bg-amber-50/75 dark:bg-amber-950/20 px-3.5 py-2.5 shadow-2xs">
+        <div className="mb-3 rounded-[4px] bg-amber-50/90 dark:bg-amber-950/30 px-3.5 py-2.5 shadow-none">
             {hasNoCounters ? (
                 <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">

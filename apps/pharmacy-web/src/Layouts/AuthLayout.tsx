@@ -50,7 +50,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
 
             <div
                 className={cn(
-                    'main-auth-card w-full bg-white dark:bg-[#1e2329] rounded-[2px] border border-slate-200 dark:border-slate-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] grid grid-cols-1 lg:grid-cols-12 overflow-hidden',
+                    'main-auth-card w-full bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none grid grid-cols-1 lg:grid-cols-12 overflow-hidden',
                     size === 'lg' ? 'max-w-5xl' : 'max-w-4xl'
                 )}
             >

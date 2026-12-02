@@ -176,7 +176,7 @@ export default function BankReconciliation({
                 />
 
                 {/* Top Toolbar */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                     <div>
                         <h1 className="text-[18px] font-bold text-[#222222] dark:text-white">
                             {isBn ? 'ব্যাংক রিকনসিলিয়েশন (Bank Reconciliation)' : 'Bank Reconciliation'}
@@ -230,7 +230,7 @@ export default function BankReconciliation({
                 {/* Reconciliation Summary KPIs */}
                 {reconciliation && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                        <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                             <div className="text-[12px] text-[#555555] dark:text-slate-400">
                                 {isBn ? 'ব্যাংক স্টেটমেন্ট ব্যালেন্স' : 'Statement Closing Balance'}
                             </div>
@@ -239,7 +239,7 @@ export default function BankReconciliation({
                             </div>
                         </div>
 
-                        <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                             <div className="text-[12px] text-[#555555] dark:text-slate-400">
                                 {isBn ? 'বইয়ের ব্যালেন্স (Book Balance)' : 'Ledger Book Balance'}
                             </div>
@@ -248,7 +248,7 @@ export default function BankReconciliation({
                             </div>
                         </div>
 
-                        <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                             <div className="text-[12px] text-[#555555] dark:text-slate-400">
                                 {isBn ? 'পার্থক্য (Statement − Book)' : 'Difference (Statement − Book)'}
                             </div>
@@ -261,7 +261,7 @@ export default function BankReconciliation({
                             </div>
                         </div>
 
-                        <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                             <div className="text-[12px] text-[#555555] dark:text-slate-400">
                                 {isBn ? 'ম্যাচিং অবস্থা' : 'Match Status'}
                             </div>

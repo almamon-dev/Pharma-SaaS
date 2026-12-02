@@ -102,7 +102,7 @@ export default function AccountLedger({
 
                 <form
                     onSubmit={applyFilter}
-                    className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-wrap items-end justify-between gap-3"
+                    className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-wrap items-end justify-between gap-3"
                 >
                     <div className="flex flex-wrap items-end gap-3">
                         <div className="min-w-[240px]">
@@ -177,19 +177,19 @@ export default function AccountLedger({
                 {ledger && (
                     <>
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                            <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-3.5">
+                            <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5">
                                 <div className="text-[11.5px] text-[#555555] dark:text-slate-400">Opening Balance</div>
                                 <div className="font-mono text-[18px] font-bold mt-1">{formatPaisa(ledger.opening_balance_paisa)}</div>
                             </div>
-                            <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-3.5">
+                            <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5">
                                 <div className="text-[11.5px] text-[#555555] dark:text-slate-400">Period Debit</div>
                                 <div className="font-mono text-[18px] font-bold mt-1 text-[#0E5F3F]">{formatPaisa(ledger.total_debit_paisa)}</div>
                             </div>
-                            <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-3.5">
+                            <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5">
                                 <div className="text-[11.5px] text-[#555555] dark:text-slate-400">Period Credit</div>
                                 <div className="font-mono text-[18px] font-bold mt-1 text-[#286090]">{formatPaisa(ledger.total_credit_paisa)}</div>
                             </div>
-                            <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-3.5">
+                            <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5">
                                 <div className="text-[11.5px] text-[#555555] dark:text-slate-400">Closing Balance</div>
                                 <div className="font-mono text-[18px] font-bold mt-1">{formatPaisa(ledger.closing_balance_paisa)}</div>
                             </div>

@@ -858,7 +858,7 @@ export default function CashierDashboard({
  {/* 2. 5 Metric Cards Row */}
  <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
  {/* 1. Today's Collection */}
- <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200 dark:border-slate-800 p-3.5 shadow-2xs">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5 shadow-none">
  <div className="flex items-center justify-between mb-2">
  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
  Today's Collection
@@ -876,7 +876,7 @@ export default function CashierDashboard({
  </div>
 
  {/* 2. Cash in Register */}
- <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200 dark:border-slate-800 p-3.5 shadow-2xs">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5 shadow-none">
  <div className="flex items-center justify-between mb-2">
  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
  Cash in Register
@@ -897,7 +897,7 @@ export default function CashierDashboard({
  </div>
 
  {/* 3. Card & Mobile */}
- <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200 dark:border-slate-800 p-3.5 shadow-2xs">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5 shadow-none">
  <div className="flex items-center justify-between mb-2">
  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
  Card & Mobile
@@ -918,7 +918,7 @@ export default function CashierDashboard({
  </div>
 
  {/* 4. Pending Queue */}
- <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200 dark:border-slate-800 p-3.5 shadow-2xs">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5 shadow-none">
  <div className="flex items-center justify-between mb-2">
  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
  Pending Queue
@@ -936,7 +936,7 @@ export default function CashierDashboard({
  </div>
 
  {/* 5. Completed Sales */}
- <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200 dark:border-slate-800 p-3.5 shadow-2xs">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5 shadow-none">
  <div className="flex items-center justify-between mb-2">
  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
  Completed Sales
@@ -1001,7 +1001,7 @@ export default function CashierDashboard({
  {/* Left Column (9 cols): Queue Orders & Recent Transactions */}
  <div className="lg:col-span-9 space-y-4">
  {/* Queue Orders Card */}
- <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200 dark:border-slate-800 shadow-2xs overflow-hidden">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
  <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
  <div className="flex items-center gap-2">
  <div className="w-6 h-6 rounded-[2px] bg-[#D5EDE2] dark:bg-[#0E5F3F]/15 text-[#0E5F3F] flex items-center justify-center shrink-0">
@@ -1045,7 +1045,7 @@ export default function CashierDashboard({
  </div>
 
  {/* Recent Transactions (Today) Card */}
- <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200 dark:border-slate-800 shadow-2xs overflow-hidden">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
  <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
  <div className="flex items-center gap-2">
  <div className="w-6 h-6 rounded-[2px] bg-[#D5EDE2] dark:bg-[#0E5F3F]/15 text-[#0E5F3F] flex items-center justify-center shrink-0">
@@ -1087,7 +1087,7 @@ export default function CashierDashboard({
 
  {/* Right Column (3 cols): Counter Activity */}
  <div className="lg:col-span-3">
- <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200 dark:border-slate-800 shadow-2xs p-3">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none p-3">
  {/* Header */}
  <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
  <div className="flex items-center gap-1.5">

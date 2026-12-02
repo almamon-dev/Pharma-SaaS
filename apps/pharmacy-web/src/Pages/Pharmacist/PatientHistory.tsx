@@ -75,7 +75,7 @@ export default function PharmacistPatientHistory({ context, patients }: PatientH
             <PharmacistMobileNav />
 
             <div className="w-full space-y-4">
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                     <div>
                         <h1 className="text-[18px] font-bold text-[#222222] dark:text-white">
                             Patient Medication History & Allergy Register
@@ -103,7 +103,7 @@ export default function PharmacistPatientHistory({ context, patients }: PatientH
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                     {/* Left: Patient List */}
-                    <div className="lg:col-span-4 bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                    <div className="lg:col-span-4 bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                         <div className="px-4 py-2.5 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center justify-between text-[13px] font-bold text-[#222222] dark:text-white">
                             <span>Patients ({filteredPatients.length})</span>
                             <Stethoscope className="w-4 h-4 text-[#0E5F3F]" />
@@ -162,7 +162,7 @@ export default function PharmacistPatientHistory({ context, patients }: PatientH
                     <div className="lg:col-span-8 space-y-4">
                         {selectedPatient ? (
                             <>
-                                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 space-y-3">
+                                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 space-y-3">
                                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                                         <div className="flex items-start gap-3">
                                             <div className="w-10 h-10 rounded-[2px] bg-[#EAF5F0] dark:bg-emerald-950/50 border border-[#0E5F3F]/25 flex items-center justify-center shrink-0">
@@ -239,7 +239,7 @@ export default function PharmacistPatientHistory({ context, patients }: PatientH
                                 </div>
 
                                 {/* Prescription & Medication Timeline */}
-                                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                                     <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] font-bold text-[14px] text-[#222222] dark:text-white">
                                         Medication & Dispense History
                                     </div>
@@ -315,7 +315,7 @@ export default function PharmacistPatientHistory({ context, patients }: PatientH
                                 </div>
                             </>
                         ) : (
-                            <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-8 text-center text-[#666666]">
+                            <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-8 text-center text-[#666666]">
                                 Select a patient to view medication history.
                             </div>
                         )}

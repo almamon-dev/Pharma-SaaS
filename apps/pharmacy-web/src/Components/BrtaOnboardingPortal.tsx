@@ -213,7 +213,7 @@ export const BrtaOnboardingPortal: React.FC<BrtaOnboardingPortalProps> = ({
                 <div className="max-w-6xl mx-auto">
                     {step === 0 ? (
                         /* Screen 0: Prerequisites (Screenshot 1) */
-                        <div className="bg-white border border-slate-200 rounded-[2px] p-5 shadow-2xs space-y-4">
+                        <div className="bg-white rounded-[4px] p-5 shadow-none space-y-4">
                             <div className="border-b border-slate-200 pb-2">
                                 <h1 className="text-[14px] font-semibold text-slate-700">
                                     ফার্মেসি ওয়ার্কস্পেস সেটআপের পূর্বশর্ত
@@ -254,7 +254,7 @@ export const BrtaOnboardingPortal: React.FC<BrtaOnboardingPortalProps> = ({
 
                             <form
                                 onSubmit={handleSubmit}
-                                className="bg-white border border-slate-200 border-t-2 border-t-[#5BC0DE] rounded-[2px] p-5 sm:p-6 shadow-2xs space-y-5"
+                                className="bg-white rounded-[4px] p-5 sm:p-6 shadow-none space-y-5"
                             >
                                 {/* Horizontal Numbered Stepper */}
                                 <div className="max-w-3xl mx-auto pt-1 pb-2">

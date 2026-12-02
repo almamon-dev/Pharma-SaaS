@@ -101,7 +101,7 @@ export default function PharmacistMedicineSearch({ context, medicines }: Medicin
 
             <div className="w-full space-y-4">
                 {/* Header & Search */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 space-y-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 space-y-3">
                     <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
                         <div>
                             <h1 className="text-[18px] font-bold text-[#222222] dark:text-white">

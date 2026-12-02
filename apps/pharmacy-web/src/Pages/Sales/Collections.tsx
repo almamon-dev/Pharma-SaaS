@@ -290,7 +290,7 @@ export default function SalesCollections({
  <div className="space-y-4">
  {/* KPI Row */}
  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
- <div className="h-full rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#12161c] p-4 flex flex-col justify-between">
+ <div className="h-full rounded-[4px] bg-white dark:bg-[#1e2329] p-4 flex flex-col justify-between">
  <div className="flex items-center justify-between">
  <span className="text-[11px] font-bold tracking-wider text-[#555555] dark:text-slate-400">
  Total Outstanding Due
@@ -304,7 +304,7 @@ export default function SalesCollections({
  </div>
  </div>
 
- <div className="h-full rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#12161c] p-4 flex flex-col justify-between">
+ <div className="h-full rounded-[4px] bg-white dark:bg-[#1e2329] p-4 flex flex-col justify-between">
  <div className="flex items-center justify-between">
  <span className="text-[11px] font-bold tracking-wider text-[#555555] dark:text-slate-400">
  Overdue (30+ Days)
@@ -318,7 +318,7 @@ export default function SalesCollections({
  </div>
  </div>
 
- <div className="h-full rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#12161c] p-4 flex flex-col justify-between">
+ <div className="h-full rounded-[4px] bg-white dark:bg-[#1e2329] p-4 flex flex-col justify-between">
  <div className="flex items-center justify-between">
  <span className="text-[11px] font-bold tracking-wider text-[#555555] dark:text-slate-400">
  Collected Today
@@ -332,7 +332,7 @@ export default function SalesCollections({
  </div>
  </div>
 
- <div className="h-full rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#12161c] p-4 flex flex-col justify-between">
+ <div className="h-full rounded-[4px] bg-white dark:bg-[#1e2329] p-4 flex flex-col justify-between">
  <div className="flex items-center justify-between">
  <span className="text-[11px] font-bold tracking-wider text-[#555555] dark:text-slate-400">
  Open Due Invoices

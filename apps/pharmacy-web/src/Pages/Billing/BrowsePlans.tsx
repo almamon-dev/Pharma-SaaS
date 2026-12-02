@@ -191,10 +191,10 @@ export default function BrowsePlans({
  <div
  key={plan.id}
  className={cn(
- 'bg-white dark:bg-[#1a1f26] border rounded-[2px] p-6 shadow-xs flex flex-col justify-between transition-all relative',
+ 'bg-white dark:bg-[#1e2329] rounded-[4px] p-6 shadow-none flex flex-col justify-between transition-all relative',
  isCurrent
- ? 'border-[#0E5F3F] ring-2 ring-[#0E5F3F]/20 dark:ring-[#0E5F3F]/30'
- : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
+ ? 'ring-2 ring-[#0E5F3F]/25 dark:ring-[#0E5F3F]/35'
+ : ''
  )}
  >
  {isCurrent && (

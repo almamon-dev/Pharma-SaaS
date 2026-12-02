@@ -80,7 +80,7 @@ export default function BalanceSheet({
                     onToggleLang={toggleLang}
                 />
 
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                     <div className="flex items-center gap-2.5 flex-wrap">
                         <h1 className="text-[18px] font-bold text-[#222222] dark:text-white">
                             {isBn ? 'আর্থিক অবস্থার বিবরণী (Balance Sheet)' : 'Balance Sheet'}
@@ -140,7 +140,7 @@ export default function BalanceSheet({
 
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                     {/* Left: Assets */}
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                         <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] font-bold text-[#0E5F3F] dark:text-emerald-400">
                             {isBn ? 'সম্পদ (Assets)' : 'Assets'} — {report.as_of}
                         </div>
@@ -175,7 +175,7 @@ export default function BalanceSheet({
 
                     {/* Right: Liabilities & Equity */}
                     <div className="space-y-4">
-                        <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                             <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] font-bold text-[#286090] dark:text-blue-400">
                                 {isBn ? 'দায় (Liabilities)' : 'Liabilities'}
                             </div>
@@ -208,7 +208,7 @@ export default function BalanceSheet({
                             </table>
                         </div>
 
-                        <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                             <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] font-bold text-[#222222] dark:text-white">
                                 {isBn ? 'মালিকানা স্বত্ব (Equity)' : 'Equity'}
                             </div>

@@ -564,7 +564,7 @@ export default function CountersIndex({
  />
  )
  ) : adminTab === 'roster' ? (
- <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#12161c] overflow-hidden">
+ <div className="rounded-[4px] bg-white dark:bg-[#1e2329] overflow-hidden">
  <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-[#151921] flex items-center justify-between">
  <div>
  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -622,7 +622,7 @@ export default function CountersIndex({
  </div>
  </div>
  ) : adminTab === 'counters' ? (filteredCounters.length === 0 ? (
- <div className="text-center py-10 rounded-[2px] border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-[#12161c] p-6">
+ <div className="text-center py-10 rounded-[4px] bg-white dark:bg-[#1e2329] p-6">
  <Store className="h-8 w-8 mx-auto text-slate-400 mb-2"/>
  <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">No counters found</h4>
  <p className="text-[11px] text-slate-500 mt-0.5 max-w-xs mx-auto">
@@ -740,7 +740,7 @@ export default function CountersIndex({
  return (
  <div
  key={counter.id}
- className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#12161c] flex flex-col justify-between overflow-hidden transition-all shadow-none"
+ className="rounded-[4px] bg-white dark:bg-[#1e2329] flex flex-col justify-between overflow-hidden transition-all shadow-none"
  >
  {/* Card Header */}
  <div className="p-3 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/40 dark:bg-[#151921]/50">
@@ -1000,7 +1000,7 @@ export default function CountersIndex({
 
  {/* Shift History & Z-Report Audit Log (always shown to Cashier, or in 'sessions' / 'counters' tab for Admin) */}
  {(isCashier || adminTab === 'sessions') && (
- <div className="rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#12161c] overflow-hidden mt-4">
+ <div className="rounded-[4px] bg-white dark:bg-[#1e2329] overflow-hidden mt-4">
  <div className="px-4 py-3 border-b border-[#E2E6E1] dark:border-slate-800 flex items-center justify-between bg-[#F5F7F4] dark:bg-[#151921]">
  <div className="flex items-center gap-2">
  <Layers className="h-4 w-4 text-[#0E5F3F] dark:text-emerald-400"/>

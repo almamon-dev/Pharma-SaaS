@@ -80,7 +80,7 @@ export default function PartyLedger({
                     onToggleLang={toggleLang}
                 />
 
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                     <div className="flex items-start gap-3">
                         <Link
                             href={route('accounting.parties.index', { type: party.type === 'supplier' ? 'supplier' : 'customer' })}

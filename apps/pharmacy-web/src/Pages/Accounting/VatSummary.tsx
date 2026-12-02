@@ -69,7 +69,7 @@ export default function VatSummary({ settings, permissions, branches, selectedBr
                     onToggleLang={toggleLang}
                 />
 
-                <form onSubmit={applyFilter} className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-wrap items-end gap-3">
+                <form onSubmit={applyFilter} className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-wrap items-end gap-3">
                     <div>
                         <label className="block text-[11.5px] font-semibold text-[#555555] mb-1">From</label>
                         <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="h-[34px] px-2.5 font-mono text-[12.5px] rounded-[2px] border border-[#CCCCCC] dark:border-slate-700 bg-white dark:bg-[#181d25]" />
@@ -91,7 +91,7 @@ export default function VatSummary({ settings, permissions, branches, selectedBr
                 </form>
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             {isBn ? 'আউটপুট ভ্যাট (বিক্রয়ে সংগৃহীত)' : 'Output VAT (Collected on Sales)'}
                         </div>
@@ -99,7 +99,7 @@ export default function VatSummary({ settings, permissions, branches, selectedBr
                             {formatPaisa(summary.output_vat_paisa)}
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             {isBn ? 'ইনপুট ভ্যাট (ক্রয়ে প্রদত্ত)' : 'Input VAT (Paid on Purchases)'}
                         </div>
@@ -107,7 +107,7 @@ export default function VatSummary({ settings, permissions, branches, selectedBr
                             {formatPaisa(summary.input_vat_paisa)}
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#0E5F3F]/35 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="text-[12.5px] font-semibold text-[#0E5F3F] dark:text-emerald-400">
                             {summary.net_vat_payable_paisa >= 0
                                 ? isBn

@@ -103,7 +103,7 @@ export default function ExtraReports({
                 />
 
                 {/* Tabs & Filters */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                         <button
                             type="button"
@@ -195,7 +195,7 @@ export default function ExtraReports({
 
                 {/* Tab 1: Cash Flow Statement */}
                 {tab === 'cash-flow' && (
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                         <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center justify-between">
                             <h2 className="text-[15px] font-bold">
                                 {isBn ? 'নগদ প্রবাহ বিবরণী (Direct Cash Flow)' : 'Cash Flow Statement (Direct Method)'}
@@ -387,7 +387,7 @@ export default function ExtraReports({
                 {/* Tab 3: Inventory Valuation */}
                 {tab === 'inventory-valuation' && (
                     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                        <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                             <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] font-bold text-[14.5px]">
                                 Accounting Inventory Ledger (as of {to})
                             </div>

@@ -85,7 +85,7 @@ export default function TrialBalance({
                     onToggleLang={toggleLang}
                 />
 
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                     <div className="flex items-center gap-2.5 flex-wrap">
                         <h1 className="text-[18px] font-bold text-[#222222] dark:text-white">
                             {isBn ? 'রেওয়ামিল (Trial Balance)' : 'Trial Balance'}

@@ -75,7 +75,7 @@ export function DataTableGridToolbar<T = any>({
     filterContent,
 }: DataTableGridToolbarProps<T>) {
     return (
-        <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200 dark:border-slate-800 shadow-none">
+        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none">
             <div className="relative z-10">
                 <DataTableBulkActionOverlay
                     selectedCount={selectedIds.length}

@@ -553,7 +553,7 @@ export default function TeamIndex({
  <div className="space-y-4 w-full pb-12">
  {/* Tab 1: Users */}
  {activeTab === 'users' && (
- <div className="bg-white dark:bg-[#1e2329] border border-slate-200/90 dark:border-slate-800 rounded-[2px] overflow-hidden shadow-2xs">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden shadow-none">
  <DataTable
  columns={userColumns}
  data={filteredMembers}
@@ -674,7 +674,7 @@ export default function TeamIndex({
  return (
  <div
  key={r.id}
- className={`bg-white dark:bg-[#1e2329] border border-slate-200/90 dark:border-slate-800 rounded-[2px] p-3.5 flex flex-col justify-between shadow-2xs hover:border-slate-300 dark:hover:border-slate-700 transition-colors ${!r.is_active ? 'opacity-70 bg-slate-50/70 dark:bg-slate-900/40' : ''}`}
+ className={`bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5 flex flex-col justify-between shadow-none transition-colors ${!r.is_active ? 'opacity-70 bg-slate-50/70 dark:bg-slate-900/40' : ''}`}
  >
  <div>
  <div className="flex items-center justify-between mb-2">
@@ -781,7 +781,7 @@ export default function TeamIndex({
  </div>
 
  {/* Full Permissions Breakdown Table */}
- <div className="bg-white dark:bg-[#1e2329] border border-slate-200/90 dark:border-slate-800 rounded-[2px] p-4 sm:p-5 shadow-2xs">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 sm:p-5 shadow-none">
  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 mb-3 flex items-center gap-2">
  <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-emerald-600 dark:text-emerald-400"/>
  Master RBAC Permissions Matrix
@@ -871,7 +871,7 @@ export default function TeamIndex({
 
  {/* Tab 3: Activity Log */}
  {activeTab === 'activity' && (
- <div className="bg-white dark:bg-[#1e2329] border border-slate-200/90 dark:border-slate-800 rounded-[2px] p-4 sm:p-5 shadow-2xs">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 sm:p-5 shadow-none">
  <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-slate-100 mb-3 flex items-center gap-2">
  <History className="w-4 h-4 sm:w-5 sm:h-5 text-[#0E5F3F]"/>
  RBAC & Staff Activity Audit Trail

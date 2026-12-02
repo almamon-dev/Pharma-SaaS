@@ -298,7 +298,7 @@ export default function SimpleDashboard({
                 />
 
                 {/* Header Bar: Title, Branch Filter, Quick Add Income / Add Expense */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                     <div>
                         <h1 className="text-[18px] font-bold text-[#222222] dark:text-white">
                             {isBn ? 'আয়-ব্যয় ও হিসাব সারসংক্ষেপ' : 'Income, Expense & Cash Overview'}
@@ -347,7 +347,7 @@ export default function SimpleDashboard({
 
                 {/* Row 1: Today's Income, Today's Expense, Profit This Month (with See More -> Simple P&L) */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="flex items-center justify-between text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             <span>{isBn ? 'আজকের আয়' : "Today's income"}</span>
                             <ArrowDownLeft className="w-4 h-4 text-[#0E5F3F]" />
@@ -363,7 +363,7 @@ export default function SimpleDashboard({
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="flex items-center justify-between text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             <span>{isBn ? 'আজকের খরচ' : "Today's expense"}</span>
                             <ArrowUpRight className="w-4 h-4 text-[#C9302C]" />
@@ -380,7 +380,7 @@ export default function SimpleDashboard({
                     </div>
 
                     {permissions.cost_and_profit_view && summary.month_profit_paisa !== null ? (
-                        <div className="bg-white dark:bg-[#12161c] border border-[#0E5F3F]/35 dark:border-emerald-900 rounded-[2px] p-4">
+                        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                             <div className="flex items-center justify-between text-[12.5px] font-semibold text-[#0E5F3F] dark:text-emerald-400">
                                 <span>{isBn ? 'এই মাসের লাভ' : 'Profit this month'}</span>
                                 <TrendingUp className="w-4 h-4" />
@@ -407,7 +407,7 @@ export default function SimpleDashboard({
                             </div>
                         </div>
                     ) : (
-                        <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col justify-center">
+                        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col justify-center">
                             <div className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                                 {isBn ? 'মাসিক রিপোর্ট' : 'Monthly summary'}
                             </div>
@@ -422,7 +422,7 @@ export default function SimpleDashboard({
 
                 {/* Row 2: Cash in Hand, Bank & bKash Balance, Customers Owe, Owed to Suppliers */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="flex items-center justify-between text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             <span>{isBn ? 'হাতে নগদ (Cash)' : 'Cash in hand'}</span>
                             <Wallet className="w-4 h-4 text-[#0E5F3F]" />
@@ -432,7 +432,7 @@ export default function SimpleDashboard({
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="flex items-center justify-between text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             <span>{isBn ? 'ব্যাংক ও বিকাশ ব্যালেন্স' : 'Bank & wallet balance'}</span>
                             <Landmark className="w-4 h-4 text-[#337AB7]" />
@@ -442,7 +442,7 @@ export default function SimpleDashboard({
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="flex items-center justify-between text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             <span>{isBn ? 'ক্রেতাদের কাছে পাওনা' : 'Customers owe'}</span>
                             <Users className="w-4 h-4 text-amber-600" />
@@ -452,7 +452,7 @@ export default function SimpleDashboard({
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="flex items-center justify-between text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             <span>{isBn ? 'সরবরাহকারীদের দেনা' : 'Owed to suppliers'}</span>
                             <Building2 className="w-4 h-4 text-[#C9302C]" />

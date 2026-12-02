@@ -96,7 +96,7 @@ export default function PharmacistDispensing({
 
             <div className="w-full space-y-4">
                 {/* Header */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                     <div>
                         <h1 className="text-[18px] font-bold text-[#222222] dark:text-white">
                             Dispensing Workbench
@@ -157,7 +157,7 @@ export default function PharmacistDispensing({
 
                 {/* 4 KPI Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             Waiting to dispense
                         </div>
@@ -165,7 +165,7 @@ export default function PharmacistDispensing({
                             {summary.waiting_count}
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             Dispensed today
                         </div>
@@ -173,7 +173,7 @@ export default function PharmacistDispensing({
                             {summary.dispensed_today}
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             Controlled entries logged
                         </div>
@@ -181,7 +181,7 @@ export default function PharmacistDispensing({
                             {summary.controlled_dispensed}
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             Expired batches auto-blocked
                         </div>
@@ -419,7 +419,7 @@ export default function PharmacistDispensing({
 
                 {/* Recent Audit Entries */}
                 {recentAuditLogs.length > 0 && (
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                         <div className="px-4 py-2.5 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] font-bold text-[13.5px] text-[#222222] dark:text-white">
                             Audit trail (who, when, batch)
                         </div>

@@ -78,11 +78,11 @@
 }
 
 .main-auth-card {
-    border: 1px solid #e2e8f0;
+    border: none;
 }
 
 html.dark .main-auth-card {
-    border: 1px solid #384150;
+    border: none;
 }
 
 @keyframes equalizer {

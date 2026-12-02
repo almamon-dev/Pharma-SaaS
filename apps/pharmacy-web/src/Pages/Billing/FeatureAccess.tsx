@@ -128,7 +128,7 @@ export default function FeatureAccess({
 
  <div className="space-y-6 max-w-7xl mx-auto">
  {/* Global Plan Header Banner */}
- <div className="bg-white dark:bg-[#1a1f26] border border-slate-200 dark:border-slate-800 rounded-[2px] p-5 shadow-xs">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-5 shadow-none">
  <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
  <div className="flex items-center gap-4">
  <div className="w-12 h-12 rounded-[2px] bg-[#EAF5F0] dark:bg-emerald-950/40 border border-[#0E5F3F]/25 dark:border-orange-800/40 flex items-center justify-center text-[#0E5F3F]">
@@ -245,7 +245,7 @@ export default function FeatureAccess({
  {Object.values(operatingLimits).map((limit) => (
  <div
  key={limit.key}
- className="bg-white dark:bg-[#1a1f26] border border-slate-200 dark:border-slate-800 rounded-[2px] p-4 shadow-2xs flex flex-col justify-between"
+ className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 shadow-none flex flex-col justify-between"
  >
  <div>
  <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-2">
@@ -370,7 +370,7 @@ export default function FeatureAccess({
  .map(([groupName, items]) => (
  <div
  key={groupName}
- className="bg-white dark:bg-[#1a1f26] border border-slate-200 dark:border-slate-800 rounded-[2px] overflow-hidden shadow-2xs"
+ className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden shadow-none"
  >
  <div className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
  <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 tracking-wider">

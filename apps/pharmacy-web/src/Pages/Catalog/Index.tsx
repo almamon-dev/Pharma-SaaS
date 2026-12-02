@@ -1426,7 +1426,7 @@ export default function CatalogIndex({
 
  {/* TAB 1: Products */}
  {activeTab === 'products' && (
- <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200 dark:border-slate-800 overflow-hidden">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
  <DataTable
  tableId="catalog-products-table"
  data={enrichedProducts}
@@ -1729,7 +1729,7 @@ export default function CatalogIndex({
  </Button>
  </div>
 
- <div className="bg-white dark:bg-[#151921] border border-slate-200 dark:border-slate-800 rounded-[2px] shadow-xs overflow-hidden">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
  {discountRules.length === 0 ? (
  <div className="p-8 text-center text-slate-500 dark:text-slate-400">
  <Tag className="h-8 w-8 mx-auto mb-2 text-slate-300 dark:text-slate-600"/>
@@ -1791,7 +1791,7 @@ export default function CatalogIndex({
  ) : (
  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
  {/* Export Box */}
- <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151921] p-6 flex flex-col justify-between shadow-xs">
+ <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-6 flex flex-col justify-between shadow-none">
  <div>
  <div className="flex items-center gap-2 mb-3">
  <Download className="h-5 w-5 text-[#0E5F3F]"/>
@@ -1832,7 +1832,7 @@ export default function CatalogIndex({
  </div>
 
  {/* Import Wizard Box */}
- <div className="rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151921] p-6 shadow-xs">
+ <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-6 shadow-none">
  <div className="flex items-center gap-2 mb-3">
  <UploadCloud className="h-5 w-5 text-blue-500"/>
  <h3 className="text-sm font-bold text-slate-900 dark:text-white">
@@ -2580,7 +2580,7 @@ export default function CatalogIndex({
  </div>
 
  {/* Preview Card */}
- <div className="border border-slate-200 dark:border-slate-700 bg-white text-slate-900 p-4 rounded-[2px] text-center shadow-xs font-sans">
+ <div className="border border-slate-200 dark:border-slate-700 bg-white text-slate-900 p-4 rounded-[2px] text-center shadow-none font-sans">
  <div className="text-xs font-bold truncate">{selectedLabelProduct.name}</div>
  {selectedLabelProduct.name_bn && (
  <div className="text-[11px] text-slate-600 font-bengali">

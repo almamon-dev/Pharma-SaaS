@@ -900,7 +900,7 @@ export default function AdminPlans({
                     </div>
 
                     {showQuickFeature && (
-                        <div className="rounded-[2px] border border-[#0E5F3F]/30 bg-white dark:bg-[#181d25] p-3.5 space-y-3">
+                        <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-3.5 space-y-3">
                             <p className="text-xs font-bold text-[#0E5F3F]">
                                 Quick Add New Platform Feature
                             </p>
@@ -1036,7 +1036,7 @@ export default function AdminPlans({
 
             {/* Custom Quotations Table */}
             {activeSectionTab === 'quotations' && (
-            <div className="rounded-[3px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2329] p-4">
+            <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-4">
                 <div className="flex items-center justify-between gap-2 mb-3">
                     <div>
                         <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
@@ -1197,7 +1197,7 @@ export default function AdminPlans({
             {activeSectionTab === 'tokens' && (
                 <div className="space-y-4">
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                        <div className="rounded-[3px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2329] p-3.5">
+                        <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-3.5">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                 Today&apos;s AI Tokens
                             </p>
@@ -1205,7 +1205,7 @@ export default function AdminPlans({
                                 {aiTokenTotals.today_tokens.toLocaleString()}
                             </p>
                         </div>
-                        <div className="rounded-[3px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2329] p-3.5">
+                        <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-3.5">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                 This Week
                             </p>
@@ -1213,7 +1213,7 @@ export default function AdminPlans({
                                 {aiTokenTotals.week_tokens.toLocaleString()}
                             </p>
                         </div>
-                        <div className="rounded-[3px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2329] p-3.5">
+                        <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-3.5">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                 This Month
                             </p>
@@ -1221,7 +1221,7 @@ export default function AdminPlans({
                                 {aiTokenTotals.month_tokens.toLocaleString()}
                             </p>
                         </div>
-                        <div className="rounded-[3px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2329] p-3.5">
+                        <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-3.5">
                             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                                 AI Enabled Companies
                             </p>
@@ -1231,7 +1231,7 @@ export default function AdminPlans({
                         </div>
                     </div>
 
-                    <div className="rounded-[3px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#1e2329] p-4">
+                    <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-4">
                         <div className="flex items-center justify-between gap-2 mb-3">
                             <div>
                                 <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">

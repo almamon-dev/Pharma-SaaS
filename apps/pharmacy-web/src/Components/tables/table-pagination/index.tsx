@@ -45,7 +45,7 @@ export default function TablePagination({
     const resolvedPerPageLabel = perPageLabel || (isGrid ? 'Cards per page:' : '');
 
     const containerClasses = isGrid
-        ? `flex items-center justify-between gap-2 px-3 py-1.5 bg-white dark:bg-[#12161c] rounded-[2px] border border-[#ebebeb] dark:border-slate-800 shadow-none font-sans ${className}`
+        ? `flex items-center justify-between gap-2 px-3 py-1.5 bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none font-sans ${className}`
         : `flex items-center justify-between gap-2 px-3 py-1.5 border-t border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181d24] font-sans ${className}`;
 
     return (

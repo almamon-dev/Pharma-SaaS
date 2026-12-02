@@ -35,7 +35,7 @@ export default function PharmacistPlannedPage({
             <PharmacistMobileNav />
 
             <div className="w-full space-y-4">
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
                             <h1 className="text-[18px] font-bold text-[#222222] dark:text-white">
@@ -70,7 +70,7 @@ export default function PharmacistPlannedPage({
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                     {/* Planned Scope Card */}
-                    <div className="lg:col-span-8 bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                    <div className="lg:col-span-8 bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                         <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center gap-2">
                             <ClipboardList className="w-4 h-4 text-[#0E5F3F]" />
                             <h2 className="text-[14px] font-bold text-[#222222] dark:text-white">
@@ -91,7 +91,7 @@ export default function PharmacistPlannedPage({
                     </div>
 
                     {/* Pharmacist Compliance Rules Card */}
-                    <div className="lg:col-span-4 bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                    <div className="lg:col-span-4 bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                         <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center gap-2">
                             <ShieldCheck className="w-4 h-4 text-[#0E5F3F]" />
                             <h2 className="text-[14px] font-bold text-[#222222] dark:text-white">
@@ -121,7 +121,7 @@ export default function PharmacistPlannedPage({
 
                 {/* Live Submitted Purchase Requests (shown on Purchase Request page) */}
                 {page.key === 'purchase-requests' && purchaseRequests.length > 0 && (
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                         <div className="px-4 py-2.5 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] font-bold text-[13.5px] text-[#222222] dark:text-white">
                             Submitted purchase requests in this shift ({purchaseRequests.length})
                         </div>
@@ -145,7 +145,7 @@ export default function PharmacistPlannedPage({
 
                 {/* Recent Immutable Audit Logs */}
                 {recentAuditLogs.length > 0 && (
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                         <div className="px-4 py-2.5 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] font-bold text-[13.5px] text-[#222222] dark:text-white">
                             Recent branch clinical audit trail
                         </div>

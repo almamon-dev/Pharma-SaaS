@@ -105,7 +105,7 @@ export default function PartiesPage({
                     onToggleLang={toggleLang}
                 />
 
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                     <div>
                         <h1 className="text-[18px] font-bold text-[#222222] dark:text-white">
                             {filters.type === 'customer'
@@ -185,23 +185,23 @@ export default function PartiesPage({
 
                 {/* Ageing Summary KPIs */}
                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-3.5">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5">
                         <div className="text-[11.5px] text-[#555555] dark:text-slate-400">0–30 days</div>
                         <div className="font-mono text-[18px] font-bold mt-1">{formatPaisa(totals.b0_30)}</div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-3.5">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5">
                         <div className="text-[11.5px] text-[#555555] dark:text-slate-400">31–60 days</div>
                         <div className="font-mono text-[18px] font-bold text-amber-700 dark:text-amber-400 mt-1">{formatPaisa(totals.b31_60)}</div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-3.5">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5">
                         <div className="text-[11.5px] text-[#555555] dark:text-slate-400">61–90 days</div>
                         <div className="font-mono text-[18px] font-bold text-[#C9302C] dark:text-rose-400 mt-1">{formatPaisa(totals.b61_90)}</div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-3.5">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5">
                         <div className="text-[11.5px] text-[#555555] dark:text-slate-400">90+ days</div>
                         <div className="font-mono text-[18px] font-bold text-[#C9302C] dark:text-rose-400 mt-1">{formatPaisa(totals.b90_plus)}</div>
                     </div>
-                    <div className="col-span-2 lg:col-span-1 bg-white dark:bg-[#12161c] border border-[#0E5F3F]/35 rounded-[2px] p-3.5">
+                    <div className="col-span-2 lg:col-span-1 bg-white dark:bg-[#1e2329] rounded-[4px] p-3.5">
                         <div className="text-[11.5px] font-semibold text-[#0E5F3F] dark:text-emerald-400">Total outstanding</div>
                         <div className="font-mono text-[18px] font-bold text-[#0E5F3F] dark:text-emerald-400 mt-1">{formatPaisa(totals.total)}</div>
                     </div>

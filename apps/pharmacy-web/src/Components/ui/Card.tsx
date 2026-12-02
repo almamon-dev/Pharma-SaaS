@@ -8,7 +8,7 @@ export const Card: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
     <div
         className={cn(
-            'rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#1e2329]',
+            'rounded-[4px] bg-white dark:bg-[#1e2329] shadow-none',
             className
         )}
         {...props}

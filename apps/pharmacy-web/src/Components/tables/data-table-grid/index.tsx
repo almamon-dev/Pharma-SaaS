@@ -51,7 +51,7 @@ export function DataTableGrid<T extends Record<string, any>>({
                 {Array.from({ length: skeletonCount }).map((_, i) => (
                     <div
                         key={i}
-                        className={`bg-white dark:bg-[#1e2329] rounded-[2px] border border-slate-200/90 dark:border-slate-800 shadow-none ${
+                        className={`bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none ${
                             compact ? 'p-3 space-y-2' : 'p-4 space-y-3'
                         }`}
                     >
@@ -90,7 +90,7 @@ export function DataTableGrid<T extends Record<string, any>>({
 
     if (data.length === 0) {
         return (
-            <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200 dark:border-slate-800 p-4 sm:p-8 text-center my-3 sm:my-4">
+            <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 sm:p-8 text-center my-3 sm:my-4">
                 {emptyState ?? <EmptyState />}
             </div>
         );
@@ -140,7 +140,7 @@ export function DataTableGrid<T extends Record<string, any>>({
                                 onRowClick(item);
                             }
                         }}
-                        className={`bg-white dark:bg-[#1e2329] rounded-[2px] border border-slate-200/90 dark:border-slate-800 shadow-none flex flex-col justify-between ${
+                        className={`bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none flex flex-col justify-between ${
                             compact ? 'p-3' : 'p-4'
                         } ${onRowClick ? 'cursor-pointer' : ''}`}
                     >

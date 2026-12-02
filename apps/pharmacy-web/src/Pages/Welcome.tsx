@@ -624,7 +624,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  }, [signInModalOpen, quoteModalOpen]);
 
  return (
- <div className="min-h-screen bg-[#F8FAF9] text-slate-800 font-sans selection:bg-[#0E5F3F] selection:text-white overflow-x-clip">
+ <div className="min-h-screen bg-[#F6F9F7] text-slate-800 font-sans selection:bg-[#0E5F3F] selection:text-white overflow-x-clip">
  <Head title={isBn ? 'PharmaCore - ডেমো ও ফ্রি ট্রায়াল' : 'PharmaCore - Demo & Free Trial'} />
 
  {/* Top Amber Demo & Free Trial Notification Banner */}
@@ -711,6 +711,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  </header>
 
  {/* Hero Section: Two Options - Instant Demo & 14-Day Free Trial */}
+ <div className="bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(14,95,63,0.08),transparent)]">
  <section className="px-4 sm:px-6 lg:px-8 pt-10 pb-16 lg:pt-14 lg:pb-20 max-w-7xl mx-auto">
  <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
  {/* Left Hero Pitch */}
@@ -776,7 +777,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
 
  {/* Right Hero Interactive 2-Option Card */}
  <div className="lg:col-span-5">
- <div className="rounded-[5px] border border-slate-200 bg-white shadow-sm p-5 sm:p-6 relative overflow-hidden">
+ <div className="rounded-[10px] bg-white ring-1 ring-[#0E5F3F]/10 shadow-[0_4px_20px_-4px_rgba(14,95,63,0.08)] p-5 sm:p-6 relative overflow-hidden">
  <div className="absolute top-0 right-0 w-32 h-32 bg-[#0E5F3F]/5 rounded-full blur-2xl pointer-events-none"/>
 
  {/* Two Options Segmented Switcher */}
@@ -903,6 +904,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  </div>
  </div>
  </section>
+ </div>
 
  {/* Section: Key Metrics & Bangladesh Readiness Strip */}
  <RevealSection>
@@ -936,7 +938,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  ].map((item, idx) => (
  <div
  key={idx}
- className="rounded-[5px] border border-slate-200 bg-white p-4 shadow-xs transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-sm hover:border-[#0E5F3F]/30"
+ className="rounded-[10px] bg-white p-4 ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:ring-[#0E5F3F]/25"
  >
  <div className="text-lg sm:text-xl font-extrabold text-[#0E5F3F] tabular-nums">
  {isBn ? item.statBn : item.statEn}
@@ -977,10 +979,10 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  key={item.id}
  type="button"
  onClick={() => setActiveRoleId(item.id)}
- className={`w-full text-left px-3.5 py-2.5 rounded-[5px] border transition-all cursor-pointer ${
+ className={`w-full text-left px-3.5 py-2.5 rounded-[8px] transition-all cursor-pointer ${
  isSelected
- ? 'border-[#0E5F3F] bg-[#EAF5F0]/40 shadow-xs ring-1 ring-[#0E5F3F]/20'
- : 'border-slate-200 bg-white shadow-xs hover:border-slate-300 hover:bg-slate-50'
+ ? 'bg-[#EAF5F0] shadow-none ring-1 ring-[#0E5F3F]/35'
+ : 'bg-white/90 ring-1 ring-slate-900/[0.06] hover:bg-white hover:ring-[#0E5F3F]/20'
  }`}
  >
  <div className="flex items-center justify-between">
@@ -1001,7 +1003,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
 
  {/* Right Role Detail Card (Compact & Modern) */}
  <div className="lg:col-span-8 xl:col-span-8">
- <div className="rounded-[5px] border border-slate-200 bg-white shadow-sm p-4 sm:p-5 relative overflow-hidden">
+ <div className="rounded-[10px] bg-white ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_2px_10px_-3px_rgba(15,23,42,0.05)] p-4 sm:p-5 relative overflow-hidden">
  {/* Ambient Glow */}
  <div className="absolute top-0 right-0 w-60 h-60 bg-[#0E5F3F]/5 rounded-full blur-3xl pointer-events-none"/>
 
@@ -1150,7 +1152,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
 
  <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
  {/* Card 1 */}
- <div className="rounded-[5px] border border-slate-200 bg-white shadow-xs p-5">
+ <div className="rounded-[10px] bg-white ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)] p-5">
  <div className="w-6 h-6 rounded-[2px] bg-[#0E5F3F] text-white font-bold text-xs flex items-center justify-center mb-3">
  {isBn ? '১' : '1'}
  </div>
@@ -1165,7 +1167,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  </div>
 
  {/* Card 2 */}
- <div className="rounded-[5px] border border-slate-200 bg-white shadow-xs p-5">
+ <div className="rounded-[10px] bg-white ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)] p-5">
  <div className="w-6 h-6 rounded-[2px] bg-[#0E5F3F] text-white font-bold text-xs flex items-center justify-center mb-3">
  {isBn ? '২' : '2'}
  </div>
@@ -1180,7 +1182,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  </div>
 
  {/* Card 3 */}
- <div className="rounded-[5px] border border-slate-200 bg-white shadow-xs p-5">
+ <div className="rounded-[10px] bg-white ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)] p-5">
  <div className="w-6 h-6 rounded-[2px] bg-[#0E5F3F] text-white font-bold text-xs flex items-center justify-center mb-3">
  {isBn ? '৩' : '3'}
  </div>
@@ -1218,7 +1220,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
 
  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
  {/* Step 1 */}
- <div className="rounded-[5px] border border-slate-200 bg-white shadow-xs p-5">
+ <div className="rounded-[10px] bg-white ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)] p-5">
  <div className="w-7 h-7 rounded-full bg-[#0E5F3F] text-white font-bold text-xs flex items-center justify-center mb-3">
  {isBn ? '১' : '1'}
  </div>
@@ -1233,7 +1235,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  </div>
 
  {/* Step 2 */}
- <div className="rounded-[5px] border border-slate-200 bg-white shadow-xs p-5">
+ <div className="rounded-[10px] bg-white ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)] p-5">
  <div className="w-7 h-7 rounded-full bg-[#0E5F3F] text-white font-bold text-xs flex items-center justify-center mb-3">
  {isBn ? '২' : '2'}
  </div>
@@ -1248,7 +1250,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  </div>
 
  {/* Step 3 */}
- <div className="rounded-[5px] border border-slate-200 bg-white shadow-xs p-5">
+ <div className="rounded-[10px] bg-white ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)] p-5">
  <div className="w-7 h-7 rounded-full bg-[#0E5F3F] text-white font-bold text-xs flex items-center justify-center mb-3">
  {isBn ? '৩' : '3'}
  </div>
@@ -1263,7 +1265,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  </div>
 
  {/* Step 4 */}
- <div className="rounded-[5px] border border-slate-200 bg-white shadow-xs p-5">
+ <div className="rounded-[10px] bg-white ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)] p-5">
  <div className="w-7 h-7 rounded-full bg-[#0E5F3F] text-white font-bold text-xs flex items-center justify-center mb-3">
  {isBn ? '৪' : '4'}
  </div>
@@ -1296,7 +1298,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
 
  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
  {/* Option 1: Live Demo */}
- <div className="rounded-[5px] border border-slate-200 bg-white shadow-xs p-6 flex flex-col justify-between">
+ <div className="rounded-[10px] bg-white ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)] p-6 flex flex-col justify-between">
  <div>
  <div className="flex items-center justify-between mb-4">
  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">
@@ -1354,7 +1356,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  </div>
 
  {/* Option 2: 14-Day Free Trial */}
- <div className="rounded-[5px] border-2 border-[#0E5F3F] bg-white shadow-sm p-6 flex flex-col justify-between relative">
+ <div className="rounded-[10px] ring-2 ring-[#0E5F3F] bg-white shadow-[0_8px_24px_-8px_rgba(14,95,63,0.14)] p-6 flex flex-col justify-between relative">
  <div className="absolute -top-3 right-6 px-2.5 py-0.5 rounded-full bg-[#0E5F3F] text-white text-[10px] font-bold tracking-wider shadow-xs">
  {isBn ? 'প্রস্তাবিত' : 'Recommended'}
  </div>
@@ -1501,10 +1503,10 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  return (
  <div
  key={planItem.key}
- className={`rounded-[5px] bg-white p-6 flex flex-col justify-between ${
+ className={`rounded-[10px] bg-white p-6 flex flex-col justify-between ${
  planItem.isPopular
- ? 'border-2 border-[#0E5F3F] shadow-sm relative'
- : 'border border-slate-200 shadow-xs'
+ ? 'ring-2 ring-[#0E5F3F] shadow-[0_8px_24px_-8px_rgba(14,95,63,0.14)] relative'
+ : 'ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)]'
  }`}
  >
  {planItem.isPopular && (
@@ -1668,7 +1670,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  return (
  <div
  key={idx}
- className="rounded-[5px] border border-slate-200 bg-white p-5 shadow-xs transition-all duration-300 ease-out hover:-translate-y-0.5 hover:shadow-md hover:border-[#0E5F3F]/40"
+ className="rounded-[10px] bg-white p-5 ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)] transition-all duration-300 ease-out hover:-translate-y-0.5 hover:ring-[#0E5F3F]/25"
  >
  <div className="w-9 h-9 rounded-[3px] bg-[#EAF5F0] border border-[#0E5F3F]/20 flex items-center justify-center text-[#0E5F3F] mb-3.5">
  <Icon className="h-4 w-4" />
@@ -1686,7 +1688,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
 
  {/* Small vs Large Pharmacy Mode Strip */}
  <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-5">
- <div className="rounded-[5px] border border-slate-200 bg-white p-6 shadow-xs">
+ <div className="rounded-[10px] bg-white p-6 ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
  <div className="flex items-center gap-2 mb-2">
  <Layers className="h-4 w-4 text-[#0E5F3F]" />
  <span className="text-xs font-bold uppercase tracking-wider text-[#0E5F3F]">
@@ -1708,7 +1710,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  </div>
  </div>
 
- <div className="rounded-[5px] border border-slate-200 bg-white p-6 shadow-xs">
+ <div className="rounded-[10px] bg-white p-6 ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
  <div className="flex items-center gap-2 mb-2">
  <Sparkles className="h-4 w-4 text-[#0E5F3F]" />
  <span className="text-xs font-bold uppercase tracking-wider text-[#0E5F3F]">
@@ -1776,7 +1778,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  ].map((t, idx) => (
  <div
  key={idx}
- className="rounded-[5px] border border-slate-200 bg-white p-5 shadow-xs flex flex-col justify-between"
+ className="rounded-[10px] bg-white p-5 ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_3px_rgba(15,23,42,0.03)] flex flex-col justify-between"
  >
  <p className="text-xs text-slate-600 leading-relaxed mb-4">
  {isBn ? t.quoteBn : t.quoteEn}
@@ -1840,7 +1842,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  return (
  <div
  key={idx}
- className="rounded-[5px] border border-slate-200 bg-white shadow-xs overflow-hidden"
+ className="rounded-[10px] bg-white ring-1 ring-[#0E5F3F]/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden"
  >
  <button
  type="button"
@@ -1879,7 +1881,7 @@ export default function Welcome({ plans = [], demoRoles = [], availableModules =
  {/* Bottom Call to Action Card Banner */}
  <RevealSection delay={50}>
  <section className="px-4 sm:px-6 lg:px-8 py-14 max-w-7xl mx-auto">
- <div className="rounded-[5px] border border-slate-200 bg-white p-8 sm:p-12 text-center shadow-sm relative overflow-hidden">
+ <div className="rounded-[12px] bg-gradient-to-br from-white via-[#F9FCFA] to-[#EAF5F0]/70 ring-1 ring-[#0E5F3F]/15 p-8 sm:p-12 text-center shadow-[0_4px_20px_-6px_rgba(14,95,63,0.1)] relative overflow-hidden">
  <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-3">
  {isBn ? 'ডেমো দেখা শেষ? এবার নিজের ফার্মেসি চালু করুন' : 'Finished Exploring? Launch Your Real Pharmacy Today'}
  </h2>

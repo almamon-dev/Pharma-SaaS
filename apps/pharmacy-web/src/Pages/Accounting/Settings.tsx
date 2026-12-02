@@ -85,7 +85,7 @@ export default function AccountingSettings({
 
                 <form
                     onSubmit={handleSave}
-                    className="bg-white dark:bg-[#151921] border border-[#CCCCCC] dark:border-slate-800 rounded-[4px] overflow-hidden"
+                    className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden"
                 >
                     <div className="px-6 py-3.5 border-b border-[#E5E7EB] dark:border-slate-800 bg-[#F8FAF8] dark:bg-[#12161c] flex items-center gap-2">
                         <SlidersHorizontal className="h-4 w-4 text-[#0E5F3F] shrink-0" />

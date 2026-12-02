@@ -138,7 +138,7 @@ export default function PharmacistDashboard({
 
             <div className="w-full space-y-4">
                 {/* 1. Header: Title, Branch Name, Date + Search Box */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                     <div>
                         <div className="flex items-center gap-2 flex-wrap">
                             <h1 className="text-[18px] font-bold text-[#222222] dark:text-white leading-tight">
@@ -234,7 +234,7 @@ export default function PharmacistDashboard({
 
                 {/* 2. Four KPI Cards (Full Width Grid) */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col justify-between">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col justify-between">
                         <div className="flex items-center justify-between">
                             <span className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                                 Prescriptions waiting
@@ -257,7 +257,7 @@ export default function PharmacistDashboard({
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col justify-between">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col justify-between">
                         <div className="flex items-center justify-between">
                             <span className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                                 Dispensed today
@@ -274,7 +274,7 @@ export default function PharmacistDashboard({
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col justify-between">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col justify-between">
                         <div className="flex items-center justify-between">
                             <span className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                                 Low stock
@@ -291,7 +291,7 @@ export default function PharmacistDashboard({
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col justify-between">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col justify-between">
                         <div className="flex items-center justify-between">
                             <span className="text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                                 Expiring in 60 days
@@ -312,7 +312,7 @@ export default function PharmacistDashboard({
                 {/* 3. Main Two Columns: Prescription Queue (Wider Left) + Alerts Panel (Right) */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
                     {/* Left (8 cols): Prescription Queue — Oldest First */}
-                    <div className="lg:col-span-8 bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                    <div className="lg:col-span-8 bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                         <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center justify-between gap-2 flex-wrap">
                             <div>
                                 <h2 className="text-[14.5px] font-bold text-[#222222] dark:text-white">
@@ -426,7 +426,7 @@ export default function PharmacistDashboard({
                     </div>
 
                     {/* Right (4 cols): Alerts Panel */}
-                    <div className="lg:col-span-4 bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                    <div className="lg:col-span-4 bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                         <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center justify-between">
                             <div>
                                 <h2 className="text-[14.5px] font-bold text-[#222222] dark:text-white">
@@ -495,7 +495,7 @@ export default function PharmacistDashboard({
                 {/* 4. Bottom Two Columns: Low Stock + Expiring Soon */}
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
                     {/* Left: Low Stock List */}
-                    <div className="min-w-0 bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                    <div className="min-w-0 bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                         <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center justify-between gap-2">
                             <div className="min-w-0">
                                 <h2 className="text-[14.5px] font-bold text-[#222222] dark:text-white">
@@ -586,7 +586,7 @@ export default function PharmacistDashboard({
                     </div>
 
                     {/* Right: Expiring Soon List */}
-                    <div className="min-w-0 bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                    <div className="min-w-0 bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                         <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center justify-between gap-2">
                             <div className="min-w-0">
                                 <h2 className="text-[14.5px] font-bold text-[#222222] dark:text-white">
@@ -674,7 +674,7 @@ export default function PharmacistDashboard({
                 </div>
 
                 {/* 5. Immutable Dispense Audit Trail & Clinical Safeguards */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                     <div className="px-4 py-2.5 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center justify-between flex-wrap gap-2">
                         <div className="flex items-center gap-2">
                             <ShieldCheck className="w-4 h-4 text-[#0E5F3F]" />

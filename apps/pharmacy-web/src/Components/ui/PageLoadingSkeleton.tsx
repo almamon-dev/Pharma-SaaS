@@ -8,7 +8,7 @@ export const PageLoadingSkeleton: React.FC = () => {
     return (
         <div className="w-full space-y-4 animate-in fade-in duration-150" aria-busy="true" aria-label="Loading page">
             {/* Page Header Skeleton */}
-            <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="space-y-2">
                     <Skeleton className="h-5 w-52" />
                     <Skeleton className="h-3.5 w-80 max-w-full" />
@@ -24,7 +24,7 @@ export const PageLoadingSkeleton: React.FC = () => {
                 {[0, 1, 2, 3].map((idx) => (
                     <div
                         key={idx}
-                        className="bg-white dark:bg-[#12161c] border border-slate-200 dark:border-slate-800 rounded-[2px] p-4 space-y-2.5"
+                        className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 space-y-2.5"
                     >
                         <div className="flex items-center justify-between">
                             <Skeleton className="h-3.5 w-24" />
@@ -37,7 +37,7 @@ export const PageLoadingSkeleton: React.FC = () => {
             </div>
 
             {/* Table / Main Card Skeleton */}
-            <div className="bg-white dark:bg-[#12161c] border border-slate-200 dark:border-slate-800 rounded-[2px] overflow-hidden">
+            <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                 <div className="p-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                     <Skeleton className="h-9 w-64 max-w-full" />
                     <div className="flex items-center gap-2">

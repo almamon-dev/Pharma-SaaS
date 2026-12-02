@@ -948,7 +948,7 @@ export default function CreateOrder({
             {/* Main 2-Column POS Layout (Left: 8 Cols Medicine Search & Table, Right: 4 Cols Order Register & Cart) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start lg:fs:items-stretch lg:fs:grid-rows-1 lg:fs:flex-1 lg:fs:min-h-0">
                 {/* Left Side: Medicine Catalog & Search Table (8 Cols) */}
-                <div className="lg:col-span-8 min-w-0 rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#12161c] overflow-hidden lg:fs:flex lg:fs:flex-col lg:fs:min-h-0">
+                <div className="lg:col-span-8 min-w-0 rounded-[4px] bg-white dark:bg-[#1e2329] overflow-hidden lg:fs:flex lg:fs:flex-col lg:fs:min-h-0">
                     {/* Top Search & Filter Bar */}
                     <div className="px-3 py-2 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-[#151921] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex-1 min-w-0 flex items-center gap-1.5">
@@ -1262,7 +1262,7 @@ export default function CreateOrder({
                 </div>
 
                 {/* Right Side: Order Register, Cart, Customer & Checkout Panel (4 Cols) */}
-                <div className="lg:col-span-4 min-w-0 rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#12161c] sticky top-16 overflow-hidden lg:fs:static lg:fs:flex lg:fs:flex-col lg:fs:min-h-0 lg:fs:overflow-y-auto">
+                <div className="lg:col-span-4 min-w-0 rounded-[4px] bg-white dark:bg-[#1e2329] sticky top-16 overflow-hidden lg:fs:static lg:fs:flex lg:fs:flex-col lg:fs:min-h-0 lg:fs:overflow-y-auto">
                     {/* Header */}
                     <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-[#151921]">
                         <div className="flex items-center gap-2">

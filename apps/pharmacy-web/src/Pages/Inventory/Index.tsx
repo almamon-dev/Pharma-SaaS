@@ -972,7 +972,7 @@ export default function InventoryIndex({
  />
  </div>
 
- <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200 dark:border-slate-800 overflow-hidden">
+ <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
  <DataTable
  tableId="pharmacy-inventory"
  data={medicines}

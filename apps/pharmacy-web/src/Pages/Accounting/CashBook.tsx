@@ -114,10 +114,10 @@ export default function CashBook({
                                     { preserveState: true, replace: true }
                                 );
                             }}
-                            className={`text-left bg-white dark:bg-[#12161c] border rounded-[2px] p-4 transition-colors cursor-pointer ${
+                            className={`text-left bg-white dark:bg-[#1e2329] rounded-[4px] p-4 transition-colors cursor-pointer ${
                                 book.selected_account_id === acc.id
-                                    ? 'border-[#0E5F3F] ring-1 ring-[#0E5F3F]/30'
-                                    : 'border-[#D5DBD3] dark:border-slate-800 hover:border-[#0E5F3F]/50'
+                                    ? 'ring-1 ring-[#0E5F3F]/35'
+                                    : ''
                             }`}
                         >
                             <div className="flex items-center justify-between text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
@@ -141,7 +141,7 @@ export default function CashBook({
                 {/* Filter Bar */}
                 <form
                     onSubmit={applyFilter}
-                    className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-wrap items-end gap-3"
+                    className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-wrap items-end gap-3"
                 >
                     <div>
                         <label className="block text-[11.5px] font-semibold text-[#555555] dark:text-slate-400 mb-1">

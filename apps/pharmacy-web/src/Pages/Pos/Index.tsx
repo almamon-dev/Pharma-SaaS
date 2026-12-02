@@ -855,7 +855,7 @@ export default function PosIndex({
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start lg:fs:items-stretch lg:fs:grid-rows-1 lg:fs:flex-1 lg:fs:min-h-0">
                 {/* Left Catalog List */}
-                <div className="lg:col-span-8 min-w-0 rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#12161c] overflow-hidden lg:fs:flex lg:fs:flex-col lg:fs:min-h-0">
+                <div className="lg:col-span-8 min-w-0 rounded-[4px] bg-white dark:bg-[#1e2329] overflow-hidden lg:fs:flex lg:fs:flex-col lg:fs:min-h-0">
                     <div className="px-3 py-2 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-[#151921] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="flex-1 min-w-0 flex items-center gap-1.5">
                             <div className="flex-1 min-w-0">
@@ -1211,7 +1211,7 @@ export default function PosIndex({
                 </div>
 
                 {/* Right Order Register */}
-                <div className="lg:col-span-4 min-w-0 rounded-[2px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#12161c] lg:max-h-[calc(100vh-175px)] lg:overflow-y-auto overflow-hidden lg:fs:max-h-none lg:fs:flex lg:fs:flex-col lg:fs:min-h-0 lg:fs:overflow-y-auto">
+                <div className="lg:col-span-4 min-w-0 rounded-[4px] bg-white dark:bg-[#1e2329] lg:max-h-[calc(100vh-175px)] lg:overflow-y-auto overflow-hidden lg:fs:max-h-none lg:fs:flex lg:fs:flex-col lg:fs:min-h-0 lg:fs:overflow-y-auto">
                     <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/60 dark:bg-[#151921]">
                         <div className="flex items-center gap-2">
                             <ShoppingCart className="h-4 w-4 text-[#0E5F3F]" />

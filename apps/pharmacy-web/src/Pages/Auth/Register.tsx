@@ -142,7 +142,7 @@ export default function Register({ initialPlan, initialQuotation }: RegisterProp
  </div>
  )}
  {selectedPlanKey && (
- <div className="rounded-[2px] border border-orange-200 dark:border-orange-500/30 bg-orange-50/80 dark:bg-[#1f1917] p-3 text-xs flex items-center justify-between gap-2 shadow-2xs">
+ <div className="rounded-[2px] border border-orange-200 dark:border-orange-500/30 bg-orange-50/80 dark:bg-[#1f1917] p-3 text-xs flex items-center justify-between gap-2 shadow-none">
  <div className="flex items-center gap-2.5">
  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#0E5F3F] text-white text-[10px] font-bold shrink-0">
  ✓

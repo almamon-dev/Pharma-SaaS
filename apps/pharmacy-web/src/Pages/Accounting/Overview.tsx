@@ -147,7 +147,7 @@ class CardErrorBoundary extends React.Component<
     render() {
         if (this.state.hasError) {
             return (
-                <div className="bg-white dark:bg-[#12161c] border border-rose-200 dark:border-rose-900 rounded-[2px] p-4 text-[12.5px] text-[#C9302C]">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 text-[12.5px] text-[#C9302C]">
                     Unable to render section: {this.props.title}. Please refresh or adjust filters.
                 </div>
             );
@@ -158,7 +158,7 @@ class CardErrorBoundary extends React.Component<
 
 function CardSkeleton({ rows = 4 }: { rows?: number }) {
     return (
-        <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 animate-pulse space-y-2.5">
+        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 animate-pulse space-y-2.5">
             <div className="h-4 w-40 bg-slate-200 dark:bg-slate-700 rounded-[2px]" />
             {Array.from({ length: rows }).map((_, i) => (
                 <div key={i} className="h-3.5 w-full bg-slate-100 dark:bg-slate-800 rounded-[2px]" />
@@ -239,7 +239,7 @@ export default function Overview({
                 />
 
                 {/* Top Header & Period / Branch Filters */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
                     <div>
                         <h1 className="text-[19px] font-bold text-[#222222] dark:text-white">
                             {isBn ? 'হিসাব সারসংক্ষেপ (Overview)' : 'Accounting Overview'}
@@ -367,7 +367,7 @@ export default function Overview({
                             }`}
                         >
                             {/* Revenue */}
-                            <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                            <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                                 <div className="flex items-center justify-between text-[12px] font-semibold text-[#555555] dark:text-slate-400">
                                     <span>{isBn ? 'মোট আয় (Revenue)' : 'Revenue'}</span>
                                     <TrendingUp className="w-4 h-4 text-[#0E5F3F]" />
@@ -405,7 +405,7 @@ export default function Overview({
 
                             {/* Gross Profit (permission-gated) */}
                             {overview.can_view_profit && (
-                                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                                     <div className="flex items-center justify-between text-[12px] font-semibold text-[#555555] dark:text-slate-400">
                                         <span>{isBn ? 'মোট লাভ (Gross Profit)' : 'Gross Profit'}</span>
                                         <BarChart3 className="w-4 h-4 text-[#0E5F3F]" />
@@ -424,7 +424,7 @@ export default function Overview({
 
                             {/* Net Profit (permission-gated) */}
                             {overview.can_view_profit && (
-                                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                                     <div className="flex items-center justify-between text-[12px] font-semibold text-[#555555] dark:text-slate-400">
                                         <span>{isBn ? 'নিট লাভ (Net Profit)' : 'Net Profit'}</span>
                                         <Wallet className="w-4 h-4 text-[#0E5F3F]" />
@@ -448,7 +448,7 @@ export default function Overview({
                             )}
 
                             {/* Cash & Bank */}
-                            <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                            <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                                 <div className="flex items-center justify-between text-[12px] font-semibold text-[#555555] dark:text-slate-400">
                                     <span>{isBn ? 'নগদ ও ব্যাংক স্থিতি' : 'Cash & Bank'}</span>
                                     <Landmark className="w-4 h-4 text-[#286090]" />
@@ -480,7 +480,7 @@ export default function Overview({
                         <>
                             {/* Profit & Loss Card */}
                             <CardErrorBoundary title="Profit & Loss">
-                                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden flex flex-col">
+                                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden flex flex-col">
                                     <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center justify-between">
                                         <h2 className="text-[14.5px] font-bold text-[#222222] dark:text-white">
                                             {isBn ? 'লাভ-ক্ষতি বিবরণী (Profit & Loss)' : 'Profit & Loss'}
@@ -580,7 +580,7 @@ export default function Overview({
 
                             {/* Balance Sheet Card */}
                             <CardErrorBoundary title="Balance Sheet">
-                                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden flex flex-col">
+                                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden flex flex-col">
                                     <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2">
                                             <Scale className="w-4 h-4 text-[#0E5F3F]" />
@@ -680,7 +680,7 @@ export default function Overview({
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
                     {/* Grouped Bar Chart with Accessible Table Toggle */}
                     <CardErrorBoundary title="Income vs Expense Chart">
-                        <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                             <div className="flex items-center justify-between gap-2 mb-3">
                                 <div>
                                     <h2 className="text-[14.5px] font-bold text-[#222222] dark:text-white">
@@ -799,7 +799,7 @@ export default function Overview({
 
                     {/* Where the Money Went (Expense Breakdown Horizontal Bars) */}
                     <CardErrorBoundary title="Where the Money Went">
-                        <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                             <div className="flex items-center justify-between mb-3">
                                 <h2 className="text-[14.5px] font-bold text-[#222222] dark:text-white">
                                     {isBn ? 'টাকা কোথায় খরচ হয়েছে (Where the Money Went)' : 'Where the Money Went'}
@@ -903,7 +903,7 @@ export default function Overview({
 
                     {/* Receivable & Payable */}
                     <CardErrorBoundary title="Receivable & Payable">
-                        <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                             <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <Users className="w-4 h-4 text-[#0E5F3F]" />
@@ -980,7 +980,7 @@ export default function Overview({
 
                     {/* Needs Attention */}
                     <CardErrorBoundary title="Needs Attention">
-                        <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                        <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                             <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex items-center gap-2">
                                 <AlertTriangle className="w-4 h-4 text-amber-600" />
                                 <h2 className="text-[14px] font-bold text-[#222222] dark:text-white">

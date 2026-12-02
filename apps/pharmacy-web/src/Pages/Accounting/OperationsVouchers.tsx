@@ -176,7 +176,7 @@ export default function OperationsVouchers({
                 />
 
                 {/* Tabs & Form */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                     <div className="px-4 py-3 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                             <button

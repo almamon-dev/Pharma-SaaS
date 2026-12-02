@@ -377,7 +377,7 @@ export default function ApprovalsIndex({
                     />
                 </div>
 
-                <div className="bg-white dark:bg-[#12161c] rounded-[2px] border border-slate-200/90 dark:border-slate-800 shadow-2xs overflow-hidden">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
                     <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#161a22]">
                         <div className="flex flex-wrap items-center gap-1.5">
                             {tabs.map((tab) => {

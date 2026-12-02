@@ -268,14 +268,12 @@ export default function PlansIndex({
                     return (
                         <div
                             key={plan.key}
-                            className={`rounded-[2px] border p-6 flex flex-col justify-between bg-white dark:bg-[#1e2329] transition-all ${
+                            className={`rounded-[4px] p-6 flex flex-col justify-between bg-white dark:bg-[#1e2329] transition-all shadow-none ${
                                 isCurrent
-                                    ? 'border-emerald-500 border-t-[3px] border-t-emerald-500 shadow-sm'
+                                    ? 'ring-2 ring-emerald-500/40'
                                     : isSelectedFromUrl
-                                      ? 'border-[#0E5F3F] border-t-[3px] border-t-[#0E5F3F] ring-2 ring-[#0E5F3F]/30 shadow-md'
-                                      : plan.is_popular
-                                        ? 'border-[#0E5F3F] border-t-[3px] border-t-[#0E5F3F] shadow-sm'
-                                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300'
+                                      ? 'ring-2 ring-[#0E5F3F]/30'
+                                      : ''
                             }`}
                         >
                             <div>

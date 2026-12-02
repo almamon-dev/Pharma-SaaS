@@ -763,7 +763,7 @@ export default function CounterMonitoring({
                     {/* 6 Dynamic KPI Cards */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
                         {/* 1. Branches open */}
-                        <div className="rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151921] p-3.5">
+                        <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-3.5">
                             <div className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
                                 Branches open
                             </div>
@@ -777,7 +777,7 @@ export default function CounterMonitoring({
                         </div>
 
                         {/* 2. Counters open */}
-                        <div className="rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151921] p-3.5">
+                        <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-3.5">
                             <div className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
                                 Counters open
                             </div>
@@ -791,7 +791,7 @@ export default function CounterMonitoring({
                         </div>
 
                         {/* 3. Period sales */}
-                        <div className="rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151921] p-3.5">
+                        <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-3.5">
                             <div className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
                                 {allBranchesOverview.period_label}
                             </div>
@@ -815,7 +815,7 @@ export default function CounterMonitoring({
                         </div>
 
                         {/* 4. Bills */}
-                        <div className="rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151921] p-3.5">
+                        <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-3.5">
                             <div className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
                                 Bills
                             </div>
@@ -832,7 +832,7 @@ export default function CounterMonitoring({
                         </div>
 
                         {/* 5. Cash difference */}
-                        <div className="rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151921] p-3.5">
+                        <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-3.5">
                             <div className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
                                 Cash difference
                             </div>
@@ -862,7 +862,7 @@ export default function CounterMonitoring({
                         </div>
 
                         {/* 6. Alerts */}
-                        <div className="rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151921] p-3.5">
+                        <div className="rounded-[4px] bg-white dark:bg-[#1e2329] p-3.5">
                             <div className="text-[11.5px] font-medium text-slate-500 dark:text-slate-400">
                                 Alerts
                             </div>
@@ -936,7 +936,7 @@ export default function CounterMonitoring({
                     {/* Bottom 2-Column Section: Sales by branch & Needs attention */}
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
                         {/* Left: Sales by branch */}
-                        <div className="lg:col-span-6 rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151921] p-4 space-y-3.5">
+                        <div className="lg:col-span-6 rounded-[4px] bg-white dark:bg-[#1e2329] p-4 space-y-3.5">
                             <h3 className="text-[14px] font-bold text-slate-900 dark:text-white">
                                 Sales by branch
                             </h3>
@@ -980,7 +980,7 @@ export default function CounterMonitoring({
                         </div>
 
                         {/* Right: Needs attention */}
-                        <div className="lg:col-span-6 rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#151921] p-4 space-y-3">
+                        <div className="lg:col-span-6 rounded-[4px] bg-white dark:bg-[#1e2329] p-4 space-y-3">
                             <div className="flex items-center justify-between">
                                 <h3 className="text-[14px] font-bold text-slate-900 dark:text-white">
                                     Needs attention
@@ -1297,12 +1297,12 @@ export default function CounterMonitoring({
                                     return (
                                         <div
                                             key={c.id}
-                                            className={`rounded-[2px] border bg-white dark:bg-[#151921] overflow-hidden flex flex-col ${
+                                            className={`rounded-[4px] bg-white dark:bg-[#1e2329] overflow-hidden flex flex-col ${
                                                 hasDelayed
-                                                    ? 'border-rose-300 dark:border-rose-800'
+                                                    ? 'ring-1 ring-rose-300 dark:ring-rose-800'
                                                     : isOnline
-                                                      ? 'border-slate-200 dark:border-slate-800'
-                                                      : 'border-slate-200/80 dark:border-slate-800/80 opacity-90'
+                                                      ? ''
+                                                      : 'opacity-90'
                                             }`}
                                         >
                                             <div className="px-3 py-2.5 border-b border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#12161c] space-y-2">
@@ -1575,7 +1575,7 @@ export default function CounterMonitoring({
                         </>
                     ) : (
                         /* Customer TV / Token Display */
-                        <div className="rounded-[4px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0f1318] overflow-hidden shadow-sm">
+                        <div className="rounded-[4px] bg-white dark:bg-[#1e2329] overflow-hidden shadow-none">
                             <div className="px-5 py-3.5 bg-[#0E5F3F] text-white flex flex-wrap items-center justify-between gap-3">
                                 <div className="flex items-center gap-2.5">
                                     <Monitor className="h-5 w-5" />

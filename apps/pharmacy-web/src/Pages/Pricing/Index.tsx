@@ -507,7 +507,7 @@ export default function PricingIndex() {
  return (
  <section
  key={group.id}
- className="rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#161b22] overflow-hidden"
+ className="rounded-[4px] bg-white dark:bg-[#1e2329] overflow-hidden"
  >
  {/* Section Header */}
  <div className="px-4 py-3 border-b border-[#E2E6E1] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#1b222c] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -639,7 +639,7 @@ export default function PricingIndex() {
 
  {/* Right Column: Sticky Summary Card */}
  <aside className="lg:col-span-4 lg:sticky lg:top-5">
- <div className="rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#161b22] overflow-hidden">
+ <div className="rounded-[4px] bg-white dark:bg-[#1e2329] overflow-hidden">
  <div className="px-4 py-3 border-b border-[#E2E6E1] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#1b222c] flex items-center justify-between">
  <h2 className="text-sm sm:text-[15px] font-bold text-[#0E5F3F] dark:text-emerald-400">
  {t.summaryTitle}

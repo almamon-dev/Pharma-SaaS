@@ -308,7 +308,7 @@ export const CashierShiftDashboard: React.FC<CashierShiftDashboardProps> = ({
             {/* Row 1: 4 Equal-Height Full-Width KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
                 {/* KPI 1: Drawer Cash */}
-                <div className="h-full rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#12161c] p-4 flex flex-col justify-between">
+                <div className="h-full rounded-[4px] bg-white dark:bg-[#1e2329] p-4 flex flex-col justify-between">
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
                             {d.drawerCash}
@@ -331,7 +331,7 @@ export const CashierShiftDashboard: React.FC<CashierShiftDashboardProps> = ({
                 </div>
 
                 {/* KPI 2: Shift Sales */}
-                <div className="h-full rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#12161c] p-4 flex flex-col justify-between">
+                <div className="h-full rounded-[4px] bg-white dark:bg-[#1e2329] p-4 flex flex-col justify-between">
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
                             {d.shiftSales}
@@ -354,7 +354,7 @@ export const CashierShiftDashboard: React.FC<CashierShiftDashboardProps> = ({
                 </div>
 
                 {/* KPI 3: Active Queue */}
-                <div className="h-full rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#12161c] p-4 flex flex-col justify-between">
+                <div className="h-full rounded-[4px] bg-white dark:bg-[#1e2329] p-4 flex flex-col justify-between">
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
                             {d.activeQueue}
@@ -394,7 +394,7 @@ export const CashierShiftDashboard: React.FC<CashierShiftDashboardProps> = ({
                 </div>
 
                 {/* KPI 4: Shift Running Since */}
-                <div className="h-full rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#12161c] p-4 flex flex-col justify-between">
+                <div className="h-full rounded-[4px] bg-white dark:bg-[#1e2329] p-4 flex flex-col justify-between">
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
                             {d.shiftRunningSince}
@@ -421,7 +421,7 @@ export const CashierShiftDashboard: React.FC<CashierShiftDashboardProps> = ({
             {/* Row 2: 3 Equal-Height Columns */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch">
                 {/* Column 1: Current Shift Terminal Card */}
-                <div className="h-full rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#12161c] flex flex-col justify-between overflow-hidden">
+                <div className="h-full rounded-[4px] bg-white dark:bg-[#1e2329] flex flex-col justify-between overflow-hidden">
                     <div>
                         <div className="px-4 py-3 border-b border-[#E2E6E1] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#151921] flex items-start justify-between gap-2">
                             <div className="flex items-start gap-2.5 min-w-0">
@@ -541,7 +541,7 @@ export const CashierShiftDashboard: React.FC<CashierShiftDashboardProps> = ({
                 </div>
 
                 {/* Column 2: Sales by Payment Method Card */}
-                <div className="h-full rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#12161c] flex flex-col justify-between overflow-hidden">
+                <div className="h-full rounded-[4px] bg-white dark:bg-[#1e2329] flex flex-col justify-between overflow-hidden">
                     <div>
                         <div className="px-4 py-3 border-b border-[#E2E6E1] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#151921] flex items-center justify-between gap-2">
                             <div>
@@ -611,7 +611,7 @@ export const CashierShiftDashboard: React.FC<CashierShiftDashboardProps> = ({
                 </div>
 
                 {/* Column 3: Recent Orders Card */}
-                <div className="h-full rounded-[2px] border border-[#D5DBD3] dark:border-slate-800 bg-white dark:bg-[#12161c] flex flex-col justify-between overflow-hidden">
+                <div className="h-full rounded-[4px] bg-white dark:bg-[#1e2329] flex flex-col justify-between overflow-hidden">
                     <div className="flex-1 flex flex-col">
                         <div className="px-4 py-3 border-b border-[#E2E6E1] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#151921] flex items-center justify-between gap-2">
                             <div>

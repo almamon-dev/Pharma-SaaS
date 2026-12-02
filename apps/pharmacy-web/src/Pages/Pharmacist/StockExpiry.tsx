@@ -124,7 +124,7 @@ export default function PharmacistStockExpiry({
             <PharmacistMobileNav />
 
             <div className="w-full space-y-4">
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                     <div>
                         <h1 className="text-[18px] font-bold text-[#222222] dark:text-white">
                             Stock & Expiry Monitor (View & Alerts Only)
@@ -152,7 +152,7 @@ export default function PharmacistStockExpiry({
 
                 {/* 4 KPI Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="flex items-center justify-between text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             <span>In stock</span>
                             <Package className="w-4 h-4 text-[#0E5F3F]" />
@@ -161,7 +161,7 @@ export default function PharmacistStockExpiry({
                             {summary.in_stock}
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="flex items-center justify-between text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             <span>Low stock</span>
                             <AlertTriangle className="w-4 h-4 text-amber-600" />
@@ -170,7 +170,7 @@ export default function PharmacistStockExpiry({
                             {summary.low_stock}
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="flex items-center justify-between text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             <span>Out of stock</span>
                             <ShieldAlert className="w-4 h-4 text-[#C9302C]" />
@@ -179,7 +179,7 @@ export default function PharmacistStockExpiry({
                             {summary.out_of_stock}
                         </div>
                     </div>
-                    <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] p-4">
+                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] p-4">
                         <div className="flex items-center justify-between text-[12.5px] font-semibold text-[#555555] dark:text-slate-400">
                             <span>Expiring in 60 days</span>
                             <CalendarClock className="w-4 h-4 text-amber-600" />
@@ -198,7 +198,7 @@ export default function PharmacistStockExpiry({
                 </div>
 
                 {/* Tabbed Table */}
-                <div className="bg-white dark:bg-[#12161c] border border-[#D5DBD3] dark:border-slate-800 rounded-[2px] overflow-hidden">
+                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
                     <div className="px-4 py-2.5 border-b border-[#D5DBD3] dark:border-slate-800 bg-[#F5F7F4] dark:bg-[#161a22] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <div className="flex items-center gap-1.5">
                             <button
