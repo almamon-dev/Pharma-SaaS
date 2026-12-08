@@ -429,15 +429,6 @@ class DashboardController extends Controller
             'isCoAdmin' => $isCoAdmin,
             'isManager' => $isManager,
             'isSalesman' => $isSalesman,
-            'canSwitchRole' => true,
-            'availableDemoRoles' => [
-                ['role' => 'admin', 'name' => 'Super Admin', 'title' => 'Business Owner', 'email' => 'admin@pharmacore.test'],
-                ['role' => 'co_admin', 'name' => 'Admin', 'title' => 'Operations Head', 'email' => 'coadmin@pharmacore.test'],
-                ['role' => 'manager', 'name' => 'Branch Manager', 'title' => 'Branch Head', 'email' => 'manager@pharmacore.test'],
-                ['role' => 'pharmacist', 'name' => 'Pharmacist', 'title' => 'Clinical & Stock', 'email' => 'pharmacist@pharmacore.test'],
-                ['role' => 'salesman', 'name' => 'Salesman', 'title' => 'Orders & Customers', 'email' => 'salesman@pharmacore.test'],
-                ['role' => 'cashier', 'name' => 'Cashier', 'title' => 'POS & Collection', 'email' => 'cashier@pharmacore.test'],
-            ],
         ];
 
         return Inertia::render('Dashboard', [

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\TenantEncrypted;
 use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -26,6 +27,7 @@ class Supplier extends Model
     protected function casts(): array
     {
         return [
+            'address' => TenantEncrypted::class,
             'is_active' => 'boolean',
         ];
     }

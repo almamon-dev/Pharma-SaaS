@@ -82,13 +82,6 @@ interface RoleContext {
     isCoAdmin: boolean;
     isManager: boolean;
     isSalesman: boolean;
-    canSwitchRole: boolean;
-    availableDemoRoles: Array<{
-        role: string;
-        name: string;
-        title: string;
-        email: string;
-    }>;
 }
 
 interface DashboardProps {

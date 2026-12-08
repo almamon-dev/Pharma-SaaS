@@ -8,7 +8,6 @@ use App\Models\AiTokenUsage;
 use App\Models\AuditLog;
 use App\Services\AiTokenService;
 use App\Models\Branch;
-use App\Models\DemoRole;
 use App\Models\Module;
 use App\Models\SaasPlan;
 use App\Models\Scopes\TenantScope;
@@ -658,81 +657,6 @@ class SuperAdminController extends Controller
         $subscriptionService->syncAllActiveTenants();
 
         return back()->with('success', "Feature \"{$module->name}\" ".($module->is_active ? 'enabled' : 'disabled').'.');
-    }
-
-    public function demoRoles(): Response
-    {
-        $roles = DemoRole::query()
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
-
-        return Inertia::render('Admin/DemoRoles', [
-            'roles' => $roles,
-        ]);
-    }
-
-    public function updateDemoRole(Request $request, DemoRole $demoRole): RedirectResponse
-    {
-        $validated = $request->validate([
-            'title_en' => ['required', 'string', 'max:120'],
-            'title_bn' => ['nullable', 'string', 'max:120'],
-            'subtitle_en' => ['required', 'string', 'max:160'],
-            'subtitle_bn' => ['nullable', 'string', 'max:160'],
-            'description_en' => ['nullable', 'string', 'max:1000'],
-            'description_bn' => ['nullable', 'string', 'max:1000'],
-            'email' => ['required', 'string', 'max:150'],
-            'tags_en' => ['nullable'],
-            'tags_bn' => ['nullable'],
-            'features_en' => ['nullable'],
-            'features_bn' => ['nullable'],
-            'restrictions_en' => ['nullable'],
-            'restrictions_bn' => ['nullable'],
-            'is_active' => ['nullable', 'boolean'],
-        ]);
-
-        $parseList = function ($val): array {
-            if (is_array($val)) {
-                return array_values(array_filter(array_map('trim', $val)));
-            }
-            if (is_string($val)) {
-                return array_values(array_filter(array_map('trim', preg_split('/[\r\n,]+/', $val))));
-            }
-            return [];
-        };
-
-        $demoRole->update([
-            'title_en' => trim($validated['title_en']),
-            'title_bn' => ! empty($validated['title_bn']) ? trim($validated['title_bn']) : null,
-            'subtitle_en' => trim($validated['subtitle_en']),
-            'subtitle_bn' => ! empty($validated['subtitle_bn']) ? trim($validated['subtitle_bn']) : null,
-            'description_en' => ! empty($validated['description_en']) ? trim($validated['description_en']) : null,
-            'description_bn' => ! empty($validated['description_bn']) ? trim($validated['description_bn']) : null,
-            'email' => trim($validated['email']),
-            'tags_en' => $parseList($validated['tags_en'] ?? []),
-            'tags_bn' => $parseList($validated['tags_bn'] ?? []),
-            'features_en' => $parseList($validated['features_en'] ?? []),
-            'features_bn' => $parseList($validated['features_bn'] ?? []),
-            'restrictions_en' => $parseList($validated['restrictions_en'] ?? []),
-            'restrictions_bn' => $parseList($validated['restrictions_bn'] ?? []),
-            'is_active' => (bool) ($validated['is_active'] ?? $demoRole->is_active),
-        ]);
-
-        return back()->with('success', "Demo role \"{$demoRole->title_en}\" updated successfully.");
-    }
-
-    public function toggleDemoRole(DemoRole $demoRole): RedirectResponse
-    {
-        $demoRole->update(['is_active' => ! $demoRole->is_active]);
-
-        return back()->with('success', "Demo role \"{$demoRole->title_en}\" ".($demoRole->is_active ? 'activated' : 'deactivated').'.');
-    }
-
-    public function resetDemoRoles(): RedirectResponse
-    {
-        DemoRole::seedDefaults();
-
-        return back()->with('success', 'Demo roles restored to default settings.');
     }
 
     // ─────────────────────────────────────────────────────────

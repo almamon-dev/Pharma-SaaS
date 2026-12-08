@@ -51,14 +51,6 @@ class WelcomeController extends Controller
             ->orderBy('sort_order')
             ->get();
 
-        $demoRoles = \App\Models\DemoRole::query()
-            ->where('is_active', true)
-            ->whereNotIn('role_id', ['superadmin', 'super_admin'])
-            ->whereNotIn('role_key', ['superadmin', 'super_admin'])
-            ->orderBy('sort_order')
-            ->orderBy('id')
-            ->get();
-
         $availableModules = Module::query()
             ->where('is_active', true)
             ->orderBy('sort_order')
@@ -67,7 +59,6 @@ class WelcomeController extends Controller
 
         return Inertia::render('Welcome', [
             'plans' => $plans,
-            'demoRoles' => $demoRoles,
             'availableModules' => $availableModules,
         ]);
     }

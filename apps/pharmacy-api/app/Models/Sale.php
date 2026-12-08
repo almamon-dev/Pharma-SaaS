@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\TenantEncrypted;
 use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -69,6 +70,9 @@ class Sale extends Model
             'paid_amount' => 'decimal:2',
             'due_amount' => 'decimal:2',
             'change_amount' => 'decimal:2',
+            'prescription_notes' => TenantEncrypted::class,
+            'notes' => TenantEncrypted::class,
+            'internal_notes' => TenantEncrypted::class,
             'sold_at' => 'datetime',
             'assigned_at' => 'datetime',
             'processing_started_at' => 'datetime',

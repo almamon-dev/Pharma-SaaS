@@ -139,13 +139,6 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 icon: Building2,
             },
             {
-                category: 'SaaS Business Owner',
-                name: 'Demo Roles & Features',
-                href: toPath('admin.demo_roles'),
-                active: route().current('admin.demo_roles*'),
-                icon: UserCog,
-            },
-            {
                 category: 'Account',
                 name: 'Profile & Security',
                 href: toPath('settings.profile'),

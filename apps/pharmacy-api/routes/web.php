@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\SuperAdminController;
 use App\Http\Controllers\ApprovalsController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Billing\FeatureAccessController;
 use App\Http\Controllers\Billing\PlanBrowseController;
@@ -30,21 +31,39 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', WelcomeController::class)->name('welcome');
 Route::get('/pricing', fn () => \Inertia\Inertia::render('Pricing/Index'))->name('pricing.index');
-Route::get('/workspace/lookup', [WelcomeController::class, 'lookupWorkspace'])->name('workspace.lookup');
-Route::post('/quotation-requests', [WelcomeController::class, 'storeQuotationRequest'])->name('welcome.quotation_request');
-Route::match(['get', 'post'], '/demo/enter', [AuthenticatedSessionController::class, 'demoEnter'])->name('demo.enter');
+Route::get('/workspace/lookup', [WelcomeController::class, 'lookupWorkspace'])
+    ->middleware('throttle:20,1')
+    ->name('workspace.lookup');
+Route::get('/workspace-login', fn () => \Inertia\Inertia::render('Auth/WorkspaceSignIn'))->name('workspace.signin');
+Route::post('/quotation-requests', [WelcomeController::class, 'storeQuotationRequest'])
+    ->middleware('throttle:5,1')
+    ->name('welcome.quotation_request');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthenticatedSessionController::class, 'create'])->name('login');
-    Route::post('/login', [AuthenticatedSessionController::class, 'store']);
+    Route::post('/login', [AuthenticatedSessionController::class, 'store'])
+        ->middleware('throttle:10,1');
 
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
-    Route::post('/register', [RegisteredUserController::class, 'store']);
+    Route::post('/register', [RegisteredUserController::class, 'store'])
+        ->middleware('throttle:5,1');
 });
+
+Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verifyLink'])
+    ->middleware(['signed', 'throttle:12,1'])
+    ->name('verification.verify');
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
 
+    // Registration Email Verification (Signed Link)
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
+});
+
+Route::middleware(['auth', 'verified.registration'])->group(function (): void {
     // Dedicated Subscription Plans Selection Page (separate from registration & billing ledger)
     Route::get('/plans', [SubscriptionController::class, 'plans'])->name('plans.index');
     Route::get('/billing/plans', [PlanBrowseController::class, 'index'])->name('plans.browse');
@@ -52,7 +71,9 @@ Route::middleware('auth')->group(function (): void {
 
     // Subscription Status, Quota & Ledger History
     Route::get('/subscription', [SubscriptionController::class, 'index'])->name('subscription.index');
-    Route::post('/subscription', [SubscriptionController::class, 'store'])->name('subscription.store');
+    Route::post('/subscription', [SubscriptionController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('subscription.store');
     Route::post('/subscription/quotation-requests', [SubscriptionController::class, 'requestQuotation'])->name('subscription.quotations.request');
     Route::post('/subscription/quotations/{quotation}/accept', [SubscriptionController::class, 'acceptQuotation'])->name('subscription.quotations.accept');
     Route::post('/subscription/quotations/{quotation}/decline', [SubscriptionController::class, 'declineQuotation'])->name('subscription.quotations.decline');
@@ -81,11 +102,6 @@ Route::middleware(['auth', 'super_admin'])->prefix('admin')->name('admin.')->gro
     Route::get('/subscribers', [SuperAdminController::class, 'subscribers'])->name('subscribers');
     Route::patch('/subscribers/{user}', [SuperAdminController::class, 'updateSubscriber'])->name('subscribers.update');
 
-    Route::get('/demo-roles', [SuperAdminController::class, 'demoRoles'])->name('demo_roles');
-    Route::put('/demo-roles/{demoRole}', [SuperAdminController::class, 'updateDemoRole'])->name('demo_roles.update');
-    Route::patch('/demo-roles/{demoRole}/toggle', [SuperAdminController::class, 'toggleDemoRole'])->name('demo_roles.toggle');
-    Route::post('/demo-roles/reset', [SuperAdminController::class, 'resetDemoRoles'])->name('demo_roles.reset');
-
     // Tenant Feature Access Management
     Route::get('/tenants', [SuperAdminController::class, 'tenants'])->name('tenants');
     Route::get('/tenants/{tenant}/access', [SuperAdminController::class, 'tenantAccess'])->name('tenants.access');
@@ -99,7 +115,7 @@ Route::middleware(['auth', 'super_admin'])->prefix('admin')->name('admin.')->gro
 });
 
 // Subscriber Admin Businesses / Tenants Management (available once subscribed)
-Route::middleware(['auth', 'subscription.active'])->group(function (): void {
+Route::middleware(['auth', 'verified.registration', 'subscription.active'])->group(function (): void {
     Route::get('/tenants', [TenantController::class, 'index'])->name('tenants.index');
     Route::post('/tenants', [TenantController::class, 'store'])->name('tenants.store');
     Route::put('/tenants/{tenant}', [TenantController::class, 'update'])->name('tenants.update');
@@ -108,7 +124,7 @@ Route::middleware(['auth', 'subscription.active'])->group(function (): void {
 });
 
 // Tenant Operations Workspace (requires Active Subscription + Active Tenant Context + Writable Mode)
-Route::middleware(['auth', 'subscription.active', 'tenant', 'subscription.writable'])->group(function (): void {
+Route::middleware(['auth', 'verified.registration', 'subscription.active', 'tenant', 'subscription.writable'])->group(function (): void {
     Route::post('/branch/switch', [TenantSwitchController::class, 'switchBranch'])->name('branch.switch');
 
     Route::get('/dashboard', DashboardController::class)->name('dashboard');

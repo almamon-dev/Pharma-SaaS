@@ -7,6 +7,8 @@ use App\Models\Scopes\TenantScope;
 use App\Modules\Core\Models\UserPermissionOverride;
 use App\Modules\Core\Services\AccessService;
 use Database\Factories\UserFactory;
+use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -41,10 +43,10 @@ use Illuminate\Support\Facades\Hash;
     'must_change_password',
 ])]
 #[Hidden(['password', 'remember_token', 'manager_pin_hash'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, MustVerifyEmailTrait, Notifiable;
 
     protected function casts(): array
     {

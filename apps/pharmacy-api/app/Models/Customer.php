@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\TenantEncrypted;
 use App\Models\Concerns\BelongsToTenant;
 use App\Modules\CRM\Models\CrmFollowup;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -34,6 +35,9 @@ class Customer extends Model
     protected function casts(): array
     {
         return [
+            'address' => TenantEncrypted::class,
+            'allergies' => TenantEncrypted::class,
+            'notes' => TenantEncrypted::class,
             'loyalty_points' => 'integer',
             'credit_limit' => 'decimal:2',
             'last_contacted_at' => 'datetime',

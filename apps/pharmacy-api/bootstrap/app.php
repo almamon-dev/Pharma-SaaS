@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureActiveSubscription;
+use App\Http\Middleware\EnsureEmailVerified;
 use App\Http\Middleware\EnsureSuperAdmin;
 use App\Http\Middleware\EnsureTenantContext;
 use App\Http\Middleware\EnsureTenantFeature;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'super_admin' => EnsureSuperAdmin::class,
+            'verified.registration' => EnsureEmailVerified::class,
             'subscription.active' => EnsureActiveSubscription::class,
             'subscription.writable' => \App\Modules\Billing\Middleware\EnsureSubscriptionWritable::class,
             'tenant' => EnsureTenantContext::class,

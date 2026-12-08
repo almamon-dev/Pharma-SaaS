@@ -131,6 +131,7 @@ export const BrtaOnboardingPortal: React.FC<BrtaOnboardingPortalProps> = ({
         initialMode === 'simple' ? SMALL_DEFAULT_ROLES : LARGE_DEFAULT_ROLES,
     );
     const [submitting, setSubmitting] = useState(false);
+    const [submitError, setSubmitError] = useState<string | null>(null);
 
     const handleSelectSize = (size: 'small' | 'large') => {
         setBusinessSize(size);
@@ -157,18 +158,28 @@ export const BrtaOnboardingPortal: React.FC<BrtaOnboardingPortalProps> = ({
             return;
         }
         setSubmitting(true);
+        setSubmitError(null);
+        const safeAlertDays = Math.min(180, Math.max(7, Number(alertDays) || 30));
         router.post(
-            route('onboarding.setup'),
+            '/onboarding/setup',
             {
                 business_size: businessSize,
                 active_roles: selectedRoles,
                 features: selectedFeatures,
                 license_number: licenseNumber || null,
                 city: city || null,
-                low_stock_alert_days: Number(alertDays) || 30,
+                low_stock_alert_days: safeAlertDays,
             },
             {
                 preserveScroll: true,
+                onError: (errors) => {
+                    const messages = Object.values(errors).flat().filter(Boolean);
+                    setSubmitError(
+                        messages.length > 0
+                            ? messages.join(' ')
+                            : 'Failed to save workspace setup. Please check your inputs.',
+                    );
+                },
                 onFinish: () => setSubmitting(false),
             },
         );
@@ -176,11 +187,20 @@ export const BrtaOnboardingPortal: React.FC<BrtaOnboardingPortalProps> = ({
 
     const handleSkip = () => {
         setSubmitting(true);
+        setSubmitError(null);
         router.post(
-            route('onboarding.setup'),
+            '/onboarding/setup',
             { skip: true },
             {
                 preserveScroll: true,
+                onError: (errors) => {
+                    const messages = Object.values(errors).flat().filter(Boolean);
+                    setSubmitError(
+                        messages.length > 0
+                            ? messages.join(' ')
+                            : 'Failed to skip workspace setup. Please try again.',
+                    );
+                },
                 onFinish: () => setSubmitting(false),
             },
         );
@@ -571,6 +591,12 @@ export const BrtaOnboardingPortal: React.FC<BrtaOnboardingPortalProps> = ({
                                         </div>
                                     )}
                                 </div>
+
+                                {submitError && (
+                                    <div className="rounded-[2px] border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                                        {submitError}
+                                    </div>
+                                )}
 
                                 {/* BRTA Footer Buttons */}
                                 <div className="flex items-center justify-between pt-1">

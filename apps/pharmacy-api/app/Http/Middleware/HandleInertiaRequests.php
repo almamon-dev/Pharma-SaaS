@@ -43,7 +43,6 @@ class HandleInertiaRequests extends Middleware
                 'baseDomain' => TenantDomain::baseDomain(),
                 'adminDomain' => TenantDomain::adminDomain(),
                 'adminLoginUrl' => TenantDomain::urlForHost(TenantDomain::adminDomain(), $request, '/login'),
-                'demoLoginUrl' => TenantDomain::urlForHost(TenantDomain::defaultSubdomain('demo'), $request, '/login'),
                 'scheme' => $request->getScheme(),
                 'portSuffix' => $portSuffix,
                 'domainHost' => $host,

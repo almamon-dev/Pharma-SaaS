@@ -8,11 +8,13 @@ use App\Http\Middleware\IdentifyTenantFromDomain;
 use App\Models\SaasPlan;
 use App\Models\SubscriptionQuotation;
 use App\Models\TenantDomain;
-use App\Services\TenantProvisioningService;
+use App\Services\Security\TrialSecurityGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -68,7 +70,7 @@ class RegisteredUserController extends Controller
     public function store(
         Request $request,
         RegisterBusiness $registerBusiness,
-        TenantProvisioningService $provisioning,
+        TrialSecurityGuard $trialGuard,
     ): RedirectResponse {
         if (
             $request->attributes->get(IdentifyTenantFromDomain::ADMIN_ATTRIBUTE)
@@ -77,16 +79,33 @@ class RegisteredUserController extends Controller
             abort(404);
         }
 
+        // Silent honeypot check against automated bot signups
+        if ($request->filled('website_url')) {
+            abort(422, 'Invalid registration submission.');
+        }
+
         $validated = $request->validate([
             'business_name' => ['required', 'string', 'max:150'],
             'domain' => ['nullable', 'string', 'max:253'],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30'],
-            'password' => ['required', 'confirmed', Password::defaults()],
-            'plan' => ['nullable', 'string', 'exists:saas_plans,key'],
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->mixedCase()->numbers()],
+            'plan' => ['nullable', 'string', Rule::exists('saas_plans', 'key')->where('is_active', true)->where('is_public', true)],
             'quotation' => ['nullable', 'string', 'max:40'],
         ]);
+
+        if ($trialGuard->isDisposableEmail($validated['email'])) {
+            throw ValidationException::withMessages([
+                'email' => 'Disposable or temporary email addresses cannot be used for a free trial. Please use your business or personal email.',
+            ]);
+        }
+
+        if ($trialGuard->hasPhoneUsedTrial($validated['phone'] ?? null)) {
+            throw ValidationException::withMessages([
+                'phone' => 'This phone number is already associated with an existing free trial. Please sign in to your workspace.',
+            ]);
+        }
 
         $validated['domain'] = TenantDomain::validateForAssignment($validated['domain'] ?? null);
 
@@ -118,33 +137,19 @@ class RegisteredUserController extends Controller
             ]);
         }
 
-        if ($matchedQuotations->isNotEmpty()) {
-            return redirect()
-                ->route('plans.index')
-                ->with('success', "স্বাগতম! \"{$provisioned['tenant']->name}\" তৈরি হয়েছে এবং আপনার কাস্টম কোটেশনটি নিচে যুক্ত করা হয়েছে।");
-        }
-
         $selectedPlanKey = $validated['plan'] ?? $request->query('plan');
+        session([
+            'pending_registration_plan' => ! empty($selectedPlanKey) ? $selectedPlanKey : null,
+            'pending_registration_quotation' => $matchedQuotations->isNotEmpty(),
+        ]);
 
-        if (! empty($selectedPlanKey)) {
-            $plan = SaasPlan::query()->where('key', $selectedPlanKey)->first();
-            if ($plan) {
-                $provisioning->activateSubscriptionForAdmin(
-                    admin: $provisioned['user'],
-                    plan: $plan,
-                    billingCycle: 'monthly',
-                    paymentMethod: 'trial',
-                    primaryTenant: $provisioned['tenant'],
-                );
-
-                return redirect()
-                    ->route('dashboard')
-                    ->with('success', "স্বাগতম! \"{$provisioned['tenant']->name}\"-এর জন্য {$plan->name} প্ল্যানের ১৪ দিনের ফ্রি ট্রায়াল সক্রিয় হয়েছে! সকল ফিচার আনলক করা আছে।");
-            }
-        }
+        EmailVerificationController::sendVerificationLink(
+            user: $provisioned['user'],
+            businessName: $provisioned['tenant']->name,
+        );
 
         return redirect()
-            ->route('plans.index')
-            ->with('success', "Business \"{$provisioned['tenant']->name}\" created! Now choose a subscription plan below.");
+            ->route('verification.notice')
+            ->with('status', 'verification-link-sent');
     }
 }

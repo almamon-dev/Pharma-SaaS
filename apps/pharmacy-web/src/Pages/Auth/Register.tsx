@@ -73,6 +73,7 @@ export default function Register({ initialPlan, initialQuotation }: RegisterProp
  password_confirmation: '',
  plan: selectedPlanKey,
  quotation: initialQuotation?.quotation_number ?? '',
+ website_url: '',
  });
 
  const handleBusinessNameChange = (value: string) => {
@@ -105,14 +106,14 @@ export default function Register({ initialPlan, initialQuotation }: RegisterProp
  title="Create Your Workspace"
  subtitle={
  selectedPlanKey
- ? `Register to begin your 14-day free trial on the ${initialPlan?.name ?? selectedPlanKey.toUpperCase()} plan. No payment required today.`
+ ? `Register to begin your ${initialPlan?.trial_days ?? 14}-day free trial on the ${initialPlan?.name ?? selectedPlanKey.toUpperCase()} plan. No payment required today.`
  :"Enter your business details and administrator credentials. You will select a subscription plan on the next step."
  }
  badge="Pharmacy Onboarding"
  size="md"
  highlights={[
  'Step 1 — Register your business & workspace subdomain',
- 'Step 2 — 14-Day Free Trial activated with zero card requirement',
+ `Step 2 — ${initialPlan?.trial_days ?? 14}-Day Free Trial activated with zero card requirement`,
  'Step 3 — Operate on your isolated domain with Branches, POS & Staff RBAC',
  ]}
  >
@@ -149,16 +150,28 @@ export default function Register({ initialPlan, initialQuotation }: RegisterProp
  </span>
  <div>
  <p className="font-bold text-slate-900 dark:text-slate-100 tracking-wider text-[11px]">
- {initialPlan?.name ?? selectedPlanKey} Plan — ১৪ দিনের ফ্রি ট্রায়াল
+ {initialPlan?.name ?? selectedPlanKey} Plan — {initialPlan?.trial_days ?? 14} দিনের ফ্রি ট্রায়াল
  </p>
  <p className="text-[11px] text-slate-500 dark:text-slate-400">
  কোনো ক্রেডিট কার্ড লাগবে না। সাথে সাথে সব ফিচার আনলক হবে।
  </p>
  </div>
  </div>
- <span className="tabular-nums font-bold text-[#0E5F3F] text-xs shrink-0">$0 / ১৪ দিন</span>
+ <span className="tabular-nums font-bold text-[#0E5F3F] text-xs shrink-0">৳0 / {initialPlan?.trial_days ?? 14} দিন</span>
  </div>
  )}
+ <div className="sr-only" aria-hidden="true">
+ <label htmlFor="website_url">Website</label>
+ <input
+ id="website_url"
+ name="website_url"
+ type="text"
+ tabIndex={-1}
+ autoComplete="off"
+ value={data.website_url}
+ onChange={(e) => setData('website_url', e.target.value)}
+ />
+ </div>
  <Input
  label="Business Name"
  required
@@ -279,16 +292,6 @@ export default function Register({ initialPlan, initialQuotation }: RegisterProp
 
  <div className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs text-slate-500 dark:text-slate-400">
  <span>Already have a workspace?</span>
- <a
- href={
- tenancy?.demoLoginUrl ??
- `http://demo.${baseDomain}:8001/login`
- }
- className="font-semibold text-[#0E5F3F] hover:text-[#0A4D33] transition-colors"
- >
- Demo Pharmacy Portal
- </a>
- <span>·</span>
  <a
  href={
  tenancy?.adminLoginUrl ??

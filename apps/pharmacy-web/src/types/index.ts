@@ -247,7 +247,6 @@ export interface SharedPageProps {
         baseDomain: string;
         adminDomain?: string;
         adminLoginUrl?: string;
-        demoLoginUrl?: string;
         scheme?: string;
         portSuffix?: string;
         domainHost?: string;

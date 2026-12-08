@@ -9,6 +9,8 @@ use App\Models\SubscriptionQuotation;
 use App\Models\Tenant;
 use App\Models\TenantModule;
 use App\Models\TenantSubscription;
+use App\Notifications\Auth\RegistrationConfirmedNotification;
+use App\Services\Security\TrialSecurityGuard;
 use App\Services\TenantProvisioningService;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -112,7 +114,7 @@ class SubscriptionController extends Controller
         ]);
     }
 
-    public function store(Request $request, TenantProvisioningService $provisioning): RedirectResponse
+    public function store(Request $request, TenantProvisioningService $provisioning, TrialSecurityGuard $trialGuard): RedirectResponse
     {
         $user = $request->user();
 
@@ -126,6 +128,10 @@ class SubscriptionController extends Controller
             'payment_method' => ['required', Rule::in(['trial', 'card', 'bkash', 'bank_transfer'])],
         ]);
 
+        if ($validated['payment_method'] === 'trial' && $trialGuard->hasUsedFreeTrial($user)) {
+            return back()->with('error', 'Your account has already used its 14-day free trial. Please choose Card, bKash, or Bank Transfer to subscribe.');
+        }
+
         $plan = SaasPlan::query()->where('key', $validated['plan_key'])->firstOrFail();
         $usage = $user->subscriptionUsage();
 
@@ -136,12 +142,26 @@ class SubscriptionController extends Controller
             return back()->with('error', "You currently operate {$usage['branches']} branches, which exceeds {$plan->name}'s limit of {$plan->max_branches}.");
         }
 
-        $provisioning->activateSubscriptionForAdmin(
+        $subscription = $provisioning->activateSubscriptionForAdmin(
             admin: $user,
             plan: $plan,
             billingCycle: $validated['billing_cycle'],
             paymentMethod: $validated['payment_method'],
         );
+
+        if ($validated['payment_method'] === 'trial') {
+            $tenant = $user->currentTenant ?? $user->ownedTenants()->orderBy('id')->first();
+            try {
+                $user->notify(new RegistrationConfirmedNotification(
+                    businessName: (string) ($tenant?->name ?? ''),
+                    planName: $plan->name,
+                    trialDays: (int) ($plan->trial_days ?: 14),
+                    trialEndsAt: $subscription->trial_ends_at?->format('d M Y'),
+                ));
+            } catch (\Throwable) {
+                // Non-blocking notification failure
+            }
+        }
 
         $actionLabel = $validated['payment_method'] === 'trial'
             ? "{$plan->trial_days}-day free trial activated"
