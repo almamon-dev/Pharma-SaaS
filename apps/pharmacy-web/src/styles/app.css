@@ -43,6 +43,10 @@
         font-family: var(--font-sans);
     }
 
+    html {
+        font-size: 17px;
+    }
+
     html,
     body {
         color: #0f172a;
