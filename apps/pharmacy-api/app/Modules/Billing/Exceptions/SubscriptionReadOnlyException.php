@@ -21,6 +21,12 @@ class SubscriptionReadOnlyException extends Exception
 
     public function render(Request $request): Response
     {
+        if ($request->header('X-Inertia')) {
+            return redirect()
+                ->route('plans.index')
+                ->with('error', $this->getMessage());
+        }
+
         return response()->json([
             'error' => 'subscription_read_only',
             'message' => $this->getMessage(),

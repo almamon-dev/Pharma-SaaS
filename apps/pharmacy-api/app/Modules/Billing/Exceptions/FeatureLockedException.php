@@ -22,6 +22,12 @@ class FeatureLockedException extends Exception
 
     public function render(Request $request): Response
     {
+        if ($request->header('X-Inertia')) {
+            return redirect()
+                ->route('plans.index')
+                ->with('error', $this->getMessage());
+        }
+
         return response()->json([
             'error' => 'feature_locked',
             'feature' => $this->featureKey,
