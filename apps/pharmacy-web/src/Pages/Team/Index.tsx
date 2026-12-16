@@ -120,8 +120,9 @@ export default function TeamIndex({
 }: TeamProps) {
  const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
  const tabFromUrl = (currentTab || searchParams?.get('tab')) as 'users' | 'matrix' | 'activity';
- const activeTab: 'users' | 'matrix' | 'activity' =
- tabFromUrl === 'matrix' ? 'matrix' : tabFromUrl === 'activity' ? 'activity' : 'users';
+ const [activeTab, setActiveTab] = useState<'users' | 'matrix' | 'activity'>(() =>
+ tabFromUrl === 'matrix' ? 'matrix' : tabFromUrl === 'activity' ? 'activity' : 'users'
+ );
  const [selectedBranchId, setSelectedBranchId] = useState<number | 'all'>('all');
  const [showAddModal, setShowAddModal] = useState(false);
  const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
@@ -551,6 +552,44 @@ export default function TeamIndex({
  actions={currentHeader.actions}
  >
  <div className="space-y-4 w-full pb-12">
+ {/* Access Control Underline Tabs */}
+ <div className="flex flex-wrap items-center gap-6 border-b border-[#E2E8F0] dark:border-slate-800" role="tablist">
+ {[
+ { id: 'users' as const, label: 'Users', count: members.length, icon: Users },
+ { id: 'matrix' as const, label: 'Role & Permissions', count: roles.length, icon: ShieldCheck },
+ { id: 'activity' as const, label: 'Audit Log', count: activityLog.length, icon: History },
+ ].map((tab) => {
+ const Icon = tab.icon;
+ const isActive = activeTab === tab.id;
+ return (
+ <button
+ key={tab.id}
+ type="button"
+ role="tab"
+ aria-selected={isActive}
+ onClick={() => setActiveTab(tab.id)}
+ className={`inline-flex items-center gap-1.5 pb-2.5 text-sm font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap -mb-px ${
+ isActive
+ ? 'border-[#0E5F3F] text-[#0E5F3F] dark:border-emerald-400 dark:text-emerald-400'
+ : 'border-transparent text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+ }`}
+ >
+ <Icon className="h-3.5 w-3.5" />
+ <span>{tab.label}</span>
+ <span
+ className={`px-1.5 py-0.2 rounded-full text-[10.5px] tabular-nums font-bold ${
+ isActive
+ ? 'bg-[#EAF5F0] text-[#0E5F3F] dark:bg-emerald-950/60 dark:text-emerald-300'
+ : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+ }`}
+ >
+ {tab.count}
+ </span>
+ </button>
+ );
+ })}
+ </div>
+
  {/* Tab 1: Users */}
  {activeTab === 'users' && (
  <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden shadow-none">

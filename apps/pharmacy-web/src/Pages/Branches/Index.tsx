@@ -232,7 +232,7 @@ export default function BranchesIndex({
                 ) : null
             }
         >
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-3 max-w-4xl">
                 <MetricCard
                     title="Total Branches"
                     value={branches.length}
