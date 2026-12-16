@@ -138,6 +138,12 @@ class RegisteredUserController extends Controller
         }
 
         $selectedPlanKey = $validated['plan'] ?? $request->query('plan');
+        if (! empty($selectedPlanKey)) {
+            $tenantSettings = $provisioned['tenant']->settings ?? [];
+            $tenantSettings['pending_trial_plan_key'] = $selectedPlanKey;
+            $provisioned['tenant']->update(['settings' => $tenantSettings]);
+        }
+
         session([
             'pending_registration_plan' => ! empty($selectedPlanKey) ? $selectedPlanKey : null,
             'pending_registration_quotation' => $matchedQuotations->isNotEmpty(),
