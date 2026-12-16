@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     Activity,
@@ -13,6 +13,7 @@ import {
     Monitor,
     Package,
     ReceiptText,
+    RefreshCw,
     ShoppingCart,
     Target,
     TrendingUp,
@@ -22,6 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/Components/ui/Card';
 import { StatusDot } from '@/Components/ui/StatusDot';
 import { Button } from '@/Components/ui/Button';
 import { MetricCard } from '@/Components/cards/MetricCard';
+import { PageLoadingSkeleton } from '@/Components/ui/PageLoadingSkeleton';
 import { DataTable, Column, EmptyState } from '@/Components/tables';
 import { SharedPageProps } from '@/types';
 import { formatCurrency } from '@/lib/format';
@@ -155,9 +157,36 @@ export default function Dashboard({
     usage,
     roleContext,
 }: DashboardProps) {
-    const { tenant } = usePage<SharedPageProps>().props;
+    const { props: pageProps } = usePage<SharedPageProps>();
+    const { tenant } = pageProps;
     const currency = tenant?.currentTenant?.currency_code ?? 'BDT';
     const isSimpleMode = tenant?.currentTenant?.operation_mode === 'simple';
+
+    const [isBootstrapping, setIsBootstrapping] = useState(true);
+    const [isRefreshing, setIsRefreshing] = useState(false);
+
+    useEffect(() => {
+        const timer = window.setTimeout(() => setIsBootstrapping(false), 220);
+        return () => window.clearTimeout(timer);
+    }, []);
+
+    const handleLiveRefresh = () => {
+        router.reload({
+            only: [
+                'stats',
+                'grossProfitSummary',
+                'branchPerformance',
+                'topSellingProducts',
+                'expiringBatches',
+                'lowStockMedicines',
+                'recentSales',
+                'recentAuditLogs',
+                'usage',
+            ],
+            onStart: () => setIsRefreshing(true),
+            onFinish: () => setIsRefreshing(false),
+        });
+    };
 
     const isOwner = Boolean(roleContext?.isOwner);
     const isCoAdmin = Boolean(roleContext?.isCoAdmin);
@@ -549,18 +578,36 @@ export default function Dashboard({
         <AppLayout
             title={pageTitle}
             subtitle={pageSubtitle}
-            actions={renderHeaderActions()}
+            actions={
+                <div className="flex flex-wrap items-center gap-2">
+                    <button
+                        type="button"
+                        onClick={handleLiveRefresh}
+                        disabled={isRefreshing}
+                        title="Refresh live dashboard"
+                        className="inline-flex items-center gap-1.5 h-8 px-3 rounded-[2px] border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#12161c] hover:border-[#0E5F3F] text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer disabled:opacity-60"
+                    >
+                        <RefreshCw className={`h-3.5 w-3.5 text-[#0E5F3F] ${isRefreshing ? 'animate-spin' : ''}`} />
+                        {isRefreshing ? 'Refreshing...' : 'Refresh'}
+                    </button>
+                    {renderHeaderActions()}
+                </div>
+            }
         >
-            <div className="space-y-4">
+            {isBootstrapping || isRefreshing ? (
+                <PageLoadingSkeleton />
+            ) : (
+            <div className="space-y-3">
                 {/* 1. SUPER ADMIN (BUSINESS OWNER) KPI ROW */}
                 {isOwner && isSimpleMode && (
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl">
                         <MetricCard
                             title="Total Sales"
                             value={formatCurrency(stats.allTimeSalesTotal, currency)}
                             description={`Today: ${formatCurrency(stats.todaySalesTotal, currency)} (${stats.todaySalesCount} bills)`}
                             icon={DollarSign}
-                            colorClass="bg-[#EAF5F0] dark:bg-[#0E5F3F]/15 text-[#0E5F3F]"
+                            className="!bg-[#EEFBF3] dark:!bg-[#0E5F3F]/15 !border-[#D1F5DF] dark:!border-emerald-900/50"
+                            colorClass="bg-white/80 dark:bg-[#0E5F3F]/25 text-[#0E5F3F]"
                             onClick={() => router.visit(route('accounting.dashboard'))}
                         />
                         <MetricCard
@@ -571,7 +618,8 @@ export default function Dashboard({
                             )}
                             description={`Margin: ${grossProfitSummary?.marginPercent ?? 0}% · Today: ${formatCurrency(grossProfitSummary?.todayGrossProfit ?? 0, currency)}`}
                             icon={TrendingUp}
-                            colorClass="bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600"
+                            className="!bg-[#F4F3FF] dark:!bg-indigo-950/25 !border-[#E4E0FF] dark:!border-indigo-900/40"
+                            colorClass="bg-white/80 dark:bg-indigo-900/30 text-indigo-600"
                             onClick={() => router.visit(route('accounting.simple-pnl'))}
                         />
                         <MetricCard
@@ -579,7 +627,8 @@ export default function Dashboard({
                             value={stats.totalMedicines}
                             description={`${stats.totalStockUnits.toLocaleString()} unit(s) available`}
                             icon={Package}
-                            colorClass="bg-blue-50 dark:bg-blue-500/10 text-blue-600"
+                            className="!bg-[#F3F6FA] dark:!bg-slate-800/50 !border-[#E2E8F0] dark:!border-slate-700"
+                            colorClass="bg-white/80 dark:bg-slate-700/60 text-slate-700 dark:text-slate-200"
                             onClick={() => router.visit(route('inventory.index'))}
                         />
                         <MetricCard
@@ -587,7 +636,8 @@ export default function Dashboard({
                             value={stats.lowStockCount}
                             description={`${stats.expiringSoonCount} near-expiry batch(es)`}
                             icon={AlertTriangle}
-                            colorClass="bg-rose-50 dark:bg-rose-500/10 text-rose-600"
+                            className="!bg-[#FEF9EC] dark:!bg-amber-950/25 !border-[#FBEAC0] dark:!border-amber-900/40"
+                            colorClass="bg-white/80 dark:bg-amber-900/30 text-amber-600"
                             valueClassName={
                                 stats.lowStockCount > 0 || stats.expiringSoonCount > 0 ? 'text-rose-600' : ''
                             }
@@ -596,7 +646,7 @@ export default function Dashboard({
                     </div>
                 )}
                 {isOwner && !isSimpleMode && (
-                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 max-w-5xl">
                         <MetricCard
                             title="Total Company Sales"
                             value={formatCurrency(stats.allTimeSalesTotal, currency)}
@@ -682,7 +732,7 @@ export default function Dashboard({
                     </div>
                 )}
                 {isCoAdmin && !isSimpleMode && (
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl">
                         <MetricCard
                             title="Assigned Branches Sales"
                             value={formatCurrency(stats.todaySalesTotal, currency)}
@@ -726,7 +776,7 @@ export default function Dashboard({
 
                 {/* 3. BRANCH MANAGER KPI ROW — STRICTLY OWN BRANCH */}
                 {isManager && (
-                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 max-w-5xl">
                         <MetricCard
                             title="Branch Sales Today"
                             value={formatCurrency(stats.todaySalesTotal, currency)}
@@ -778,7 +828,7 @@ export default function Dashboard({
 
                 {/* 6. SALESMAN KPI ROW */}
                 {isSalesman && (
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl">
                         <MetricCard
                             title="My Sales Today"
                             value={formatCurrency(stats.myTodaySalesTotal, currency)}
@@ -817,42 +867,217 @@ export default function Dashboard({
                     </div>
                 )}
 
-                {/* BRANCH PERFORMANCE TABLE FOR OWNER & CO-ADMIN (MULTI-BRANCH / STANDARD MODE ONLY) */}
-                {!isSimpleMode && (isOwner || isCoAdmin) && branchPerformance.length > 0 && (
-                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
-                        <div className="flex items-center justify-between px-3.5 sm:px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
-                            <div className="flex items-center gap-2">
-                                <div className="w-7 h-7 rounded-[2px] bg-[#D5EDE2] dark:bg-[#0E5F3F]/15 text-[#0E5F3F] flex items-center justify-center shrink-0">
-                                    <GitBranch size={15} strokeWidth={2.5} />
+                    {/* ANALYTICS GRAPHS ROW (3 GRAPHS IN OVERVIEW) */}
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                        {/* Graph 1: Revenue & Sales Bar Chart */}
+                        <div className="rounded-[4px] border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-[#1e2329] p-4 flex flex-col justify-between">
+                            <div className="flex items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                                        Sales &amp; Revenue
+                                    </h3>
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                        {recentSales.length > 0
+                                            ? `Latest ${Math.min(7, recentSales.length)} invoices`
+                                            : 'Recent bill trend'}
+                                    </p>
                                 </div>
-                                <h3 className="text-[13px] sm:text-[14px] font-bold text-slate-800 dark:text-slate-200">
-                                    {isOwner
-                                        ? `All Branches Sales & Counter Performance (${branchPerformance.length})`
-                                        : `Assigned Branches Sales Performance (${branchPerformance.length})`}
-                                </h3>
+                                <span className="inline-flex items-center rounded-[4px] bg-[#EAF5F0] dark:bg-[#0E5F3F]/20 px-2 py-0.5 text-[10.5px] font-bold text-[#0E5F3F] dark:text-emerald-300 tabular-nums">
+                                    {formatCurrency(stats.todaySalesTotal, currency)}
+                                </span>
                             </div>
-                            <Link
-                                href={route('counters.monitoring')}
-                                className="text-[11px] sm:text-[12px] font-bold text-[#0E5F3F] hover:underline"
-                            >
-                                Live Counter Monitor
-                            </Link>
+
+                            {(() => {
+                                const chartBars = recentSales.slice(0, 7).reverse();
+                                const maxAmount = Math.max(
+                                    1,
+                                    ...chartBars.map((s) => Number(s.total_amount ?? 0))
+                                );
+                                if (chartBars.length === 0) {
+                                    return (
+                                        <div className="h-32 flex flex-col items-center justify-center rounded-[4px] border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30 text-center px-3">
+                                            <TrendingUp className="h-4 w-4 text-slate-400 mb-1" />
+                                            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                                No sales activity yet
+                                            </p>
+                                        </div>
+                                    );
+                                }
+                                return (
+                                    <div className="h-32 flex items-end gap-2 pt-3 pb-1 px-1 border-b border-slate-100 dark:border-slate-800">
+                                        {chartBars.map((sale) => {
+                                            const pct = Math.max(
+                                                12,
+                                                Math.round((Number(sale.total_amount ?? 0) / maxAmount) * 100)
+                                            );
+                                            return (
+                                                <div
+                                                    key={sale.id}
+                                                    className="flex-1 flex flex-col items-center justify-end gap-1 h-full group"
+                                                    title={`${sale.invoice_number}: ${formatCurrency(sale.total_amount, currency)}`}
+                                                >
+                                                    <div className="w-full flex-1 flex items-end">
+                                                        <div
+                                                            style={{ height: `${pct}%` }}
+                                                            className="w-full rounded-t-[3px] bg-[#0E5F3F]/85 group-hover:bg-[#0E5F3F] transition-all"
+                                                        />
+                                                    </div>
+                                                    <span className="text-[9.5px] font-medium text-slate-400 truncate max-w-full">
+                                                        {sale.invoice_number.slice(-4)}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                );
+                            })()}
                         </div>
-                        <div className="[&_.border]:border-0 [&_.rounded-\[3px\]]:rounded-none">
-                            <DataTable
-                                data={branchPerformance}
-                                columns={branchColumns}
-                                compact={true}
-                                selectable={false}
-                                hideCheckbox={true}
-                                hideToolbar={true}
-                                hideViewToggle={true}
-                                syncUrlParams={false}
-                            />
+
+                        {/* Graph 2: Top Selling Medicines Horizontal Bars */}
+                        <div className="rounded-[4px] border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-[#1e2329] p-4 flex flex-col justify-between">
+                            <div className="flex items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                                        Top Selling Products
+                                    </h3>
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                        By revenue share
+                                    </p>
+                                </div>
+                                <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                                    Top {Math.min(4, topSellingProducts.length)}
+                                </span>
+                            </div>
+
+                            {(() => {
+                                const topItems = topSellingProducts.slice(0, 4);
+                                const maxRev = Math.max(1, ...topItems.map((p) => Number(p.total_revenue ?? 0)));
+                                if (topItems.length === 0) {
+                                    return (
+                                        <div className="h-32 flex flex-col items-center justify-center rounded-[4px] border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30 text-center px-3">
+                                            <Package className="h-4 w-4 text-slate-400 mb-1" />
+                                            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                                No product sales yet
+                                            </p>
+                                        </div>
+                                    );
+                                }
+                                return (
+                                    <div className="space-y-2.5">
+                                        {topItems.map((prod) => {
+                                            const pct = Math.max(8, Math.round((Number(prod.total_revenue ?? 0) / maxRev) * 100));
+                                            return (
+                                                <div key={prod.id} className="space-y-1">
+                                                    <div className="flex items-center justify-between text-[11px]">
+                                                        <span className="font-medium text-slate-700 dark:text-slate-300 truncate max-w-[150px]">
+                                                            {prod.name}
+                                                        </span>
+                                                        <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
+                                                            {formatCurrency(prod.total_revenue, currency)}
+                                                        </span>
+                                                    </div>
+                                                    <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                                        <div
+                                                            style={{ width: `${pct}%` }}
+                                                            className="h-full rounded-full bg-indigo-500"
+                                                        />
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                );
+                            })()}
+                        </div>
+
+                        {/* Graph 3: Stock & Inventory Health Donut */}
+                        <div className="rounded-[4px] border border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-[#1e2329] p-4 flex flex-col justify-between">
+                            <div className="flex items-center justify-between gap-2 mb-3">
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-900 dark:text-slate-100">
+                                        Inventory Health
+                                    </h3>
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                                        Active SKUs vs stock &amp; expiry alerts
+                                    </p>
+                                </div>
+                                <span className="text-xs font-bold text-slate-700 dark:text-slate-200 tabular-nums">
+                                    {stats.totalMedicines} SKUs
+                                </span>
+                            </div>
+
+                            {(() => {
+                                const total = Math.max(1, stats.totalMedicines);
+                                const alertTotal = Math.min(total, stats.lowStockCount + stats.expiringSoonCount);
+                                const healthyPct = Math.max(0, Math.round(((total - alertTotal) / total) * 100));
+                                const strokeDash = `${healthyPct} ${100 - healthyPct}`;
+                                return (
+                                    <div className="flex items-center gap-4 py-1">
+                                        <div className="relative h-24 w-24 shrink-0">
+                                            <svg viewBox="0 0 36 36" className="h-24 w-24 -rotate-90">
+                                                <circle
+                                                    cx="18"
+                                                    cy="18"
+                                                    r="15.915"
+                                                    fill="none"
+                                                    stroke="#E2E8F0"
+                                                    strokeWidth="3.2"
+                                                />
+                                                <circle
+                                                    cx="18"
+                                                    cy="18"
+                                                    r="15.915"
+                                                    fill="none"
+                                                    stroke="#0E5F3F"
+                                                    strokeWidth="3.2"
+                                                    strokeDasharray={strokeDash}
+                                                    strokeLinecap="round"
+                                                />
+                                            </svg>
+                                            <div className="absolute inset-0 flex flex-col items-center justify-center">
+                                                <span className="text-sm font-extrabold text-slate-900 dark:text-white tabular-nums">
+                                                    {stats.totalMedicines > 0 ? `${healthyPct}%` : '—'}
+                                                </span>
+                                                <span className="text-[9.5px] text-slate-400 font-medium">
+                                                    Healthy
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex-1 space-y-2 text-xs">
+                                            <div className="flex items-center justify-between">
+                                                <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                                                    <span className="h-2 w-2 rounded-full bg-[#0E5F3F]" />
+                                                    Available Units
+                                                </span>
+                                                <strong className="tabular-nums text-slate-900 dark:text-slate-100">
+                                                    {stats.totalStockUnits.toLocaleString()}
+                                                </strong>
+                                            </div>
+                                            <div className="flex items-center justify-between">
+                                                <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                                                    <span className="h-2 w-2 rounded-full bg-amber-500" />
+                                                    Expiring Soon
+                                                </span>
+                                                <strong className="tabular-nums text-amber-600">
+                                                    {stats.expiringSoonCount}
+                                                </strong>
+                                            </div>
+                                            <div className="flex items-center justify-between">
+                                                <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                                                    <span className="h-2 w-2 rounded-full bg-rose-500" />
+                                                    Low Stock
+                                                </span>
+                                                <strong className="tabular-nums text-rose-600">
+                                                    {stats.lowStockCount}
+                                                </strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })()}
                         </div>
                     </div>
-                )}
-
                 {/* SALESMAN: TOP & RECENT SELLING PRODUCTS */}
                 {isSalesman && (
                     <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
@@ -894,10 +1119,10 @@ export default function Dashboard({
                     </div>
                 )}
 
-                {/* EXPIRING BATCHES + LOW STOCK / PLAN QUOTA (OWNER, CO-ADMIN, MANAGER) */}
-                {!isSalesman && (
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                        <div className="lg:col-span-2 bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
+                {/* EXPIRING BATCHES + LOW STOCK / PLAN QUOTA */}
+                {!isSalesman && (expiringBatches.length > 0 || lowStockMedicines.length > 0) && (
+                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                        <div className="lg:col-span-2 bg-white dark:bg-[#1e2329] border border-[#E2E8F0] dark:border-slate-800 rounded-[4px] shadow-none overflow-hidden">
                             <div className="flex items-center justify-between px-3.5 sm:px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
                                 <div className="flex items-center gap-2">
                                     <div className="w-7 h-7 rounded-[2px] bg-[#D5EDE2] dark:bg-[#0E5F3F]/15 text-[#0E5F3F] flex items-center justify-center shrink-0">
@@ -1031,24 +1256,69 @@ export default function Dashboard({
                     </div>
                 )}
 
-                {/* BOTTOM PANELS: RECENT INVOICES / ORDERS & AUDIT LOG */}
-                <div
-                    className={`grid grid-cols-1 ${
-                        recentAuditLogs.length > 0 && !isSalesman
-                            ? 'lg:grid-cols-2'
-                            : 'lg:grid-cols-1'
-                    } gap-4`}
-                >
-                    <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
-                        <div className="flex items-center justify-between px-3.5 sm:px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
-                            <div className="flex items-center gap-2">
-                                <div className="w-7 h-7 rounded-[2px] bg-[#D5EDE2] dark:bg-[#0E5F3F]/15 text-[#0E5F3F] flex items-center justify-center shrink-0">
-                                    <ShoppingCart size={15} strokeWidth={2.5} />
+                {/* BOTTOM 3-COLUMN PANELS: BRANCHES, RECENT INVOICES & AUDIT LOG */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                    {!isSimpleMode && (isOwner || isCoAdmin) && branchPerformance.length > 0 && (
+                        <div className="bg-white dark:bg-[#1e2329] border border-[#E2E8F0] dark:border-slate-800 rounded-[4px] shadow-none overflow-hidden">
+                            <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <div className="w-6 h-6 rounded-[2px] bg-[#D5EDE2] dark:bg-[#0E5F3F]/15 text-[#0E5F3F] flex items-center justify-center shrink-0">
+                                        <GitBranch size={13} strokeWidth={2.5} />
+                                    </div>
+                                    <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
+                                        {isOwner
+                                            ? `Branches (${branchPerformance.length})`
+                                            : `Assigned Branches (${branchPerformance.length})`}
+                                    </h3>
                                 </div>
-                                <h3 className="text-[13px] sm:text-[14px] font-bold text-slate-800 dark:text-slate-200">
+                                <Link
+                                    href={route('counters.monitoring')}
+                                    className="text-[11px] font-bold text-[#0E5F3F] hover:underline shrink-0"
+                                >
+                                    Monitor
+                                </Link>
+                            </div>
+                            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                                {branchPerformance.map((b) => (
+                                    <div
+                                        key={b.id}
+                                        className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                                    >
+                                        <div className="min-w-0">
+                                            <p className="font-semibold text-slate-900 dark:text-slate-100 truncate">
+                                                {b.name}{' '}
+                                                <span className="text-[11px] font-normal text-slate-400 tabular-nums">
+                                                    ({b.code})
+                                                </span>
+                                            </p>
+                                            <p className="mt-0.5 text-[11px] text-slate-500 tabular-nums">
+                                                Counters: {b.open_counters}/{b.total_counters} · {b.total_bills} bills
+                                            </p>
+                                        </div>
+                                        <div className="text-right shrink-0">
+                                            <p className="font-bold text-[#0E5F3F] dark:text-emerald-400 tabular-nums">
+                                                {formatCurrency(b.today_sales, currency)}
+                                            </p>
+                                            <p className="text-[10.5px] text-slate-400 tabular-nums">
+                                                Total: {formatCurrency(b.total_sales, currency)}
+                                            </p>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="bg-white dark:bg-[#1e2329] border border-[#E2E8F0] dark:border-slate-800 rounded-[4px] shadow-none overflow-hidden">
+                        <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <div className="w-6 h-6 rounded-[2px] bg-[#D5EDE2] dark:bg-[#0E5F3F]/15 text-[#0E5F3F] flex items-center justify-center shrink-0">
+                                    <ShoppingCart size={13} strokeWidth={2.5} />
+                                </div>
+                                <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
                                     {isSalesman
                                         ? `My Recent Orders (${recentSales.length})`
-                                        : `Recent Invoices & Orders (${recentSales.length})`}
+                                        : `Recent Invoices (${recentSales.length})`}
                                 </h3>
                             </div>
                             <Link
@@ -1061,7 +1331,7 @@ export default function Dashboard({
                                             ? route('accounting.day-book')
                                             : route('counters.monitoring')
                                 }
-                                className="text-[11px] sm:text-[12px] font-bold text-[#0E5F3F] hover:underline"
+                                className="text-[11px] font-bold text-[#0E5F3F] hover:underline shrink-0"
                             >
                                 See All
                             </Link>
@@ -1080,7 +1350,7 @@ export default function Dashboard({
                                 emptyState={
                                     <EmptyState
                                         title="No recent orders"
-                                        description="Completed sales and orders will appear here automatically."
+                                        description="Completed sales and orders will appear here."
                                         icon={ShoppingCart}
                                     />
                                 }
@@ -1089,52 +1359,55 @@ export default function Dashboard({
                     </div>
 
                     {recentAuditLogs.length > 0 && !isSalesman && (
-                        <Card>
-                            <CardHeader>
-                                <div className="flex items-center gap-2">
-                                    <Activity className="h-4 w-4 text-[#0E5F3F]" />
-                                    <CardTitle>
+                        <div className="bg-white dark:bg-[#1e2329] border border-[#E2E8F0] dark:border-slate-800 rounded-[4px] shadow-none overflow-hidden">
+                            <div className="flex items-center justify-between px-3.5 py-2.5 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-[#181a20]/50">
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <div className="w-6 h-6 rounded-[2px] bg-[#D5EDE2] dark:bg-[#0E5F3F]/15 text-[#0E5F3F] flex items-center justify-center shrink-0">
+                                        <Activity size={13} strokeWidth={2.5} />
+                                    </div>
+                                    <h3 className="text-xs font-bold text-slate-800 dark:text-slate-200 truncate">
                                         {isManager
                                             ? 'Branch Audit Log'
                                             : isCoAdmin
                                               ? 'Operational Audit Log'
                                               : 'Company Audit Log'}
-                                    </CardTitle>
+                                    </h3>
                                 </div>
                                 <Link
                                     href={`${route('team.index')}?tab=activity`}
-                                    className="text-[11px] font-bold text-[#0E5F3F] hover:underline"
+                                    className="text-[11px] font-bold text-[#0E5F3F] hover:underline shrink-0"
                                 >
                                     Full Log
                                 </Link>
-                            </CardHeader>
-                            <CardContent className="p-0">
-                                <div className="divide-y divide-slate-100 dark:divide-slate-800">
-                                    {recentAuditLogs.map((log) => (
-                                        <div
-                                            key={log.id}
-                                            className="flex items-start justify-between gap-3 px-4 py-3 text-xs"
-                                        >
+                            </div>
+                            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                                {recentAuditLogs.slice(0, 5).map((log) => (
+                                    <div
+                                        key={log.id}
+                                        className="flex items-start justify-between gap-2.5 px-3.5 py-2.5 text-xs"
+                                    >
+                                        <div className="flex items-start gap-2 min-w-0">
+                                            <span className="mt-1.5 h-1.5 w-1.5 rounded-full bg-[#0E5F3F] shrink-0" />
                                             <div className="min-w-0">
-                                                <p className="font-medium text-slate-900 dark:text-slate-100">
+                                                <p className="font-medium text-slate-800 dark:text-slate-100 leading-snug line-clamp-2">
                                                     {log.description}
                                                 </p>
-                                                <p className="mt-0.5 text-[11px] text-slate-500">
-                                                    {log.user_name} ·{' '}
-                                                    {log.created_at}
+                                                <p className="mt-0.5 text-[11px] text-slate-500 truncate">
+                                                    {log.user_name} · {log.created_at}
                                                 </p>
                                             </div>
-                                            <span className="shrink-0 tabular-nums text-[10.5px] text-slate-400">
-                                                {log.action}
-                                            </span>
                                         </div>
-                                    ))}
-                                </div>
-                            </CardContent>
-                        </Card>
+                                        <span className="shrink-0 rounded-[3px] bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
+                                            {log.action.split('.').pop()?.replace(/_/g, ' ')}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
                     )}
                 </div>
             </div>
+            )}
         </AppLayout>
     );
 }
