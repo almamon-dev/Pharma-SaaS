@@ -118,7 +118,7 @@ export default function DataTable<T extends Record<string, any>>(
     }
 
     return (
-        <div className="w-full min-w-0 bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none">
+        <div className="w-full min-w-0 bg-[#FFFFFF] dark:bg-[#1e2329] border border-[#E2E8F0] dark:border-slate-800 rounded-[4px] shadow-none">
             <div className="w-full min-w-0">
                 <DataTableToolbarSection
                     headerTabs={headerTabs}
