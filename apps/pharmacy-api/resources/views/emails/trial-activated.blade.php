@@ -3,101 +3,105 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>{{ $isTrialActive ? 'Your Free Trial is Active' : 'Email Verified & Workspace Ready' }} — PharmaCore</title>
+    <title>{{ $isTrialActive ? '14-Day Free Trial Active' : 'Email Verified' }} — PharmaCore</title>
 </head>
-<body style="margin:0;padding:0;background-color:#F4F8F6;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1E293B;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F4F8F6;padding:32px 16px;">
+<body style="margin:0;padding:0;background-color:#F5F5F5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#111827;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color:#F5F5F5;padding:36px 16px;">
         <tr>
             <td align="center">
-                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background-color:#FFFFFF;border:1px solid #DCE8E1;border-radius:12px;overflow:hidden;">
-                    <!-- Header -->
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:540px;background-color:#FFFFFF;border:1px solid #E5E7EB;border-radius:6px;">
                     <tr>
-                        <td style="background-color:#0E5F3F;padding:24px 32px;">
-                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                        <td style="padding:32px;">
+                            <!-- Logo Inside Card -->
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid #E5E7EB;">
                                 <tr>
-                                    <td style="font-size:20px;font-weight:800;color:#FFFFFF;letter-spacing:-0.3px;">
-                                        + PharmaCore
+                                    <td valign="middle">
+                                        <table role="presentation" cellspacing="0" cellpadding="0">
+                                            <tr>
+                                                <td style="width:28px;height:28px;background-color:#111827;border-radius:4px;text-align:center;vertical-align:middle;font-size:17px;font-weight:700;color:#FFFFFF;line-height:28px;">
+                                                    +
+                                                </td>
+                                                <td style="padding-left:10px;font-size:16px;font-weight:700;color:#111827;letter-spacing:-0.2px;">
+                                                    PharmaCore
+                                                </td>
+                                            </tr>
+                                        </table>
                                     </td>
-                                    <td align="right" style="font-size:11px;font-weight:700;color:#D1FAE5;text-transform:uppercase;letter-spacing:0.8px;">
-                                        {{ $isTrialActive ? 'Trial Activated' : 'Email Confirmed' }}
+                                    <td align="right" valign="middle" style="font-size:11px;font-weight:600;color:#6B7280;text-transform:uppercase;letter-spacing:0.6px;">
+                                        {{ $isTrialActive ? "{$trialDays}-Day Free Trial Active" : 'Email Verified' }}
                                     </td>
                                 </tr>
                             </table>
-                        </td>
-                    </tr>
 
-                    <!-- Body -->
-                    <tr>
-                        <td style="padding:32px;">
-                            <div style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#EAF5F0;color:#0E5F3F;font-size:11px;font-weight:700;margin-bottom:14px;">
-                                &#10003; {{ $isTrialActive ? "{$trialDays}-Day Free Trial Active" : 'Email Verified' }}
-                            </div>
-
-                            <h1 style="margin:0 0 12px;font-size:20px;font-weight:800;color:#0F172A;">
-                                Welcome aboard, {{ $userName }}!
+                            <!-- Heading & Intro -->
+                            <h1 style="margin:0 0 10px;font-size:18px;font-weight:700;color:#111827;letter-spacing:-0.2px;">
+                                Welcome, {{ $userName }}
                             </h1>
 
                             @if($isTrialActive)
-                                <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#475569;">
-                                    Your email is verified and your <strong>{{ $trialDays }}-day free trial</strong> on the <strong>{{ $planName }}</strong> plan is now active. You have full access to your pharmacy workspace.
+                                <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#4B5563;">
+                                    Your email is verified and your {{ $trialDays }}-day free trial is now active. Below are your workspace details:
                                 </p>
-
-                                <!-- Active Trial Summary Card -->
-                                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 24px;background-color:#F4F8F6;border:1px solid #DCE8E1;border-radius:10px;">
-                                    <tr>
-                                        <td style="padding:16px 18px;">
-                                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;line-height:1.7;">
-                                                <tr>
-                                                    <td style="color:#64748B;padding:3px 0;">Workspace</td>
-                                                    <td align="right" style="font-weight:700;color:#0F172A;padding:3px 0;">{{ $businessName !== '' ? $businessName : 'Pharmacy Workspace' }}</td>
-                                                </tr>
-                                                <tr>
-                                                    <td style="color:#64748B;padding:3px 0;">Active Trial Plan</td>
-                                                    <td align="right" style="font-weight:700;color:#0E5F3F;padding:3px 0;">{{ $planName }}</td>
-                                                </tr>
-                                                <tr>
-                                                    <td style="color:#64748B;padding:3px 0;">Trial Duration</td>
-                                                    <td align="right" style="font-weight:700;color:#0F172A;padding:3px 0;">{{ $trialDays }} Days Free (&#2547;0)</td>
-                                                </tr>
-                                                @if(!empty($trialEndsAt))
-                                                <tr>
-                                                    <td style="color:#64748B;padding:3px 0;">Trial Ends On</td>
-                                                    <td align="right" style="font-weight:700;color:#0F172A;padding:3px 0;">{{ $trialEndsAt }}</td>
-                                                </tr>
-                                                @endif
-                                            </table>
-                                        </td>
-                                    </tr>
-                                </table>
                             @else
-                                <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#475569;">
-                                    Your email address has been verified and
-                                    <strong>{{ $businessName !== '' ? $businessName : 'your pharmacy workspace' }}</strong>
-                                    is confirmed. Choose any plan below to activate your <strong>14-day free trial</strong> immediately.
+                                <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#4B5563;">
+                                    Your email address has been verified and your pharmacy workspace is confirmed. Select a plan to start your 14-day free trial.
                                 </p>
                             @endif
 
-                            <!-- CTA Button -->
-                            <table role="presentation" cellspacing="0" cellpadding="0" style="margin:8px 0 20px;">
+                            <!-- Key : Value Details -->
+                            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:0 0 24px;background-color:#FAFAFA;border:1px solid #E5E7EB;border-radius:4px;">
                                 <tr>
-                                    <td align="center" style="background-color:#0E5F3F;border-radius:8px;">
-                                        <a href="{{ $actionUrl }}" target="_blank" style="display:inline-block;padding:13px 28px;font-size:14px;font-weight:700;color:#FFFFFF;text-decoration:none;">
-                                            {{ $isTrialActive ? 'Open Pharmacy Dashboard →' : 'Activate 14-Day Free Trial →' }}
+                                    <td style="padding:14px 16px;">
+                                        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="font-size:13px;line-height:1.7;">
+                                            <tr>
+                                                <td style="color:#6B7280;padding:3px 0;width:130px;">Account</td>
+                                                <td style="color:#111827;font-weight:600;padding:3px 0;">: {{ $userName }}</td>
+                                            </tr>
+                                            <tr>
+                                                <td style="color:#6B7280;padding:3px 0;">Workspace</td>
+                                                <td style="color:#111827;font-weight:600;padding:3px 0;">: {{ $businessName !== '' ? $businessName : 'Pharmacy Workspace' }}</td>
+                                            </tr>
+                                            @if($isTrialActive)
+                                                <tr>
+                                                    <td style="color:#6B7280;padding:3px 0;">Plan</td>
+                                                    <td style="color:#111827;font-weight:600;padding:3px 0;">: {{ $planName }}</td>
+                                                </tr>
+                                                <tr>
+                                                    <td style="color:#6B7280;padding:3px 0;">Trial Period</td>
+                                                    <td style="color:#111827;font-weight:600;padding:3px 0;">: {{ $trialDays }} Days Free (&#2547;0)</td>
+                                                </tr>
+                                                @if(!empty($trialEndsAt))
+                                                    <tr>
+                                                        <td style="color:#6B7280;padding:3px 0;">Valid Until</td>
+                                                        <td style="color:#111827;font-weight:600;padding:3px 0;">: {{ $trialEndsAt }}</td>
+                                                    </tr>
+                                                @endif
+                                            @else
+                                                <tr>
+                                                    <td style="color:#6B7280;padding:3px 0;">Status</td>
+                                                    <td style="color:#111827;font-weight:600;padding:3px 0;">: Email Verified</td>
+                                                </tr>
+                                            @endif
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- CTA Button (rounded-4px) -->
+                            <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 0 22px;">
+                                <tr>
+                                    <td align="center" style="background-color:#111827;border-radius:4px;">
+                                        <a href="{{ $actionUrl }}" target="_blank" style="display:inline-block;padding:11px 24px;font-size:13px;font-weight:600;color:#FFFFFF;text-decoration:none;border-radius:4px;">
+                                            {{ $isTrialActive ? 'Open Pharmacy Dashboard' : 'Activate 14-Day Free Trial' }}
                                         </a>
                                     </td>
                                 </tr>
                             </table>
 
-                            <p style="margin:0;font-size:12px;line-height:1.6;color:#64748B;">
-                                Need help setting up branches, inventory, or POS counters? Reply to this email or reach out from your workspace support menu.
+                            <!-- Footer -->
+                            <p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #E5E7EB;font-size:11px;line-height:1.5;color:#9CA3AF;">
+                                Need help setting up branches, inventory, or POS counters? Reply to this email anytime. &copy; {{ date('Y') }} PharmaCore.
                             </p>
-                        </td>
-                    </tr>
-
-                    <!-- Footer -->
-                    <tr>
-                        <td style="padding:18px 32px;background-color:#F8FAF9;border-top:1px solid #E2EBE6;font-size:12px;color:#64748B;text-align:center;">
-                            &copy; {{ date('Y') }} PharmaCore SaaS · Smart Pharmacy Management
                         </td>
                     </tr>
                 </table>
@@ -106,4 +110,3 @@
     </table>
 </body>
 </html>
-
