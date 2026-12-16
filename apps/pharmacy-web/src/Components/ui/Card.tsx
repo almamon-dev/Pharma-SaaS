@@ -8,7 +8,7 @@ export const Card: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
     <div
         className={cn(
-            'rounded-[4px] bg-white dark:bg-[#1e2329] shadow-none',
+            'rounded-[4px] border border-[#E2E8F0] dark:border-slate-800 bg-[#FFFFFF] dark:bg-[#1e2329] shadow-none',
             className
         )}
         {...props}
@@ -24,7 +24,7 @@ export const CardHeader: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
 }) => (
     <div
         className={cn(
-            'flex items-center justify-between gap-3 border-b border-[#E2E6E1] dark:border-slate-800 px-4 sm:px-5 py-3.5',
+            'flex items-center justify-between gap-3 border-b border-[#E2E8F0] dark:border-slate-800 px-4 sm:px-5 py-3.5',
             className
         )}
         {...props}

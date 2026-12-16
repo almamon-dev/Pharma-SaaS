@@ -33,7 +33,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
     const inner = (
         <div
             className={cn(
-                'bg-white dark:bg-[#1e2329] p-2.5 sm:p-3 md:p-3.5 rounded-[4px] flex flex-col justify-between w-full shadow-none',
+                'bg-[#FFFFFF] dark:bg-[#1e2329] border border-[#E2E8F0] dark:border-slate-800 px-3 py-2.5 rounded-[4px] flex flex-col justify-between w-full shadow-none',
                 onClick && 'cursor-pointer',
                 isLastOnMobile && 'col-span-2 sm:col-span-1',
                 className
@@ -60,14 +60,14 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                 )}
             </div>
 
-            <div className="mt-2">
+            <div className="mt-1">
                 {isLoading ? (
-                    <div className="h-6 w-24 rounded-[2px] bg-slate-200 dark:bg-slate-700 animate-pulse" />
+                    <div className="h-5 w-20 rounded-[2px] bg-slate-200 dark:bg-slate-700 animate-pulse" />
                 ) : (
                     <div className="flex items-baseline justify-between gap-2">
                         <p
                             className={cn(
-                                'text-lg sm:text-xl md:text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums',
+                                'text-base sm:text-lg md:text-xl font-bold tracking-tight text-slate-900 dark:text-slate-100 tabular-nums',
                                 valueClassName
                             )}
                         >
@@ -81,7 +81,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
                     </div>
                 )}
                 {description && (
-                    <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    <p className="mt-0.5 text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
                         {description}
                     </p>
                 )}
