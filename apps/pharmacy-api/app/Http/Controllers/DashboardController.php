@@ -11,6 +11,7 @@ use App\Models\MedicineBatch;
 use App\Models\Sale;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -21,7 +22,7 @@ class DashboardController extends Controller
     {
         $tenant = $tenantContext->tenant();
         $user = auth()->user();
-        $isBusinessOwner = (bool) ($tenantContext->isOwner() || $user?->isSubscriberAdmin());
+        $isBusinessOwner = (bool) ($tenantContext->isOwner() || ($user?->isSubscriberAdmin() && ! session('owner_preview_role')));
         $rawRole = $tenantContext->role() ?? ($isBusinessOwner ? 'admin' : 'salesman');
         $isCoAdmin = ! $isBusinessOwner && in_array($rawRole, ['co_admin', 'admin'], true);
         $isManager = ! $isBusinessOwner && ! $isCoAdmin && $rawRole === 'manager';
@@ -467,5 +468,28 @@ class DashboardController extends Controller
             'usage' => $usage,
             'roleContext' => $roleContext,
         ]);
+    }
+
+    public function switchPreviewRole(Request $request, TenantContext $tenantContext): RedirectResponse
+    {
+        $user = $request->user();
+        $tenant = $tenantContext->tenant();
+        $isRealOwner = $user && $tenant && ((int) $tenant->owner_id === (int) $user->id || $user->isSubscriberAdmin());
+
+        if (! $isRealOwner) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'role' => ['required', 'string', 'in:owner,co_admin,manager,pharmacist,salesman,cashier'],
+        ]);
+
+        if ($validated['role'] === 'owner') {
+            $request->session()->forget('owner_preview_role');
+        } else {
+            $request->session()->put('owner_preview_role', $validated['role']);
+        }
+
+        return redirect()->route('dashboard');
     }
 }

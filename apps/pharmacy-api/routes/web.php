@@ -128,6 +128,8 @@ Route::middleware(['auth', 'verified.registration', 'subscription.active', 'tena
     Route::post('/branch/switch', [TenantSwitchController::class, 'switchBranch'])->name('branch.switch');
 
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::post('/dashboard/preview-role', [DashboardController::class, 'switchPreviewRole'])
+        ->name('dashboard.preview-role');
 
     // Unified Approvals Center (Super Admin, Co-Admin & Branch Manager)
     Route::get('/approvals', [ApprovalsController::class, 'index'])
