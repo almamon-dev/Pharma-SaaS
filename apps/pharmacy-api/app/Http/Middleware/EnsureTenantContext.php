@@ -122,12 +122,18 @@ class EnsureTenantContext
 
         app(\App\Tenancy\CurrentTenant::class)->set($activeTenant);
 
+        $previewRole = ($isOwner || $user->isSubscriberAdmin()) && $request->hasSession()
+            ? $request->session()->get('owner_preview_role')
+            : null;
+        $allowedPreviewRoles = ['co_admin', 'manager', 'pharmacist', 'salesman', 'cashier'];
+        $isPreviewingRole = is_string($previewRole) && in_array($previewRole, $allowedPreviewRoles, true);
+
         $this->tenantContext->setTenant(
             tenant: $activeTenant,
             branch: $selectedBranch,
-            roles: $roles,
+            roles: $isPreviewingRole ? [$previewRole] : $roles,
             subscriberAdminId: $activeTenant->owner_id,
-            isOwner: $isOwner,
+            isOwner: $isPreviewingRole ? false : $isOwner,
         );
 
         return $next($request);
