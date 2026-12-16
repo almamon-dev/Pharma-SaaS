@@ -619,7 +619,7 @@ export const BrtaOnboardingPortal: React.FC<BrtaOnboardingPortalProps> = ({
                                             Previous
                                         </button>
 
-                                        {step < 4 && (
+                                        {step < 4 ? (
                                             <button
                                                 type="button"
                                                 onClick={() => setStep((s) => Math.min(4, s + 1))}
@@ -628,16 +628,16 @@ export const BrtaOnboardingPortal: React.FC<BrtaOnboardingPortalProps> = ({
                                                 Next
                                                 <ChevronRight className="w-3.5 h-3.5" />
                                             </button>
+                                        ) : (
+                                            <button
+                                                type="submit"
+                                                disabled={submitting}
+                                                className="inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold rounded-[2px] bg-[#0E5F3F] hover:bg-[#09472E] disabled:opacity-60 disabled:cursor-not-allowed text-white cursor-pointer transition-colors"
+                                            >
+                                                <Save className="w-3.5 h-3.5" />
+                                                {submitting ? 'Saving...' : 'Submit'}
+                                            </button>
                                         )}
-
-                                        <button
-                                            type="submit"
-                                            disabled={step < 4 || submitting}
-                                            className="inline-flex items-center gap-1 px-3.5 py-1.5 text-xs font-semibold rounded-[2px] bg-[#5BC0DE] hover:bg-[#31B0D5] disabled:opacity-60 disabled:cursor-not-allowed text-white cursor-pointer transition-colors"
-                                        >
-                                            <Save className="w-3.5 h-3.5" />
-                                            {submitting ? 'Saving...' : 'Submit'}
-                                        </button>
                                     </div>
                                 </div>
                             </form>
