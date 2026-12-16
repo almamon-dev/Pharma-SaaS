@@ -2,15 +2,19 @@ import { FormEvent, ReactNode, useEffect, useRef, useState } from 'react';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import {
  ArrowRight,
+ Bell,
  BookOpen,
  Check,
  ChevronDown,
  Clock,
+ Download,
  FileScan,
  Languages,
  Layers,
+ ScanLine,
  ShieldCheck,
  ShoppingCart,
+ Smartphone,
  Sparkles,
  Truck,
  Users,
@@ -335,6 +339,9 @@ export default function Welcome({ plans = [], availableModules = [] }: WelcomePr
  <a href="#features" className="hover:text-[#0E5F3F] transition-colors">
  {isBn ? 'ফিচারসমূহ' : 'Features'}
  </a>
+ <a href="#app" className="hover:text-[#0E5F3F] transition-colors">
+ {isBn ? 'অ্যাপ' : 'App'}
+ </a>
  <a href="#tour" className="hover:text-[#0E5F3F] transition-colors">
  {isBn ? 'গাইডেড ট্যুর' : 'Workflows'}
  </a>
@@ -373,7 +380,7 @@ export default function Welcome({ plans = [], availableModules = [] }: WelcomePr
  {isBn ? 'সাইন ইন' : 'Sign In'}
  </Link>
  <Link
- href={route('register')}
+ href={route('register', { plan: 'starter' })}
  className="h-8 px-3.5 sm:px-4 rounded-full bg-[#5CB85C] hover:bg-[#449D44] border border-[#4CAE4C] text-white text-[11px] sm:text-xs font-bold inline-flex items-center transition-colors shadow-sm whitespace-nowrap"
  >
  {isBn ? '১৪ দিন ফ্রি ট্রায়াল' : '14-Day Free Trial'}
@@ -426,7 +433,7 @@ export default function Welcome({ plans = [], availableModules = [] }: WelcomePr
 
  <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 mb-4">
  <Link
- href={route('register')}
+ href={route('register', { plan: 'starter' })}
  className="w-full sm:w-auto h-11 px-6 rounded-full bg-[#F5B731] hover:bg-[#E5A620] text-slate-950 text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-lg cursor-pointer"
  >
  <span>{isBn ? '১৪ দিন ফ্রি চালু করুন' : 'Start 14 Days Free'}</span>
@@ -903,6 +910,84 @@ export default function Welcome({ plans = [], availableModules = [] }: WelcomePr
 
  </RevealSection>
 
+ {/* Section: PharmaCore App Mockup (#app) */}
+ <RevealSection delay={50}>
+ <section id="app" className="px-4 sm:px-6 lg:px-8 xl:px-10 py-12 sm:py-16 border-t border-slate-200 max-w-7xl 2xl:max-w-[1440px] mx-auto scroll-mt-14">
+ <div className="rounded-2xl bg-[#0A221A] text-white overflow-hidden border border-[#0E5F3F]/40">
+ <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center p-6 sm:p-10 lg:p-12">
+ {/* Left: App Pitch + Highlights + CTA */}
+ <div className="lg:col-span-5 space-y-5">
+ <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-emerald-200 text-[11px] font-semibold">
+ <Layers className="h-3.5 w-3.5 text-[#F5B731]" />
+ <span>{isBn ? 'PharmaCore ফার্মেসি অ্যাপ' : 'PharmaCore Pharmacy App'}</span>
+ </div>
+
+ <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+ {isBn ? (
+ <>
+ এক স্ক্রিনেই দেখুন আপনার <span className="text-[#F5B731]">সম্পূর্ণ ফার্মেসি অ্যাপ</span>
+ </>
+ ) : (
+ <>
+ Inside the <span className="text-[#F5B731]">PharmaCore App</span> Workspace
+ </>
+ )}
+ </h2>
+
+ <p className="text-sm text-emerald-100/80 leading-relaxed">
+ {isBn
+ ? 'দ্রুত POS বিলিং, ক্যাশ কাউন্টার কিউ, FEFO ব্যাচ ও মেয়াদ অ্যালার্ট, ৩৩,৭২০+ বাংলাদেশি ওষুধের ক্যাটালগ এবং ডাবল-এন্ট্রি অ্যাকাউন্টিং — সবকিছুই এক পরিচ্ছন্ন ওয়েব ও ডেস্কটপ অ্যাপে।'
+ : 'Fast POS billing, cashier counter queues, FEFO batch & expiry alerts, a pre-loaded 33,720+ Bangladeshi medicine catalog, and double-entry accounting — unified in one fast workspace.'}
+ </p>
+
+ <ul className="space-y-2.5 text-xs text-emerald-100/90">
+ {[
+ isBn ? 'কুইক POS ও থার্মাল রিসিট প্রিন্টিং' : 'Fast POS Billing & Thermal Receipt Printing',
+ isBn ? 'রিয়েল-টাইম FEFO মেয়াদোত্তীর্ণ ও স্টক অ্যালার্ট' : 'Real-Time FEFO Expiry & Low-Stock Alerts',
+ isBn ? 'ব্রাঞ্চ, কাউন্টার শিফট ও ডাবল-এন্ট্রি অ্যাকাউন্টিং' : 'Multi-Branch, Shift Counters & Double-Entry Accounting',
+ ].map((point, idx) => (
+ <li key={idx} className="flex items-center gap-2.5">
+ <span className="w-5 h-5 rounded-full bg-[#0E5F3F] border border-emerald-400/30 flex items-center justify-center shrink-0">
+ <Check className="h-3 w-3 text-[#F5B731]" />
+ </span>
+ <span>{point}</span>
+ </li>
+ ))}
+ </ul>
+
+ <div className="flex flex-wrap items-center gap-3 pt-2">
+ <Link
+ href={route('register', { plan: 'starter' })}
+ className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#5CB85C] hover:bg-[#449D44] text-white text-xs font-bold shadow-sm transition-colors"
+ >
+ <span>{isBn ? '১৪ দিনের ফ্রি ট্রায়াল শুরু করুন' : 'Start 14-Day Free Trial'}</span>
+ <ArrowRight className="h-3.5 w-3.5" />
+ </Link>
+ <a
+ href="#plans"
+ className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs font-semibold transition-colors"
+ >
+ {isBn ? 'প্ল্যান ও প্রাইসিং দেখুন' : 'View Plans & Pricing'}
+ </a>
+ </div>
+ </div>
+
+ {/* Right: Generated App Mockup Image */}
+ <div className="lg:col-span-7">
+ <div className="rounded-xl overflow-hidden border border-white/15 shadow-2xl bg-[#071913]">
+ <img
+ src="/images/pharmacore-app-mockup.png"
+ alt={isBn ? 'PharmaCore ফার্মেসি অ্যাপ মকআপ' : 'PharmaCore Pharmacy App Mockup'}
+ className="w-full h-auto block object-cover"
+ loading="lazy"
+ />
+ </div>
+ </div>
+ </div>
+ </div>
+ </section>
+ </RevealSection>
+
  {/* Section: Trusted by Bangladesh Pharmacies */}
  <RevealSection delay={50}>
  <section className="px-4 sm:px-6 lg:px-8 xl:px-10 py-12 sm:py-14 border-t border-slate-200 max-w-7xl 2xl:max-w-[1440px] mx-auto">
@@ -1059,7 +1144,7 @@ export default function Welcome({ plans = [], availableModules = [] }: WelcomePr
 
  <div className="flex flex-wrap items-center justify-center gap-3">
  <Link
- href={route('register')}
+ href={route('register', { plan: 'starter' })}
  className="h-11 px-6 rounded-[2px] bg-[#5CB85C] hover:bg-[#449D44] border border-[#4CAE4C] text-white text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer"
  >
  <span>🚀</span>
