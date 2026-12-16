@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useForm, usePage } from '@inertiajs/react';
 import {
  Building2,
+ Check,
  Eye,
  EyeOff,
  Globe,
@@ -9,6 +10,7 @@ import {
  Mail,
  Phone,
  User,
+ X,
 } from 'lucide-react';
 import { AuthLayout } from '@/Layouts/AuthLayout';
 import { Input } from '@/Components/ui/Input';
@@ -101,6 +103,16 @@ export default function Register({ initialPlan, initialQuotation }: RegisterProp
  post(postUrl);
  };
 
+ const passwordChecks = [
+ { label: 'At least 8 characters', met: data.password.length >= 8 },
+ { label: 'Uppercase letter (A-Z)', met: /[A-Z]/.test(data.password) },
+ { label: 'Lowercase letter (a-z)', met: /[a-z]/.test(data.password) },
+ { label: 'At least one number (0-9)', met: /\d/.test(data.password) },
+ ];
+ const hasConfirmTyped = data.password_confirmation.length > 0;
+ const passwordsMatch = hasConfirmTyped && data.password === data.password_confirmation;
+ const passwordMismatch = hasConfirmTyped && data.password !== data.password_confirmation;
+
  return (
  <AuthLayout
  title="Create Your Workspace"
@@ -160,18 +172,12 @@ export default function Register({ initialPlan, initialQuotation }: RegisterProp
  <span className="tabular-nums font-bold text-[#0E5F3F] text-xs shrink-0">৳0 / {initialPlan?.trial_days ?? 14} দিন</span>
  </div>
  )}
- <div className="sr-only" aria-hidden="true">
- <label htmlFor="website_url">Website</label>
  <input
- id="website_url"
+ type="hidden"
  name="website_url"
- type="text"
- tabIndex={-1}
- autoComplete="off"
  value={data.website_url}
- onChange={(e) => setData('website_url', e.target.value)}
+ readOnly
  />
- </div>
  <Input
  label="Business Name"
  required
@@ -258,6 +264,10 @@ export default function Register({ initialPlan, initialQuotation }: RegisterProp
  onChange={(e) =>
  setData('password_confirmation', e.target.value)
  }
+ error={
+ errors.password_confirmation ??
+ (passwordMismatch ? 'Passwords do not match.' : undefined)
+ }
  icon={<Lock className="h-3.5 w-3.5"/>}
  rightIcon={
  <button
@@ -276,6 +286,54 @@ export default function Register({ initialPlan, initialQuotation }: RegisterProp
  </button>
  }
  />
+ </div>
+
+ <div className="rounded-[2px] border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/40 px-3 py-2.5 space-y-1.5">
+ <div className="flex items-center justify-between text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+ <span>Password Requirements</span>
+ {hasConfirmTyped && (
+ <span
+ className={`inline-flex items-center gap-1 ${
+ passwordsMatch
+ ? 'text-[#0E5F3F] dark:text-emerald-400'
+ : 'text-rose-600 dark:text-rose-400'
+ }`}
+ >
+ {passwordsMatch ? (
+ <>
+ <Check className="h-3 w-3" />
+ Passwords match
+ </>
+ ) : (
+ <>
+ <X className="h-3 w-3" />
+ Passwords do not match
+ </>
+ )}
+ </span>
+ )}
+ </div>
+ <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
+ {passwordChecks.map((rule) => (
+ <div
+ key={rule.label}
+ className={`flex items-center gap-1.5 text-[11px] transition-colors ${
+ rule.met
+ ? 'text-[#0E5F3F] dark:text-emerald-400 font-medium'
+ : 'text-slate-500 dark:text-slate-400'
+ }`}
+ >
+ {rule.met ? (
+ <Check className="h-3 w-3 shrink-0 text-[#0E5F3F] dark:text-emerald-400" />
+ ) : (
+ <span className="h-3 w-3 shrink-0 inline-flex items-center justify-center">
+ <span className="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
+ </span>
+ )}
+ <span>{rule.label}</span>
+ </div>
+ ))}
+ </div>
  </div>
 
  <Button
