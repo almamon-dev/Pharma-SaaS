@@ -168,12 +168,33 @@ export default function CatalogIndex({
  canPrintLabels,
 }: Props) {
  const { locale, tenant } = usePage<SharedPageProps>().props;
+ const { url } = usePage();
  const isBn = locale === 'bn';
  const currency = tenant?.currentTenant?.currency_code ?? 'BDT';
 
+ const resolveCatalogTabFromUrl = (rawUrl: string): 'products' | 'categories' | 'companies' | 'generics' | 'discounts' | 'import_export' => {
+ const query = rawUrl.split('?')[1] ?? '';
+ const tab = new URLSearchParams(query).get('tab');
+ if (
+ tab === 'products' ||
+ tab === 'categories' ||
+ tab === 'companies' ||
+ tab === 'generics' ||
+ tab === 'discounts' ||
+ tab === 'import_export'
+ ) {
+ return tab;
+ }
+ return 'products';
+ };
+
  const [activeTab, setActiveTab] = useState<
  'products' | 'categories' | 'companies' | 'generics' | 'discounts' | 'import_export'
- >('products');
+ >(() => resolveCatalogTabFromUrl(url));
+
+ useEffect(() => {
+ setActiveTab(resolveCatalogTabFromUrl(url));
+ }, [url]);
 
  // Master lists (initial slice + lazy search/full fetch)
  const [companiesList, setCompaniesList] = useState<CompanyItem[]>(initialCompanies);
@@ -740,28 +761,33 @@ export default function CatalogIndex({
  const productHeaderTabs = (
  <div className="flex items-center gap-1.5 sm:gap-3 overflow-x-auto hide-scrollbar mb-[-1px]">
  {[
- { key: 'all', label: isBn ? 'সকল পণ্য' : 'All Products', count: productStats?.all ?? paginationMeta.total },
+ { key: 'all', label: isBn ? 'সকল পণ্য' : 'All Products', icon: Package, count: productStats?.all ?? paginationMeta.total },
  {
  key: 'medicine',
  label: isBn ? 'ওষুধ' : 'Medicines',
+ icon: Layers,
  count: productStats?.medicine ?? products.filter((p) => p.type === 'medicine').length,
  },
  {
  key: 'non_medicine',
  label: isBn ? 'অন্যান্য পণ্য' : 'Non-Medicine',
+ icon: Tag,
  count: productStats?.non_medicine ?? products.filter((p) => p.type !== 'medicine').length,
  },
  {
  key: 'active',
  label: isBn ? 'সক্রিয়' : 'Active',
+ icon: Check,
  count: productStats?.active ?? products.filter((p) => p.is_active).length,
  },
  {
  key: 'inactive',
  label: isBn ? 'নিষ্ক্রিয়' : 'Inactive',
+ icon: X,
  count: productStats?.inactive ?? products.filter((p) => !p.is_active).length,
  },
  ].map((tab) => {
+ const Icon = tab.icon;
  const isActive = activeProductTab === tab.key;
  return (
  <button
@@ -784,13 +810,14 @@ export default function CatalogIndex({
  setFilterStatus('false');
  }
  }}
- className={`flex items-center gap-1.5 pb-2.5 border-b transition-colors whitespace-nowrap cursor-pointer px-1 ${
+ className={`flex items-center gap-2 pb-2.5 border-b-2 transition-colors whitespace-nowrap cursor-pointer px-1 ${
  isActive
- ? 'border-[#0E5F3F] text-[#0E5F3F] dark:border-[#0E5F3F] dark:text-[#0E5F3F]'
+ ? 'border-[#0E5F3F] text-[#0E5F3F] dark:border-emerald-400 dark:text-emerald-400'
  : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
  }`}
  >
- <span className={`text-[13px] ${isActive ? 'font-bold' : 'font-medium'}`}>
+ <Icon className="h-3.5 w-3.5" />
+ <span className={`text-sm ${isActive ? 'font-bold' : 'font-medium'}`}>
  {tab.label}
  </span>
  <span
@@ -1356,9 +1383,16 @@ export default function CatalogIndex({
  >
  <Head title={isBn ? 'ক্যাটালগ' : 'Catalog'} />
 
- <div className="space-y-4">
+ <div className="space-y-3">
+ {/* Product Filter Tabs right under Page Header & Title */}
+ {activeTab === 'products' && (
+ <div className="border-b border-[#E2E8F0] dark:border-slate-800">
+ {productHeaderTabs}
+ </div>
+ )}
+
  {/* Executive Metric Cards */}
- <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+ <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl">
  <MetricCard
  title={isBn ? 'মোট পণ্য ও ওষুধ' : 'Total Products'}
  value={productStats?.all ?? paginationMeta.total ?? planLimit.used ?? 0}
@@ -1389,41 +1423,6 @@ export default function CatalogIndex({
  />
  </div>
 
- {/* Tab Navigation */}
- <div className="flex items-center gap-1.5 sm:gap-2 border-b border-slate-200 dark:border-slate-800 pb-3 overflow-x-auto hide-scrollbar">
- {[
- { id: 'products', label: isBn ? 'ওষুধ ও পণ্য' : 'Products', icon: Package },
- { id: 'categories', label: isBn ? 'ক্যাটাগরি' : 'Categories', icon: FolderPlus },
- { id: 'companies', label: isBn ? 'কোম্পানি' : 'Companies', icon: Layers },
- { id: 'generics', label: isBn ? 'জেনেরিক' : 'Generics', icon: FileText },
- { id: 'discounts', label: isBn ? 'ডিসকাউন্ট রুলস' : 'Discount Rules', icon: Tag },
- {
- id: 'import_export',
- label: isBn ? 'ইমপোর্ট / এক্সপোর্ট' : 'Import / Export',
- icon: UploadCloud,
- locked: !canImport && !canExport,
- },
- ].map((tab) => {
- const Icon = tab.icon;
- const isActive = activeTab === tab.id;
- return (
- <button
- key={tab.id}
- type="button"
- onClick={() => setActiveTab(tab.id as any)}
- className={`px-3.5 py-2 rounded-[2px] text-xs font-bold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${isActive
- ? 'bg-[#0E5F3F] text-white shadow-xs'
- : 'bg-white dark:bg-[#151921] text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/60'
- }`}
- >
- <Icon className="h-3.5 w-3.5"/>
- <span>{tab.label}</span>
- {tab.locked && <Lock className="h-3 w-3 text-amber-500"/>}
- </button>
- );
- })}
- </div>
-
  {/* TAB 1: Products */}
  {activeTab === 'products' && (
  <div className="bg-white dark:bg-[#1e2329] rounded-[4px] overflow-hidden">
@@ -1432,7 +1431,6 @@ export default function CatalogIndex({
  data={enrichedProducts}
  columns={productColumns}
  isLoading={loadingProducts}
- headerTabs={productHeaderTabs}
  filterContent={productFilterContent}
  hidePagination={true}
  searchValue={searchQuery}
