@@ -19,7 +19,7 @@ export default function TableSearch({
     placeholders,
     className = '',
 }: TableSearchProps) {
-    const resolvedPhrases = placeholders ?? buildSearchPhrases(placeholder);
+    const resolvedPlaceholder = placeholders?.[0] ?? placeholder;
 
     return (
         <div className={`relative w-full sm:w-[320px] max-w-full ${className}`}>
@@ -27,13 +27,10 @@ export default function TableSearch({
                 type="text"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                placeholders={resolvedPhrases}
+                placeholder={resolvedPlaceholder}
                 icon={<Search size={14} />}
                 wrapperClassName="h-[32px] rounded-[4px]"
                 className="h-[32px] rounded-[4px] text-[12.5px] pl-9 pr-3"
-                typingSpeedMs={65}
-                deletingSpeedMs={32}
-                pauseMs={2000}
             />
         </div>
     );
