@@ -234,16 +234,17 @@ class HandleInertiaRequests extends Middleware
         $fm = app(\App\Modules\Billing\Services\FeatureManager::class)->setTenant($tenant);
         $featuresAll = $fm->all();
         $enabledFeatures = $featuresAll
-            ->filter(fn ($f) => $f['type'] === 'boolean' ? $f['value'] === true : true)
+            ->filter(fn ($f) => $f['type'] === 'boolean' ? $fm->can($f['key']) : true)
             ->pluck('key')
+            ->values()
             ->all();
 
-        $featureStates = $featuresAll->mapWithKeys(function ($f) {
+        $featureStates = $featuresAll->mapWithKeys(function ($f) use ($fm) {
             return [
                 $f['key'] => [
                     'name' => $f['name'],
                     'type' => $f['type'],
-                    'enabled' => $f['type'] === 'boolean' ? (bool) $f['value'] : true,
+                    'enabled' => $f['type'] === 'boolean' ? $fm->can($f['key']) : true,
                     'level' => $f['type'] === 'level' ? $f['value'] : null,
                     'limit' => $f['type'] === 'limit' ? $f['limit_value'] : null,
                 ],
@@ -251,7 +252,11 @@ class HandleInertiaRequests extends Middleware
         })->all();
         $features = $tenant->featureCatalogStatus();
 
-        $isBusinessOwner = (bool) ($context->isOwner() || $user->isSubscriberAdmin());
+        $isRealOwner = (bool) ($context->isOwner() || $user->isSubscriberAdmin());
+        $previewRole = $isRealOwner && $request->hasSession()
+            ? $request->session()->get('owner_preview_role')
+            : null;
+        $isBusinessOwner = (bool) ($context->isOwner() || ($user->isSubscriberAdmin() && empty($previewRole)));
         $primaryRole = $context->role() ?? ($context->roles()[0] ?? null);
         $isCoAdmin = ! $isBusinessOwner && in_array($primaryRole, ['co_admin', 'admin'], true);
 
@@ -359,6 +364,8 @@ class HandleInertiaRequests extends Middleware
             'roles' => $roles,
             'permissions' => $permissions,
             'isOwner' => $isBusinessOwner,
+            'canPreviewRoles' => $isRealOwner,
+            'previewRole' => $previewRole,
             'roleLabel' => $isBusinessOwner
                 ? 'Super Admin (Business Owner)'
                 : ($isCoAdmin ? 'Admin (Operations Head)' : $roleLabel),
@@ -368,7 +375,7 @@ class HandleInertiaRequests extends Middleware
             'canAdjustInventory' => $context->hasPermission('inventory.adjust'),
             'canManageCrm' => $context->hasPermission('crm.manage', 'crm.view'),
             'canManageBilling' => $user->isSubscriberAdmin() && $context->isOwner(),
-            'needsOnboarding' => $isBusinessOwner && (($tenant->settings['onboarding_completed'] ?? true) === false),
+            'needsOnboarding' => $isBusinessOwner && $user->hasUsableSubscription() && (($tenant->settings['onboarding_completed'] ?? true) === false),
             'enabledFeatures' => $enabledFeatures,
             'featureStates' => $featureStates,
             'features' => $features,
