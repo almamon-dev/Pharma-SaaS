@@ -29,7 +29,7 @@ class EnsureActiveSubscription
         }
 
         if (! $user->hasUsableSubscription()) {
-            if (! $request->routeIs('plans.*', 'subscription.*', 'logout', 'settings.profile*')) {
+            if (! $request->routeIs('plans.*', 'subscription.*', 'logout', 'settings.profile*', 'onboarding.*')) {
                 $message = $user->isSubscriberAdmin()
                     ? 'Please choose a subscription plan to activate your business workspace.'
                     : 'Your business workspace subscription is currently inactive. Please contact your Business Admin.';
