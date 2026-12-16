@@ -174,14 +174,29 @@ export default function CountersIndex({
  canConfigureShifts = false,
  isCashier = false,
 }: CountersIndexProps) {
+ const { props: pageProps, url: pageUrl } = usePage<SharedPageProps>();
+ const { auth, flash, tenant } = pageProps;
+
+ const resolveCounterTabFromUrl = (rawUrl: string): 'counters' | 'sessions' | 'roster' => {
+ const query = rawUrl.split('?')[1] ?? '';
+ const tab = new URLSearchParams(query).get('tab');
+ if (tab === 'counters' || tab === 'sessions' || tab === 'roster') {
+ return tab;
+ }
+ return 'counters';
+ };
+
  const [createModalOpen, setCreateModalOpen] = useState(false);
  const [shiftSettingsOpen, setShiftSettingsOpen] = useState(false);
- const [adminTab, setAdminTab] = useState<'counters' | 'sessions' | 'roster'>('counters');
+ const [adminTab, setAdminTab] = useState<'counters' | 'sessions' | 'roster'>(() =>
+ resolveCounterTabFromUrl(pageUrl)
+ );
  const [editingCounter, setEditingCounter] = useState<ExtendedCounterData | null>(null);
  const [assignCashierCounter, setAssignCashierCounter] = useState<ExtendedCounterData | null>(null);
 
- // Active session modal targets
- const { auth, flash, tenant } = usePage<SharedPageProps>().props;
+ useEffect(() => {
+ setAdminTab(resolveCounterTabFromUrl(pageUrl));
+ }, [pageUrl]);
  const resolvedShiftConfig: ShiftManagementConfig = shiftConfig ?? tenant?.shiftConfig ?? {
  shifts: [
  { key: 'morning', label_en: 'Morning Shift', label_bn: 'সকাল শিফট', start_time: '08:00', end_time: '16:00', default_float: 2000, is_active: true },
@@ -390,10 +405,10 @@ export default function CountersIndex({
  <Head title={isCashier ? cashierBn.myShift.title : 'Counters & Shifts'} />
 
  <div className="space-y-3.5">
- {/* Admin / Super Admin / Branch Manager KPI Summary Strip & Management Tabs */}
+ {/* Admin / Super Admin / Branch Manager KPI Summary Strip */}
  {canManageCounters && (
  <>
- <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+ <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl">
  <MetricCard
  title="Open Counter Shifts"
  value={`${shiftSummary?.openShiftsCount ?? activeCount} / ${shiftSummary?.totalCountersCount ?? counters.length}`}
@@ -427,54 +442,6 @@ export default function CountersIndex({
  valueClassName={(shiftSummary?.discrepancyAlertsCount ?? 0) > 0 ? 'text-rose-600' : ''}
  onClick={() => setAdminTab('sessions')}
  />
- </div>
-
- {/* Organized Workspace Tabs */}
- <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-slate-200 dark:border-slate-800 pb-2">
- <div className="flex flex-wrap items-center gap-1.5">
- {[
- { id: 'counters' as const, label: 'Counters & Live Shifts', count: counters.length },
- { id: 'sessions' as const, label: 'Shift History & Z-Reports', count: recentSessions.length },
- { id: 'roster' as const, label: 'Shift Roster & Cashiers', count: counters.reduce((acc, c) => acc + (c.assigned_cashiers?.length ?? 0), 0) },
- ].map((tab) => {
- const isActive = adminTab === tab.id;
- return (
- <button
- key={tab.id}
- type="button"
- onClick={() => setAdminTab(tab.id)}
- className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold transition-colors cursor-pointer ${
- isActive
- ? 'bg-[#0E5F3F] text-white'
- : 'bg-white dark:bg-[#12161c] border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-[#0E5F3F] hover:text-[#0E5F3F]'
- }`}
- >
- <span>{tab.label}</span>
- <span
- className={`px-1.5 py-0.2 rounded-full text-[10.5px] tabular-nums font-bold ${
- isActive ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
- }`}
- >
- {tab.count}
- </span>
- </button>
- );
- })}
- </div>
-
- {/* Active Shift Schedules Summary Pills */}
- <div className="flex flex-wrap items-center gap-1.5">
- {resolvedShiftConfig.shifts.filter((s) => s.is_active).map((s) => (
- <span
- key={s.key}
- className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/70 text-[11px] font-medium text-slate-700 dark:text-slate-300"
- >
- <Clock className="h-3 w-3 text-[#0E5F3F]"/>
- <span>{s.label_en}</span>
- <span className="text-slate-400 tabular-nums">{s.start_time}–{s.end_time}</span>
- </span>
- ))}
- </div>
  </div>
  </>
  )}

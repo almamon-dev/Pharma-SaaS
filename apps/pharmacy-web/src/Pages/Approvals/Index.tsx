@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { router } from '@inertiajs/react';
+import { useEffect, useMemo, useState } from 'react';
+import { router, usePage } from '@inertiajs/react';
 import {
     CheckCircle2,
     Clock,
@@ -71,10 +71,33 @@ export default function ApprovalsIndex({
     roleLevel = 'owner',
     currency = 'BDT',
 }: ApprovalsPageProps) {
-    const [activeTab, setActiveTab] = useState<FilterTab>('pending');
+    const { url } = usePage();
+
+    const resolveApprovalTabFromUrl = (rawUrl: string): FilterTab => {
+        const query = rawUrl.split('?')[1] ?? '';
+        const tab = new URLSearchParams(query).get('tab');
+        if (
+            tab === 'pending' ||
+            tab === 'discount' ||
+            tab === 'return' ||
+            tab === 'voucher' ||
+            tab === 'history'
+        ) {
+            return tab;
+        }
+        return 'pending';
+    };
+
+    const [activeTab, setActiveTab] = useState<FilterTab>(() =>
+        resolveApprovalTabFromUrl(url)
+    );
     const [processingUid, setProcessingUid] = useState<string | null>(null);
     const [rejectTarget, setRejectTarget] = useState<ApprovalRow | null>(null);
     const [rejectReason, setRejectReason] = useState('');
+
+    useEffect(() => {
+        setActiveTab(resolveApprovalTabFromUrl(url));
+    }, [url]);
 
     const filteredItems = useMemo(() => {
         if (activeTab === 'pending') {
@@ -338,8 +361,8 @@ export default function ApprovalsIndex({
                 ) : undefined
             }
         >
-            <div className="space-y-4">
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="space-y-3">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-w-4xl">
                     <MetricCard
                         title="Pending Approvals"
                         value={stats.pendingTotal}
@@ -377,38 +400,7 @@ export default function ApprovalsIndex({
                     />
                 </div>
 
-                <div className="bg-white dark:bg-[#1e2329] rounded-[4px] shadow-none overflow-hidden">
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-[#161a22]">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            {tabs.map((tab) => {
-                                const isActive = activeTab === tab.id;
-                                return (
-                                    <button
-                                        key={tab.id}
-                                        type="button"
-                                        onClick={() => setActiveTab(tab.id)}
-                                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-semibold transition-colors cursor-pointer ${
-                                            isActive
-                                                ? 'bg-[#0E5F3F] text-white'
-                                                : 'bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 hover:border-[#0E5F3F] hover:text-[#0E5F3F]'
-                                        }`}
-                                    >
-                                        <span>{tab.label}</span>
-                                        <span
-                                            className={`px-1.5 py-0.2 rounded-full text-[10.5px] tabular-nums font-bold ${
-                                                isActive
-                                                    ? 'bg-white/20 text-white'
-                                                    : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                                            }`}
-                                        >
-                                            {tab.count}
-                                        </span>
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-
+                <div className="bg-white dark:bg-[#1e2329] border border-[#E2E8F0] dark:border-slate-800 rounded-[4px] shadow-none overflow-hidden">
                     <div className="[&_.border]:border-0 [&_.rounded-\[3px\]]:rounded-none">
                         <DataTable
                             data={filteredItems}
