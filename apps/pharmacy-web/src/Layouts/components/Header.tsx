@@ -61,7 +61,7 @@ export const Header: React.FC<HeaderProps> = ({
           (authUser?.is_subscriber_admin ? 'Business Admin' : 'Staff');
 
     return (
-        <header className="h-14 bg-[#F5F7F4] dark:bg-[#12161c] border-b border-[#D5DBD3] dark:border-slate-800/80 flex items-center justify-between px-4 sm:px-5 z-30 shrink-0 transition-colors">
+        <header className="h-14 bg-[#FFFFFF] dark:bg-[#12161c] border-b border-[#E2E8F0] dark:border-slate-800/80 flex items-center justify-between px-4 sm:px-5 z-30 shrink-0 transition-colors">
             <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
                 <button
                     type="button"
@@ -84,13 +84,56 @@ export const Header: React.FC<HeaderProps> = ({
                 </button>
 
                 <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="text-[15px] font-bold text-[#0E5F3F] dark:text-emerald-400 tracking-tight leading-none truncate">
+                    <span className="text-[15px] font-bold text-[#0E5F3F] dark:text-emerald-400 tracking-tight leading-snug py-0.5 truncate">
                         {title || 'Dashboard'}
                     </span>
                 </div>
             </div>
 
             <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+                {tenant?.canPreviewRoles && (
+                    <div className="hidden sm:flex items-center gap-1.5">
+                        <select
+                            aria-label="Preview Role Dashboard"
+                            value={tenant?.previewRole ?? 'owner'}
+                            onChange={(e) => {
+                                router.post(
+                                    route('dashboard.preview-role'),
+                                    { role: e.target.value },
+                                    { preserveScroll: true }
+                                );
+                            }}
+                            className={`h-8 rounded-[4px] border px-2 text-[11.5px] font-semibold focus:outline-none cursor-pointer transition-colors ${
+                                tenant?.previewRole
+                                    ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200'
+                                    : 'border-[#E2E8F0] bg-slate-50 text-slate-700 dark:border-slate-700 dark:bg-[#1e2329] dark:text-slate-200 hover:border-[#0E5F3F]'
+                            }`}
+                        >
+                            <option value="owner">View: Owner</option>
+                            <option value="co_admin">View: Co-Admin</option>
+                            <option value="manager">View: Branch Manager</option>
+                            <option value="pharmacist">View: Pharmacist</option>
+                            <option value="salesman">View: Salesman</option>
+                            <option value="cashier">View: Cashier</option>
+                        </select>
+                        {tenant?.previewRole && (
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    router.post(
+                                        route('dashboard.preview-role'),
+                                        { role: 'owner' },
+                                        { preserveScroll: true }
+                                    )
+                                }
+                                className="h-8 px-2.5 rounded-[4px] bg-[#0E5F3F] hover:bg-[#09472E] text-white text-[11px] font-semibold cursor-pointer transition-colors"
+                            >
+                                Exit
+                            </button>
+                        )}
+                    </div>
+                )}
+
                 <div className="relative" ref={profileRef}>
                     <button
                         type="button"
