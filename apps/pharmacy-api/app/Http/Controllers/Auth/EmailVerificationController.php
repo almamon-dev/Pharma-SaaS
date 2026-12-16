@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\IdentifyTenantFromDomain;
 use App\Models\SaasPlan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -65,11 +66,15 @@ class EmailVerificationController extends Controller
         }
 
         if ($justVerified) {
+            $this->activatePendingTrialIfPresent($request, $user);
             $this->sendConfirmedOrTrialEmail($user);
         }
 
+        $isSubdomainPortal = (bool) $request->attributes->get(IdentifyTenantFromDomain::ADMIN_ATTRIBUTE)
+            || $request->attributes->has(IdentifyTenantFromDomain::REQUEST_ATTRIBUTE);
+
         return redirect()
-            ->route('login')
+            ->route($isSubdomainPortal ? 'login' : 'workspace.signin')
             ->with('success', 'Email verified and confirmed! Please sign in to access your pharmacy workspace.');
     }
 
@@ -116,13 +121,47 @@ class EmailVerificationController extends Controller
         }
     }
 
+    private function activatePendingTrialIfPresent(Request $request, User $user): ?SaasPlan
+    {
+        $tenant = $user->current_tenant_id
+            ? Tenant::query()->find($user->current_tenant_id)
+            : $user->ownedTenants()->orderBy('id')->first();
+
+        $pendingPlanKey = $request->session()->pull('pending_registration_plan')
+            ?: ($tenant?->settings['pending_trial_plan_key'] ?? null);
+
+        if (empty($pendingPlanKey) || ! $tenant) {
+            return null;
+        }
+
+        $plan = SaasPlan::query()->where('key', $pendingPlanKey)->first();
+        if (! $plan || $user->hasUsableSubscription()) {
+            return null;
+        }
+
+        app(TenantProvisioningService::class)->activateSubscriptionForAdmin(
+            admin: $user,
+            plan: $plan,
+            billingCycle: 'monthly',
+            paymentMethod: 'trial',
+            primaryTenant: $tenant,
+        );
+
+        $settings = $tenant->settings ?? [];
+        if (array_key_exists('pending_trial_plan_key', $settings)) {
+            unset($settings['pending_trial_plan_key']);
+            $tenant->update(['settings' => $settings]);
+        }
+
+        return $plan;
+    }
+
     private function redirectAfterVerification(Request $request, User $user, bool $justVerified = false): RedirectResponse
     {
         $tenant = $user->current_tenant_id
             ? Tenant::query()->find($user->current_tenant_id)
             : $user->ownedTenants()->orderBy('id')->first();
 
-        $pendingPlanKey = $request->session()->pull('pending_registration_plan');
         $hasMatchedQuotation = (bool) $request->session()->pull('pending_registration_quotation', false);
 
         if ($hasMatchedQuotation) {
@@ -135,25 +174,15 @@ class EmailVerificationController extends Controller
                 ->with('success', 'ইমেইল ভেরিফাই ও কনফার্ম হয়েছে! আপনার কাস্টম কোটেশনটি নিচে যুক্ত করা হয়েছে।');
         }
 
-        if (! empty($pendingPlanKey) && $tenant) {
-            $plan = SaasPlan::query()->where('key', $pendingPlanKey)->first();
-            if ($plan && ! $user->hasUsableSubscription()) {
-                app(TenantProvisioningService::class)->activateSubscriptionForAdmin(
-                    admin: $user,
-                    plan: $plan,
-                    billingCycle: 'monthly',
-                    paymentMethod: 'trial',
-                    primaryTenant: $tenant,
-                );
-
-                if ($justVerified) {
-                    $this->sendConfirmedOrTrialEmail($user);
-                }
-
-                return redirect()
-                    ->route('dashboard')
-                    ->with('success', "ইমেইল ভেরিফাই ও কনফার্ম হয়েছে! \"{$tenant->name}\"-এর জন্য {$plan->name} প্ল্যানের ১৪ দিনের ফ্রি ট্রায়াল সক্রিয় হয়েছে।");
+        $activatedPlan = $this->activatePendingTrialIfPresent($request, $user);
+        if ($activatedPlan && $tenant) {
+            if ($justVerified) {
+                $this->sendConfirmedOrTrialEmail($user);
             }
+
+            return redirect()
+                ->route('dashboard')
+                ->with('success', "ইমেইল ভেরিফাই ও কনফার্ম হয়েছে! \"{$tenant->name}\"-এর জন্য {$activatedPlan->name} প্ল্যানের ১৪ দিনের ফ্রি ট্রায়াল সক্রিয় হয়েছে।");
         }
 
         if ($justVerified) {
